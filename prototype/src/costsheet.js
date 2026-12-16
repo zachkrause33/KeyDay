@@ -1,9 +1,10 @@
 // ---------------- Full cost sheet, scenarios and monthly budget for one house ----------------
 function sheetLines(h, c) {
-  const price = priceUsed(h), insYear = h.ins != null ? h.ins : (S.nums.insMo || 0) * 12, tax = h.tax || 0, rate = rateUsed() / 100, tr = h.transfer != null ? h.transfer : 1;
+  const hi = houseIn(h), price = priceUsed(h), insYear = hi.insYear, tax = hi.tax, rate = rateUsed() / 100, tr = Math.round(hi.transferPct * 1000) / 1000, where = hi.st ? hi.st.name : '';
   const closing = feeList().map(f => ({ label: f.label, amount: Number(f.amount) || 0, le: f.fromLe }))
-    .concat([{ label: 'Owner\'s title insurance (planning guess: 0.13% of price)', amount: price * PLAN.ownerTitle }, { label: `Transfer tax you pay (${tr}% of price)`, amount: price * tr / 100 }]);
-  const prepaids = [{ label: 'Homeowners insurance, first year', amount: insYear }, { label: `Insurance escrow (${PLAN.insEsc} months)`, amount: insYear / 12 * PLAN.insEsc }, { label: `Property tax escrow (${PLAN.taxEsc} months)`, amount: tax / 12 * PLAN.taxEsc }, { label: `Prepaid interest (${PLAN.perDiem} days)`, amount: Math.round(c.loan * rate / 360 * 100) / 100 * PLAN.perDiem }];
+    .concat([{ label: 'Owner\'s title insurance (planning guess: 0.13% of price)', amount: price * PLAN.ownerTitle }, { label: tr ? `Transfer tax you pay (${tr}% of price${hi.transferSrc === 'state' ? ', usual buyer share in ' + where : ''})` : `Transfer tax you pay (none${hi.transferSrc === 'state' ? ': the seller usually pays in ' + where : ''})`, amount: price * tr / 100 }]
+      .concat(hi.loanTaxPct ? [{ label: `Mortgage recording tax (${hi.loanTaxPct}% of the loan in ${where})`, amount: c.loan * hi.loanTaxPct / 100 }] : []));
+  const prepaids = [{ label: 'Homeowners insurance, first year' + (hi.insSrc === 'state' ? ` (${where} average)` : hi.insSrc === 'assumed' ? ' (planning guess)' : ''), amount: insYear }, { label: `Insurance escrow (${PLAN.insEsc} months)`, amount: insYear / 12 * PLAN.insEsc }, { label: `Property tax escrow (${PLAN.taxEsc} months)`, amount: tax / 12 * PLAN.taxEsc }, { label: `Prepaid interest (${PLAN.perDiem} days)`, amount: Math.round(c.loan * rate / 360 * 100) / 100 * PLAN.perDiem }];
   return { closing, prepaids };
 }
 const row = (label, value, cls) => `<div class="kv${cls ? ' ' + cls : ''}"><span>${label}</span><b>${value}</b></div>`;
@@ -16,7 +17,8 @@ function monthHTML(h, c) {
     + (left < 0 ? '<div class="fd stop"><span><b>This house costs more than your monthly budget</b>Look at a lower price, more down, or cutting other spending.</span></div>' : left < N.takeHome * 0.05 ? '<div class="fd warn"><span><b>Very little room left over</b>Less than 5% of your take-home pay is left for savings and surprises.</span></div>' : '');
 }
 function costSheetHTML(h) {
-  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly;
+  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly, hi = houseIn(h);
+  const taxLbl = T('tax', 'Property tax') + (hi.taxEst ? ` <span class="pill">estimate${hi.st ? ': ' + esc(hi.st.name) + ' average ' + hi.st.taxRate + '%' : ''}</span>` : '');
   const cTot = closing.reduce((s, x) => s + x.amount, 0), pTot = prepaids.reduce((s, x) => s + x.amount, 0);
   const lefto = usableCash() - c.cashToClose, l = basisLender();
   const fees = S.fees || DEFAULT_FEES;
@@ -24,7 +26,7 @@ function costSheetHTML(h) {
   <label class="f" style="margin:14px 0 4px;max-width:420px">Rate and lender fees from<select data-basis="1"><option value="">Keyday's planning guesses (${S.nums.rate}% rate)</option>${S.lenders.map(x => `<option value="${x.id}"${S.costBasis === x.id ? ' selected' : ''}>${esc(x.name || 'Lender')}'s Loan Estimate${x.rate ? ' (' + x.rate + '%)' : ''}</option>`).join('')}</select><small>${S.lenders.length ? 'Pick a Loan Estimate to use its rate, lender fees and credits.' : 'Add a Loan Estimate in Lenders to use real numbers.'}</small></label>
   <div class="sheet-grid">
    <div><h3>The loan</h3>${row(h.offer && h.offer.price ? 'Your offer price' : 'List price', money(priceUsed(h)))}${row(T('downpayment', 'Down payment'), money(c.down) + ' · ' + pct(c.downRate))}${row('Loan amount', money(c.loan))}${row('Loan type', ({ conventional: 'Conventional', fha: 'FHA', va: 'VA', usda: 'USDA' })[S.nums.program])}${row('Interest rate', rateUsed() + '%' + (l ? '' : ' (assumed)'))}${row('Term', '30 years, fixed')}${c.monthly.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(c.monthly.pmi) + '/mo') : ''}
-    <h3 style="margin-top:18px">Every month</h3>${row(T('pi', 'Principal and interest'), money(m.principalInterest))}${row(T('tax', 'Property tax'), money(m.propertyTax))}${row(T('insurance', 'Homeowners insurance'), money(m.insurance))}${m.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(m.pmi)) : ''}${m.hoa ? row('HOA dues', money(m.hoa)) : ''}<div class="kv total"><span>Total monthly payment</span><b>${money(m.total)}</b></div></div>
+    <h3 style="margin-top:18px">Every month</h3>${row(T('pi', 'Principal and interest'), money(m.principalInterest))}${row(taxLbl, money(m.propertyTax))}${row(T('insurance', 'Homeowners insurance'), money(m.insurance))}${m.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(m.pmi)) : ''}${m.hoa ? row('HOA dues', money(m.hoa)) : ''}<div class="kv total"><span>Total monthly payment</span><b>${money(m.total)}</b></div></div>
    <div><h3>${T('closingcosts', 'Closing costs')}</h3>${closing.map(x => row(esc(x.label) + (x.le ? ' <span class="pill s-favorite">Loan Estimate</span>' : ''), (x.amount < 0 ? '−' : '') + money(Math.abs(x.amount)))).join('')}<div class="kv sub"><span>Closing costs</span><b>${money(c.closingCosts)}</b></div>
     <h3 style="margin-top:18px">${T('prepaids', 'Prepaids and escrow')}</h3>${prepaids.map(x => row(x.label, money(x.amount))).join('')}<div class="kv sub"><span>Prepaids and escrow</span><b>${money(c.prepaids)}</b></div></div>
    <div><h3>${T('cashtoclose', 'Cash to close')}</h3>${row('Down payment', money(c.down))}${row('Closing costs', money(c.closingCosts))}${row('Prepaids and escrow', money(c.prepaids))}${c.sellerCredit ? row(T('credit', 'Seller credit'), '−' + money(c.sellerCredit)) : ''}<div class="kv total"><span>Cash to close</span><b>${money(c.cashToClose)}</b></div>
@@ -53,7 +55,8 @@ const csvCell = v => { const s = String(v == null ? '' : v); return /[",\n]/.tes
 const csvOf = rows => rows.map(r => r.map(csvCell).join(',')).join('\n');
 const r2 = x => Math.round((x || 0) * 100) / 100;
 function houseCSV(h) {
-  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly;
+  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly, hi = houseIn(h);
+  const taxLbl = T('tax', 'Property tax') + (hi.taxEst ? ` <span class="pill">estimate${hi.st ? ': ' + esc(hi.st.name) + ' average ' + hi.st.taxRate + '%' : ''}</span>` : '');
   const rows = [['Keyday cost sheet (estimates only)', ''], ['House', h.address], ['Prepared', todayISO()], [], ['THE LOAN', ''], ['Price', r2(priceUsed(h))], ['List price', r2(h.price)], ['Down payment', r2(c.down)], ['Down payment %', r2(c.downRate * 100)], ['Loan amount', r2(c.loan)], ['Loan type', S.nums.program], ['Interest rate %', rateUsed()], ['Term (years)', 30], [], ['CLOSING COSTS', '']];
   closing.forEach(x => rows.push([x.label, r2(x.amount)])); rows.push(['Total closing costs', r2(c.closingCosts)], [], ['PREPAIDS AND ESCROW', '']);
   prepaids.forEach(x => rows.push([x.label, r2(x.amount)])); rows.push(['Total prepaids and escrow', r2(c.prepaids)], [], ['CASH TO CLOSE', ''], ['Down payment', r2(c.down)], ['Closing costs', r2(c.closingCosts)], ['Prepaids and escrow', r2(c.prepaids)], ['Seller credit', r2(-c.sellerCredit)], ['Cash to close', r2(c.cashToClose)], [], ['EVERY MONTH', ''], ['Principal and interest', r2(m.principalInterest)], ['Property tax', r2(m.propertyTax)], ['Homeowners insurance', r2(m.insurance)], ['Mortgage insurance', r2(m.pmi)], ['HOA', r2(m.hoa)], ['Total monthly payment', r2(m.total)], ['First year (12 payments + 1% upkeep)', r2(m.total * 12 + priceUsed(h) * 0.01)]);

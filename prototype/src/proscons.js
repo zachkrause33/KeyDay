@@ -27,7 +27,7 @@ function prosCons(h) {
     const pp = act.filter(x => x.sqft).map(x => priceUsed(x) / x.sqft);
     if (h.sqft && pp.length > 1) { const mine = price / h.sqft; if (mine <= Math.min(...pp) + 0.01) add(pros, `Best price per square foot (${money(mine)})`, 'Listing'); }
   }
-  if (h.tax && price) { const r = h.tax / price * 100, base = Number(N.taxRate) || 1.25; if (r < base * 0.85) add(pros, `Property tax lower than typical (${money(h.tax)} a year)`, 'Listing'); else if (r > base * 1.2) add(cons, `High property tax: ${money(h.tax)} a year`, 'Listing'); }
+  if (h.tax && price) { const r = h.tax / price * 100, hs = houseIn(h).st, base = hs ? hs.avgTaxRate : Number(N.taxRate) || 1.25; if (r < base * 0.85) add(pros, `Property tax lower than typical (${money(h.tax)} a year)`, 'Listing'); else if (r > base * 1.2) add(cons, `High property tax: ${money(h.tax)} a year`, 'Listing'); }
   if (Number(h.hoa) > 0) add(cons, `HOA dues: ${money(h.hoa)} a month`, 'Listing');
   if (h.year) { if (h.year >= 2005) add(pros, `Newer home (built ${h.year})`, 'Listing'); else if (h.year <= 1970) add(cons, `Built ${h.year}: ask the age of the roof, furnace, wiring and plumbing`, 'Listing'); }
   if (Number(h.credit) > 0) add(pros, `Seller offering ${money(h.credit)} toward your costs`, 'Listing');

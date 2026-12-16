@@ -144,8 +144,11 @@ function setField(t) {
   const d = t.dataset, cb = t.type === 'checkbox', val = t.value;
   const n = () => num(val);
   const h = () => S.houses.find(x => x.id === houseId);
-  if (d.w != null) { W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); saveW(); return 'site'; }
-  if (d.n != null) { S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); return 'money'; }
+  if (d.wstate != null) { wSetState(val); return 'later'; }
+  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); saveW(); return 'site'; }
+  if (d.addstate != null) { if (val) addBuyState(val); return 'later'; }
+  if (d.hstate != null) { const x = S.houses.find(y => y.id === d.hstate); if (x) x.state = val; return 'later'; }
+  if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); return 'money'; }
   if (d.h != null) { const x = h(); if (!x) return; if (['zillow', 'mls', 'link2'].includes(d.h)) { x[d.h] = val.trim(); return 'links'; } x[d.h] = ['notes', 'status', 'tour'].includes(d.h) ? val : n(); return ['notes', 'status', 'tour'].includes(d.h) ? null : 'house'; }
   if (d.fee != null) { S.fees = (S.fees || DEFAULT_FEES).map(f => ({ ...f })); const f = S.fees.find(x => x.id === d.fee); if (f) f.amount = n() || 0; return 'house'; }
   if (d.basis != null) { S.costBasis = val; return 'later'; }
@@ -163,7 +166,7 @@ function setField(t) {
   if (d.s != null) { S.sale[d.s] = n(); return 'later'; }
   if (d.fy != null) { if (t.checked) S.firstyear[d.fy] = 1; else delete S.firstyear[d.fy]; return 'later'; }
   if (d.agree != null) { if (t.checked) S.agreeCheck[d.agree] = 1; else delete S.agreeCheck[d.agree]; return 'later'; }
-  if (d.prof != null) { S.profile[d.prof] = val; return 'later'; }
+  if (d.prof != null) { S.profile[d.prof] = val; if (d.prof === 'state') applyStateAssumptions(); return 'later'; }
   if (d.dldone != null) { S.contract.items[+d.dldone].done = t.checked; return 'later'; }
   if (d.dldate != null) { S.contract.items[+d.dldate].date = val; return 'later'; }
   if (d.dllabel != null) { S.contract.items[+d.dllabel].label = val; return null; }
@@ -235,6 +238,8 @@ document.addEventListener('click', e => {
   if (d.hfilter) { houseFilter = d.hfilter; render(); return; }
   if (d.hview) { hView = d.hview; render(); return; }
   if (t.id === 'a-look') { runLookup(); return; }
+  if (d.rmstate) { removeBuyState(d.rmstate); save(); rerender(); return; }
+  if (d.autoassume) { S.nums.autoAssume = true; applyStateAssumptions(); save(); rerender(); return; }
   if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
   if (d.rdhouse) { assignRead(d.rdhouse); return; }
@@ -261,7 +266,7 @@ document.addEventListener('click', e => {
     const carried = S.nums; S = normalize(null); S.onboarded = true; S.nums = { ...S.nums, ...carried };
     const pr = A.projects.find(p => p.id === A.active); if (pr && OB.pname.trim()) { pr.name = OB.pname.trim(); saveAcct(); }
     S.profile = { ...S.profile, firstTime: OB.first !== 'no', selling: OB.first === 'no' && OB.sell === 'yes', cobuyer: OB.co === 'yes', state: OB.state, names: [OB.n1.trim() || 'You', OB.n2.trim() || 'Co-buyer'] };
-    S.nums.firstTime = S.profile.firstTime; S.stage = OB.stage; if (S.profile.selling && hasFree() && wSale()) applyFree(S);
+    S.nums.firstTime = S.profile.firstTime; applyStateAssumptions(); S.stage = OB.stage; if (S.profile.selling && hasFree() && wSale()) applyFree(S);
     Object.keys(OB).forEach(k => OB[k] = ['state', 'n1', 'n2', 'pname'].includes(k) ? '' : null);
     STAGES.slice(0, stageIdx(OB.stage)).forEach(s => s.tasks.forEach(tk => { S.done[tk[0]] = 1; }));
     save(); go('home'); return;
@@ -277,7 +282,7 @@ document.addEventListener('submit', e => {
   if (f.id === 'h-form') {
     const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
-    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
+    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
     if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
     S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
   }

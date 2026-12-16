@@ -304,7 +304,7 @@
     var capBase = typeof h.appraisedValue === 'number' && h.appraisedValue > 0 ? Math.min(price, h.appraisedValue) : price;
     var o = { rate: num(a.rate), termYears: num(a.termYears) || 30, score: num(a.score), vaSubsequent: !!a.vaSubsequent, vaExempt: !!a.vaExempt,
               pmiOverride: typeof a.pmiOverride === 'number' ? a.pmiOverride : null };
-    var points = num(a.pointsRate), dpy = num(a.daysPerYear) || 360;
+    var points = num(a.pointsRate), loanTax = num(a.loanTaxRate), dpy = num(a.daysPerYear) || 360;
     var fixedFees = (a.fixedFees || []).reduce(function (s, f) { return s + num(f.amount); }, 0);
     var priceBased = price * (num(a.ownerTitleRate) + num(a.buyerTransferTaxRate));
     // Prepaids: first year of homeowners (and flood) insurance, plus the initial escrow deposit (RESPA caps the cushion at 2 months).
@@ -312,7 +312,7 @@
     var prepaidFixed = hazard / 12 * num(a.insurancePrepaidMonths) + taxYear / 12 * num(a.taxDueMonths) +
       hazard / 12 * num(a.insuranceEscrowMonths) + taxYear / 12 * num(a.taxEscrowMonths) + taxYear / 12 * num(a.aggregateAdjustmentMonths);
     var notLoan = fixedFees + priceBased + prepaidFixed;
-    var perLoanDollar = points + o.rate * num(a.perDiemDays) / dpy; // points and per-diem interest scale with the loan
+    var perLoanDollar = points + loanTax + o.rate * num(a.perDiemDays) / dpy; // points, mortgage recording tax and per-diem interest scale with the loan
     var want = num(h.sellerCredit), cash = num(a.cash);
     // Cash pays the down payment, closing costs and prepaids. A seller credit can only pay costs, never the down payment,
     // and is capped by the program's limit, which depends on the down payment, so settle it in a few passes.
@@ -337,13 +337,13 @@
     var monthly = { principalInterest: L.pi, propertyTax: taxYear / 12, insurance: insYear / 12, flood: floodYear / 12, pmi: L.mi, hoa: num(h.hoaMonthly) };
     monthly.total = monthly.principalInterest + monthly.propertyTax + monthly.insurance + monthly.flood + monthly.pmi + monthly.hoa;
     var perDiem = round2(L.loan * o.rate / dpy) * num(a.perDiemDays);
-    var closingCosts = fixedFees + priceBased + L.loan * points, prepaids = prepaidFixed + perDiem;
+    var closingCosts = fixedFees + priceBased + L.loan * (points + loanTax), prepaids = prepaidFixed + perDiem;
     var cashToClose = L.down + closingCosts + prepaids - credit;
     var minDown = P.minDown({ firstTime: a.firstTime, score: a.score });
     var needAtMin = minDown * price + notLoan + perLoanDollar * (price * (1 - minDown) * (1 + P.upfront(minDown, o))) - Math.min(want, P.creditCap(minDown) * capBase);
     var gross = num(a.grossMonthlyIncome);
     var res = { down: L.down, downRate: L.downRate, baseLoan: L.base, loan: L.loan, upfrontFee: L.upfrontFee, upfrontRate: L.upfrontRate, miRate: L.miRate,
-                monthly: monthly, closingCosts: closingCosts, prepaids: prepaids, perDiem: perDiem,
+                monthly: monthly, closingCosts: closingCosts, loanTax: L.loan * loanTax, prepaids: prepaids, perDiem: perDiem,
                 sellerCredit: credit, sellerCreditCap: cap, sellerCreditCapRate: capRate, cashToClose: cashToClose,
                 cashShort: rawDown < minDown * price - 0.5 && a.cashCovers !== 'down payment only' ? Math.max(0, needAtMin - cash) : 0,
                 housingRatio: gross ? monthly.total / gross : 0, debtRatio: gross ? (monthly.total + num(a.monthlyDebts)) / gross : 0 };

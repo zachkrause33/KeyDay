@@ -4,6 +4,7 @@ function moneyView() {
   return `${subtabs('org', 'money')}${H1('Money', 'Four numbers give you a price range. Type totals only; nothing is uploaded and nothing leaves this browser.')}
   <div class="g2">
   <section class="card"><div class="stack">
+    ${statesBlock()}
     ${f('income', 'Household income per year, before taxes', '$', 'Everyone on the loan', '95,000')}
     ${f('debts', 'Monthly debt payments', '$', 'Minimums on cards, car and student loans', '400')}
     ${f('cash', 'Cash you can put toward buying', '$', 'Savings you\'ll use, after keeping an emergency reserve', '40,000')}

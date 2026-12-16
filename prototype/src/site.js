@@ -8,7 +8,7 @@ const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'guide', 'expla
 // ---------- Free-tool numbers: kept only for this browser tab, never saved to an account ----------
 const WKEY = 'keyday-free-v1';
 const WDEF = { income: null, car: null, student: null, cards: null, otherDebt: null, checking: null, savings: null, invest: null, retire: null, countRetire: false, gift: null, cushion: 5000,
-  own: 'no', ownPlan: 'sell', homeValue: null, homeBal: null, homePay: null, commission: 5.5, transfer: 1, sellOther: 3000,
+  own: 'no', ownPlan: 'sell', homeValue: null, homeBal: null, homePay: null, commission: 5.5, transfer: 1, sellOther: 3000, state: '', buyTransfer: 1, loanTax: 0,
   program: 'conventional', rate: 7.25, taxRate: 1.25, insMo: 150, score: 700, firstTime: true, closing: 3,
   price: 400000, downPct: 10, term: 30, insYear: 1800, hoa: 0 };
 let W;
@@ -33,7 +33,7 @@ function wPayment() {
   const price = n0(W.price), down = price * n0(W.downPct) / 100;
   return C.houseCost({ price, annualTax: price * n0(W.taxRate) / 100, insuranceYear: n0(W.insYear), hoaMonthly: n0(W.hoa), sellerCredit: 0 },
     { program: W.program, firstTime: !!W.firstTime, score: n0(W.score), cash: down, cashCovers: 'down payment only', rate: n0(W.rate) / 100, pointsRate: 0, termYears: n0(W.term) || 30,
-      fixedFees: DEFAULT_FEES, ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: n0(W.transfer) / 100, insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc,
+      fixedFees: DEFAULT_FEES, ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: n0(W.buyTransfer) / 100, loanTaxRate: n0(W.loanTax) / 100, insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc,
       taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360, grossMonthlyIncome: n0(W.income) / 12, monthlyDebts: wDebts(), housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
 const hasFree = () => !!(W.income || W.checking || W.savings || W.homeValue);
@@ -42,6 +42,7 @@ function applyFree(st) {
   if (!hasFree()) return;
   const c = wCash(), sale = wSale(), N = st.nums;
   Object.assign(N, { income: W.income, debts: wDebts() || null, cash: c.accounts + c.retire + c.gift || null, buffer: n0(W.cushion), program: W.program, rate: W.rate, taxRate: W.taxRate, insMo: W.insMo, score: n0(W.score), firstTime: !!W.firstTime, closing: W.closing });
+  if (W.state && STATE_DATA[W.state]) { st.profile.state = W.state; N.autoAssume = !W.customAssume; }
   if (sale) { st.profile.selling = true; N.saleNet = Math.round(sale.net); Object.assign(st.sale, { value: W.homeValue, balance: W.homeBal, commission: W.commission, transfer: W.transfer, other: W.sellOther, months: 0 }); }
 }
 
@@ -152,11 +153,24 @@ const progSelect = () => `<label class="f">Loan type<select data-w="program" dat
 const scoreSelect = () => `<label class="f">Credit score range<select data-w="score" data-u="n">${[[760, '740+'], [700, '680–739'], [650, '620–679'], [600, '580–619'], [550, '500–579'], [0, 'Not sure']].map(([v, l]) => `<option value="${v}"${Number(W.score) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
 const freeNote = '<p class="est" role="note" style="margin-top:0"><span>Free and private: type totals only. Nothing is uploaded or saved, and these are estimates. Your lender sets your real rate, costs and approval.</span></p>';
 
+// ---------- State picker shared by the free tools ----------
+function wStateField() {
+  const st = W.state && stateCosts(W.state, n0(W.price) || 400000);
+  return `<label class="f">State you're buying in<select data-wstate="1"><option value="">Choose a state</option>${Object.keys(STATE_DATA).map(c => `<option value="${c}"${c === W.state ? ' selected' : ''}>${esc(stateName(c))}</option>`).join('')}</select><small>${st ? `Using ${esc(st.name)} averages: property tax ${st.taxRate}%, insurance about ${money(st.insYear)} a year, ${st.transferPct ? 'your transfer tax ' + st.transferPct + '%' : 'no transfer tax for the buyer'}${st.loanTaxPct ? ', mortgage tax ' + st.loanTaxPct + '% of the loan' : ''}.` : 'Taxes, insurance and closing costs change a lot by state.'}</small></label>`;
+}
+function wSetState(c) {
+  W.state = c; const st = stateCosts(c, n0(W.price) || 400000); if (!st) { saveW(); return; }
+  Object.assign(W, { taxRate: st.taxRate, insMo: Math.round(st.insYear / 12), insYear: st.insYear, buyTransfer: st.transferPct, loanTax: st.loanTaxPct,
+    closing: Math.round((2 + st.transferPct + st.loanTaxPct * 0.9) * 10) / 10, transfer: st.pay === 'seller' ? st.tt : st.pay === 'split' ? st.tt / 2 : 0, customAssume: false });
+  saveW();
+}
+
 // ---------- Free tool 1: What can I afford? ----------
 function affordPage() {
   return `${H1('What can I afford?', 'Your whole picture: income, debts, the money you have and a home you own now. About three minutes.', ' ')}${freeNote}
   <div class="g2 tool-grid"><div class="stack">
   <section class="card"><div class="stepn">1</div><h2 class="tool-h">Income and monthly debts</h2><div class="stack">
+    ${wStateField()}
     ${wf('income', 'Household income per year, before taxes', '$', 'Everyone who\'ll be on the loan', '95,000')}
     <div class="grid2 tight">${wf('car', 'Car payments', 'mo', '', '0')}${wf('student', 'Student loans', 'mo', 'Your monthly payment', '0')}${wf('cards', 'Credit card minimums', 'mo', 'The minimum, not the balance', '0')}${wf('otherDebt', 'Other monthly debts', 'mo', 'Personal loans, child support', '0')}</div>
     <p class="k" style="margin:0">Total monthly debts: <b id="w-debts">${money(wDebts())}</b>. Leave out rent, utilities and groceries; lenders don't count them.</p></div></section>
@@ -217,6 +231,7 @@ function updateAfford() {
 function paymentPage() {
   return `${H1('Monthly payment', 'What a house would really cost each month, plus the cash you\'d need to close.', ' ')}${freeNote}
   <div class="g2 tool-grid"><section class="card"><div class="stack">
+   ${wStateField()}
    ${wf('price', 'Home price', '$', '', '400,000')}
    <div class="grid2 tight">${wf('downPct', 'Down payment', '%', 'Percent of the price', '10')}${wf('rate', 'Interest rate', '%', 'Assumed; your lender quotes the real one', '7.25')}</div>
    <div class="f"><span style="font-weight:600;font-size:14px">Loan length</span>${wseg('term', [[30, '30 years'], [15, '15 years']])}</div>

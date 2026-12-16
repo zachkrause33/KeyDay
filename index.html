@@ -649,7 +649,7 @@ ul.pc small{color:var(--mute);font-size:12.5px}
     var capBase = typeof h.appraisedValue === 'number' && h.appraisedValue > 0 ? Math.min(price, h.appraisedValue) : price;
     var o = { rate: num(a.rate), termYears: num(a.termYears) || 30, score: num(a.score), vaSubsequent: !!a.vaSubsequent, vaExempt: !!a.vaExempt,
               pmiOverride: typeof a.pmiOverride === 'number' ? a.pmiOverride : null };
-    var points = num(a.pointsRate), dpy = num(a.daysPerYear) || 360;
+    var points = num(a.pointsRate), loanTax = num(a.loanTaxRate), dpy = num(a.daysPerYear) || 360;
     var fixedFees = (a.fixedFees || []).reduce(function (s, f) { return s + num(f.amount); }, 0);
     var priceBased = price * (num(a.ownerTitleRate) + num(a.buyerTransferTaxRate));
     // Prepaids: first year of homeowners (and flood) insurance, plus the initial escrow deposit (RESPA caps the cushion at 2 months).
@@ -657,7 +657,7 @@ ul.pc small{color:var(--mute);font-size:12.5px}
     var prepaidFixed = hazard / 12 * num(a.insurancePrepaidMonths) + taxYear / 12 * num(a.taxDueMonths) +
       hazard / 12 * num(a.insuranceEscrowMonths) + taxYear / 12 * num(a.taxEscrowMonths) + taxYear / 12 * num(a.aggregateAdjustmentMonths);
     var notLoan = fixedFees + priceBased + prepaidFixed;
-    var perLoanDollar = points + o.rate * num(a.perDiemDays) / dpy; // points and per-diem interest scale with the loan
+    var perLoanDollar = points + loanTax + o.rate * num(a.perDiemDays) / dpy; // points, mortgage recording tax and per-diem interest scale with the loan
     var want = num(h.sellerCredit), cash = num(a.cash);
     // Cash pays the down payment, closing costs and prepaids. A seller credit can only pay costs, never the down payment,
     // and is capped by the program's limit, which depends on the down payment, so settle it in a few passes.
@@ -682,13 +682,13 @@ ul.pc small{color:var(--mute);font-size:12.5px}
     var monthly = { principalInterest: L.pi, propertyTax: taxYear / 12, insurance: insYear / 12, flood: floodYear / 12, pmi: L.mi, hoa: num(h.hoaMonthly) };
     monthly.total = monthly.principalInterest + monthly.propertyTax + monthly.insurance + monthly.flood + monthly.pmi + monthly.hoa;
     var perDiem = round2(L.loan * o.rate / dpy) * num(a.perDiemDays);
-    var closingCosts = fixedFees + priceBased + L.loan * points, prepaids = prepaidFixed + perDiem;
+    var closingCosts = fixedFees + priceBased + L.loan * (points + loanTax), prepaids = prepaidFixed + perDiem;
     var cashToClose = L.down + closingCosts + prepaids - credit;
     var minDown = P.minDown({ firstTime: a.firstTime, score: a.score });
     var needAtMin = minDown * price + notLoan + perLoanDollar * (price * (1 - minDown) * (1 + P.upfront(minDown, o))) - Math.min(want, P.creditCap(minDown) * capBase);
     var gross = num(a.grossMonthlyIncome);
     var res = { down: L.down, downRate: L.downRate, baseLoan: L.base, loan: L.loan, upfrontFee: L.upfrontFee, upfrontRate: L.upfrontRate, miRate: L.miRate,
-                monthly: monthly, closingCosts: closingCosts, prepaids: prepaids, perDiem: perDiem,
+                monthly: monthly, closingCosts: closingCosts, loanTax: L.loan * loanTax, prepaids: prepaids, perDiem: perDiem,
                 sellerCredit: credit, sellerCreditCap: cap, sellerCreditCapRate: capRate, cashToClose: cashToClose,
                 cashShort: rawDown < minDown * price - 0.5 && a.cashCovers !== 'down payment only' ? Math.max(0, needAtMin - cash) : 0,
                 housingRatio: gross ? monthly.total / gross : 0, debtRatio: gross ? (monthly.total + num(a.monthlyDebts)) / gross : 0 };
@@ -755,6 +755,127 @@ function parseListingLink(input) {
   return null;
 }
 if (typeof module !== 'undefined') module.exports = { parseListingLink };
+
+// ---------------- What changes from state to state ----------------
+// tax:  effective property tax rate, % of home value (Tax Foundation, 2024 Census ACS data; DC from Tax Foundation 2026 facts).
+// ins:  average yearly homeowners insurance for $300,000 of dwelling coverage (Insurance.com, 2026).
+// tt:   typical total transfer tax, % of price, state plus common local add-ons; pay: who customarily pays it.
+// mt:   mortgage recording or intangible tax the buyer pays, % of the loan.
+// reset: the state caps yearly assessment increases and the cap resets when a home sells,
+//        so the seller's tax bill can be far below what a buyer will pay.
+// note: what the state average can't capture. Every number is a planning estimate; the town, county and lender set the real ones.
+const STATE_AS_OF = 'December 2026';
+const STATE_SOURCES = {
+  tax: { label: 'Tax Foundation effective property tax rates (2024 Census data), via Rocket Mortgage', url: 'https://www.rocketmortgage.com/learn/property-taxes-by-state' },
+  ins: { label: 'Insurance.com average homeowners premiums by state, 2026', url: 'https://www.insurance.com/home-and-renters-insurance/home-insurance-basics/average-homeowners-insurance-rates-by-state.aspx' },
+  tt: { label: 'Clever Real Estate, transfer taxes by state, with state and local notes', url: 'https://www.listwithclever.com/transfer-taxes/' },
+  mt: { label: 'SmartAsset and state revenue departments, mortgage recording taxes', url: 'https://smartasset.com/mortgage/mortgage-taxes' },
+  reset: { label: 'Lincoln Institute of Land Policy, assessment limits', url: 'https://www.lincolninst.edu/publications/land-lines-magazine/articles/assessment-limits-create-tax-disparities-that-obstruct-homeownership/' }
+};
+const STATE_DATA = {
+  AL: { n: 'Alabama', tax: 0.37, ins: 3716, tt: 0.10, pay: 'buyer', mt: 0.15 },
+  AK: { n: 'Alaska', tax: 0.94, ins: 1492, tt: 0, pay: 'none' },
+  AZ: { n: 'Arizona', tax: 0.48, ins: 2397, tt: 0, pay: 'none', note: 'Only a small flat recording fee, no percentage tax.' },
+  AR: { n: 'Arkansas', tax: 0.56, ins: 3195, tt: 0.33, pay: 'seller', reset: true },
+  CA: { n: 'California', tax: 0.70, buyerTax: 1.10, ins: 1653, tt: 0.11, pay: 'seller', reset: true, note: 'Your tax resets to about 1% of the price plus local bonds and fees (Prop 13). Some cities add their own transfer tax.' },
+  CO: { n: 'Colorado', tax: 0.50, ins: 5511, tt: 0.01, pay: 'buyer', note: 'A few mountain towns add a transfer tax of 1% or more.' },
+  CT: { n: 'Connecticut', tax: 1.54, ins: 2132, tt: 1.00, pay: 'seller' },
+  DE: { n: 'Delaware', tax: 0.54, ins: 1461, tt: 4.00, pay: 'split', note: 'Usually split 50/50. First-time buyers can get a break on the state share.' },
+  DC: { n: 'Washington, DC', tax: 0.60, ins: 1558, tt: 1.10, pay: 'buyer', dc: true, note: 'The buyer customarily pays the recordation tax: 1.1%, or 1.45% at $400,000 and up. The seller pays the transfer tax.' },
+  FL: { n: 'Florida', tax: 0.78, ins: 8471, tt: 0.70, pay: 'seller', mt: 0.55, reset: true, note: 'The seller\'s Save Our Homes cap and homestead exemption end at sale. Insurance varies hugely by distance from the coast.' },
+  GA: { n: 'Georgia', tax: 0.79, ins: 2301, tt: 0.10, pay: 'seller', mt: 0.30, reset: true, note: 'The intangible recording tax on the loan is usually passed to the buyer.' },
+  HI: { n: 'Hawaii', tax: 0.29, ins: 738, tt: 0.20, pay: 'seller' },
+  ID: { n: 'Idaho', tax: 0.50, ins: 2412, tt: 0, pay: 'none' },
+  IL: { n: 'Illinois', tax: 1.88, ins: 2802, tt: 0.15, pay: 'seller', note: 'Chicago adds a city tax that the buyer pays (0.75%).' },
+  IN: { n: 'Indiana', tax: 0.76, ins: 2869, tt: 0, pay: 'none' },
+  IA: { n: 'Iowa', tax: 1.33, ins: 3148, tt: 0.16, pay: 'buyer' },
+  KS: { n: 'Kansas', tax: 1.21, ins: 5289, tt: 0, pay: 'none' },
+  KY: { n: 'Kentucky', tax: 0.74, ins: 4471, tt: 0.10, pay: 'seller' },
+  LA: { n: 'Louisiana', tax: 0.55, ins: 5185, tt: 0, pay: 'none', note: 'New Orleans charges a small transfer fee.' },
+  ME: { n: 'Maine', tax: 0.98, ins: 1299, tt: 0.44, pay: 'split' },
+  MD: { n: 'Maryland', tax: 0.92, ins: 2242, tt: 1.50, pay: 'split', reset: true, note: '0.5% state transfer tax plus county transfer and recordation taxes, which vary a lot by county. First-time buyers pay less of the state share.' },
+  MA: { n: 'Massachusetts', tax: 1.00, ins: 2112, tt: 0.46, pay: 'seller' },
+  MI: { n: 'Michigan', tax: 1.19, ins: 3071, tt: 0.86, pay: 'seller', reset: true, note: 'Taxable value "uncaps" the year after a sale, so taxes often jump.' },
+  MN: { n: 'Minnesota', tax: 1.00, ins: 3333, tt: 0.33, pay: 'seller', mt: 0.24 },
+  MS: { n: 'Mississippi', tax: 0.58, ins: 2602, tt: 0, pay: 'none' },
+  MO: { n: 'Missouri', tax: 0.89, ins: 3783, tt: 0, pay: 'none' },
+  MT: { n: 'Montana', tax: 0.61, ins: 3221, tt: 0, pay: 'none' },
+  NE: { n: 'Nebraska', tax: 1.44, ins: 5513, tt: 0.23, pay: 'seller' },
+  NV: { n: 'Nevada', tax: 0.50, ins: 1876, tt: 0.39, pay: 'seller', note: 'Clark County (Las Vegas) is higher, about 0.51%.' },
+  NH: { n: 'New Hampshire', tax: 1.50, ins: 1324, tt: 1.50, pay: 'split' },
+  NJ: { n: 'New Jersey', tax: 1.88, ins: 1449, tt: 0.80, pay: 'seller', note: 'Homes over $1 million carry an extra transfer charge; check who pays it.' },
+  NM: { n: 'New Mexico', tax: 0.63, ins: 3497, tt: 0, pay: 'none', reset: true },
+  NY: { n: 'New York', tax: 1.30, ins: 1844, tt: 0.40, pay: 'seller', mt: 1.05, ny: true, note: 'The buyer pays a mortgage recording tax of about 0.75% to 1.3% of the loan by county (1.8% to 1.925% in New York City) and a 1% "mansion tax" at $1 million and up.' },
+  NC: { n: 'North Carolina', tax: 0.66, ins: 3799, tt: 0.20, pay: 'seller' },
+  ND: { n: 'North Dakota', tax: 0.92, ins: 2846, tt: 0, pay: 'none' },
+  OH: { n: 'Ohio', tax: 1.36, ins: 2109, tt: 0.10, pay: 'seller', note: 'Counties can charge up to 0.4%.' },
+  OK: { n: 'Oklahoma', tax: 0.79, ins: 5378, tt: 0.15, pay: 'seller', mt: 0.10, reset: true },
+  OR: { n: 'Oregon', tax: 0.81, ins: 1647, tt: 0, pay: 'none', note: 'Only Washington County charges a transfer tax (0.1%).' },
+  PA: { n: 'Pennsylvania', tax: 1.26, ins: 1434, tt: 2.00, pay: 'split', note: '1% state plus usually 1% local, split between buyer and seller. Philadelphia and some townships charge more.' },
+  RI: { n: 'Rhode Island', tax: 1.12, ins: 2379, tt: 0.46, pay: 'seller' },
+  SC: { n: 'South Carolina', tax: 0.49, ins: 2870, tt: 0.37, pay: 'seller', reset: true },
+  SD: { n: 'South Dakota', tax: 1.00, ins: 3740, tt: 0.10, pay: 'seller' },
+  TN: { n: 'Tennessee', tax: 0.52, ins: 3198, tt: 0.37, pay: 'buyer', mt: 0.115 },
+  TX: { n: 'Texas', tax: 1.40, ins: 4582, tt: 0, pay: 'none', reset: true, note: 'The seller\'s homestead cap and exemptions end at sale. Many areas add MUD or PID taxes.' },
+  UT: { n: 'Utah', tax: 0.48, ins: 1771, tt: 0, pay: 'none' },
+  VT: { n: 'Vermont', tax: 1.51, ins: 1017, tt: 1.20, pay: 'buyer', vt: true, note: 'Main home: 0.5% on the first $100,000 and 1.25% above, plus a 0.2% clean water surcharge.' },
+  VA: { n: 'Virginia', tax: 0.78, ins: 1939, tt: 0.25, pay: 'buyer', mt: 0.25, note: 'The buyer pays recordation taxes on the deed and the loan, plus a local share; the seller pays a smaller grantor tax.' },
+  WA: { n: 'Washington', tax: 0.75, ins: 1766, tt: 1.10, pay: 'seller', note: 'Graduated: higher above about $525,000, plus a local share.' },
+  WV: { n: 'West Virginia', tax: 0.51, ins: 1961, tt: 0.22, pay: 'seller' },
+  WI: { n: 'Wisconsin', tax: 1.32, ins: 1836, tt: 0.30, pay: 'seller' },
+  WY: { n: 'Wyoming', tax: 0.53, ins: 2075, tt: 0, pay: 'none' }
+};
+const stateName = c => (STATE_DATA[c] || {}).n || c || '';
+// The buyer's share of transfer tax, as a % of price.
+function buyerTransferPct(st, price) {
+  if (!st) return null;
+  if (st.vt) return price > 0 ? (0.005 * Math.min(price, 100000) + 0.0125 * Math.max(0, price - 100000) + 0.002 * price) / price * 100 : 1.2;
+  if (st.dc) return price >= 400000 ? 1.45 : 1.1;
+  let p = st.pay === 'buyer' ? st.tt : st.pay === 'split' ? st.tt / 2 : 0;
+  if (st.ny && price >= 1000000) p += 1;
+  return Math.round(p * 1000) / 1000;
+}
+function stateCosts(code, price) {
+  const st = STATE_DATA[code]; if (!st) return null;
+  return { code, name: st.n, taxRate: st.buyerTax || st.tax, avgTaxRate: st.tax, insYear: st.ins, transferPct: buyerTransferPct(st, price || 0), loanTaxPct: st.mt || 0, reset: !!st.reset, note: st.note || '', pay: st.pay, tt: st.tt };
+}
+// The states this buyer is looking in: the first is the main one.
+function buyStates() { const p = S.profile || {}; return [...new Set([p.state, ...(p.states || [])].filter(c => STATE_DATA[c]))]; }
+// A house's state: from its address, else the buyer's only state, else unknown (so Keyday asks).
+function houseState(h) {
+  if (h.state && STATE_DATA[h.state]) return h.state;
+  const m = String(h.address || '').toUpperCase().match(/(?:,|\s)\s*([A-Z]{2})\.?(?:\s+\d{5}(?:-\d{4})?)?\s*$/);
+  if (m && STATE_DATA[m[1]]) return m[1];
+  const bs = buyStates(); return bs.length === 1 ? bs[0] : '';
+}
+
+// ---- State UI ----
+function statesBlock() {
+  const bs = buyStates(), N = S.nums, st = bs.length ? stateCosts(bs[0], 400000) : null;
+  return `<div class="f" id="st-block"><span>Where you're buying</span><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${bs.map(c => `<span class="pill">${esc(stateName(c))}<button type="button" class="linkbtn" data-rmstate="${c}" aria-label="Remove ${esc(stateName(c))}" style="margin-left:6px">✕</button></span>`).join('')}
+   <select data-addstate="1" aria-label="${bs.length ? 'Add another state' : 'Choose a state'}" style="max-width:220px"><option value="">${bs.length ? '+ Add another state' : 'Choose a state'}</option>${Object.keys(STATE_DATA).filter(c => !bs.includes(c)).map(c => `<option value="${c}">${esc(stateName(c))}</option>`).join('')}</select></div>
+   <small>${!bs.length ? 'Property tax, insurance and closing costs change a lot from state to state. Pick one so the numbers fit.' : N.autoAssume === false ? 'You\'ve set your own tax, insurance and closing cost assumptions. <button type="button" class="term" data-autoassume="1">Use state averages again</button>' : `Using ${esc(st.name)} averages: property tax ${st.taxRate}% of price, insurance about ${money(st.insYear)} a year. Each house uses its own state's numbers.`}</small></div>`;
+}
+function houseStateSelect(h) {
+  const c = houseState(h), bs = buyStates();
+  const opts = [...new Set([c, ...bs, ...Object.keys(STATE_DATA)].filter(Boolean))];
+  return `<label class="pill" style="display:inline-flex;align-items:center;gap:4px">State<select data-hstate="${h.id}" aria-label="State for this house" style="border:0;background:transparent;font:inherit;padding:0 2px;min-height:0;height:auto;width:auto">${c ? '' : '<option value="">Choose</option>'}${opts.map(x => `<option value="${x}"${x === c ? ' selected' : ''}>${esc(stateName(x))}</option>`).join('')}</select></label>`;
+}
+function applyStateAssumptions() {
+  const N = S.nums; if (N.autoAssume === false) return;
+  const st = stateCosts(buyStates()[0], 400000); if (!st) return;
+  N.taxRate = st.taxRate; N.insMo = Math.round(st.insYear / 12);
+  N.closing = Math.round((2 + st.transferPct + st.loanTaxPct * 0.9) * 10) / 10; // fees and title about 2%, plus this state's buyer taxes
+}
+function addBuyState(c) {
+  if (!STATE_DATA[c]) return; const p = S.profile;
+  if (!p.state) p.state = c; else p.states = [...new Set([...(p.states || []), c])].filter(x => x !== p.state);
+  applyStateAssumptions();
+}
+function removeBuyState(c) {
+  const p = S.profile, rest = buyStates().filter(x => x !== c);
+  p.state = rest[0] || ''; p.states = rest.slice(1); applyStateAssumptions();
+}
 
 // ---------------- On Keyday's own site (Vercel): stand-ins for the Claude artifact capabilities ----------------
 // Inside a Claude artifact, window.claude already exists and none of this runs.
@@ -925,7 +1046,7 @@ const STAGES = [
 const stageIdx = id => Math.max(0, STAGES.findIndex(s => s.id === id));
 
 // ---------------- State ----------------
-const DEFAULT_NUMS = { income: null, debts: null, cash: null, program: 'conventional', firstTime: true, score: 0, takeHome: null, spending: null, rate: 7.25, taxRate: 1.25, insMo: 150, closing: 3, buffer: 5000, saleNet: null, downPct: null };
+const DEFAULT_NUMS = { income: null, debts: null, cash: null, program: 'conventional', firstTime: true, score: 0, takeHome: null, spending: null, rate: 7.25, taxRate: 1.25, insMo: 150, closing: 3, autoAssume: true, buffer: 5000, saleNet: null, downPct: null };
 const TEAM_ROLES = [['agent', 'Buyer\'s agent'], ['lender', 'Loan officer'], ['inspector', 'Home inspector'], ['title', 'Title or settlement company'], ['insurance', 'Homeowners insurance agent'], ['attorney', 'Real estate attorney (if used in your state)'], ['counselor', 'Housing counselor']];
 const fresh = () => ({ v: 2, onboarded: false, sample: false, profile: { firstTime: true, selling: false, cobuyer: false, state: '', names: ['You', 'Co-buyer'] }, stage: 'ready', viewStage: null, done: {}, nums: { ...DEFAULT_NUMS },
   houses: [], chat: [], lenders: [], team: {}, docs: {}, contract: { houseId: '', signed: '', closing: '', items: null }, sale: { value: null, balance: null, pi: null, rate: 4, months: 3, commission: 5.5, transfer: 1, other: 3000, monthlyNow: null }, agreeCheck: {}, firstyear: {}, lastLearn: 'roadmap', lastOrg: 'money' });
@@ -1008,7 +1129,7 @@ function feeList() {
 }
 // Everything the seller agrees to pay toward the buyer's costs: the credit plus specific costs the seller covers.
 function concessions(h) {
-  const o = h.offer || {}, sp = o.sellerPays || {}, price = priceUsed(h), tr = h.transfer != null ? h.transfer : 1;
+  const o = h.offer || {}, sp = o.sellerPays || {}, price = priceUsed(h), tr = houseIn(h).transferPct;
   const credit = Number(o.credit != null && o.credit !== '' ? o.credit : h.credit) || 0;
   const parts = [['Seller credit', credit]];
   if (sp.transfer) parts.push(['Your share of transfer tax', price * tr / 100]);
@@ -1032,12 +1153,21 @@ function houseCostAt(h, o) {
   r.short = r.downRate < d / 100 - 0.002;
   return r;
 }
+// Every per-house input, with where it came from. A number the buyer typed or a document stated always wins;
+// then the house's state averages (while the Money assumptions are on automatic); then the Money assumptions.
+function houseIn(h) {
+  const N = S.nums, price = priceUsed(h), code = houseState(h), st = stateCosts(code, price), auto = N.autoAssume !== false;
+  const tax = h.tax ? [h.tax, h.taxSrc || 'user', false] : st && auto ? [price * st.taxRate / 100, 'state', true] : [price * (N.taxRate || 0) / 100, 'assumed', true];
+  const ins = h.ins != null ? [h.ins, h.insSrc || 'user'] : st && auto ? [st.insYear, 'state'] : [(N.insMo || 0) * 12, 'assumed'];
+  return { code, st, tax: tax[0], taxSrc: tax[1], taxEst: tax[2], insYear: ins[0], insSrc: ins[1],
+    transferPct: h.transfer != null ? h.transfer : st ? st.transferPct : 1, transferSrc: h.transfer != null ? 'user' : st ? 'state' : 'assumed', loanTaxPct: st ? st.loanTaxPct : 0 };
+}
 function houseCost1(h, cash) {
-  const N = S.nums;
-  return C.houseCost({ price: priceUsed(h), annualTax: h.tax || 0, insuranceYear: h.ins != null ? h.ins : (N.insMo || 0) * 12, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total,
+  const N = S.nums, hi = houseIn(h);
+  return C.houseCost({ price: priceUsed(h), annualTax: hi.tax, insuranceYear: hi.insYear, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total,
       floodYear: h.flood || 0, floodZone: h.floodZone || '', appraisedValue: h.appraised || null },
     { program: N.program, firstTime: !!N.firstTime, score: N.score || 0, cash, vaSubsequent: !!N.vaSubsequent, vaExempt: !!N.vaExempt, rate: rateUsed() / 100, pointsRate: 0, termYears: 30,
-      fixedFees: feeList(), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: (h.transfer != null ? h.transfer : 1) / 100,
+      fixedFees: feeList(), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: hi.transferPct / 100, loanTaxRate: hi.loanTaxPct / 100,
       insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc, taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360,
       cashCovers: 'down payment + closing costs', grossMonthlyIncome: (N.income || 0) / 12, monthlyDebts: N.debts || 0, housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
@@ -1251,6 +1381,7 @@ function moneyView() {
   return `${subtabs('org', 'money')}${H1('Money', 'Four numbers give you a price range. Type totals only; nothing is uploaded and nothing leaves this browser.')}
   <div class="g2">
   <section class="card"><div class="stack">
+    ${statesBlock()}
     ${f('income', 'Household income per year, before taxes', '$', 'Everyone on the loan', '95,000')}
     ${f('debts', 'Monthly debt payments', '$', 'Minimums on cards, car and student loans', '400')}
     ${f('cash', 'Cash you can put toward buying', '$', 'Savings you\'ll use, after keeping an emergency reserve', '40,000')}
@@ -1508,7 +1639,7 @@ function houseDetail(h) {
     <p style="margin:12px 0 0"><button type="button" class="term" data-explain="inspection">Have the inspection report? Upload it and Keyday fills this in</button></p></section>
     <p style="margin:14px 0 0"><button type="button" class="term" data-htab="offer">Turn these into a request: see credit or lower price in the Offer tab →</button></p></div>`;
   return `<button type="button" class="btn sm back" data-go="houses">← All houses</button>
-  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1 style="font-size:clamp(26px,4vw,36px)">${esc(h.address || 'Untitled house')}</h1>${facts ? `<p class="k" style="margin:4px 0 0;font-size:15px">${facts}</p>` : ''}${(() => { const ap = approvalCheck(h), ln = houseLinks(h); return ap || ln ? `<div class="row" style="margin-top:8px">${ap ? `<span class="aprv ${ap.ok ? 'ok' : 'bad'}">${ap.text}</span>` : ''}${ln}</div>` : ''; })()}</div>
+  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1 style="font-size:clamp(26px,4vw,36px)">${esc(h.address || 'Untitled house')}</h1>${facts ? `<p class="k" style="margin:4px 0 0;font-size:15px">${facts}</p>` : ''}${(() => { const ap = approvalCheck(h), ln = houseLinks(h); return `<div class="row" style="margin-top:8px;flex-wrap:wrap">${houseStateSelect(h)}${ap ? `<span class="aprv ${ap.ok ? 'ok' : 'bad'}">${ap.text}</span>` : ''}${ln}</div>`; })()}</div>
    <div class="row"><select data-h="status" aria-label="Status">${STATUS.map(([k, l]) => `<option value="${k}"${h.status === k ? ' selected' : ''}>${l}</option>`).join('')}</select><button type="button" class="btn" data-share="${h.id}">Share</button></div></div>
   <div class="seg big htabs" role="tablist" aria-label="House sections">${htabs(h).map(([k, l]) => `<button type="button" role="tab" data-htab="${k}" aria-selected="${houseTab === k}" class="${houseTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   ${body}`;
@@ -1804,7 +1935,7 @@ function autoApply(r) {
 function applyListing(r) {
   const f = r.v.fields || {};
   let h = r.house ? S.houses.find(x => x.id === r.house) : null;
-  if (!h) { h = { id: uid('h'), address: String(f.address || r.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); r.created = true; }
+  if (!h) { h = { id: uid('h'), address: String(f.address || r.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); r.created = true; }
   if (num0(f.price)) h.price = num0(f.price); if (num0(f.tax)) { h.tax = num0(f.tax); h.taxSrc = 'listing'; } if (num0(f.hoa)) { h.hoa = num0(f.hoa); h.hoaSrc = 'listing'; }
   if (num0(f.beds)) h.beds = num0(f.beds); if (num0(f.baths)) h.baths = num0(f.baths); if (num0(f.sqft)) h.sqft = num0(f.sqft); if (num0(f.yearBuilt)) h.year = num0(f.yearBuilt);
   recordHouseDoc(h.id, 'listing', r.name, r.v);
@@ -2042,10 +2173,11 @@ document.addEventListener('keydown', e => { if (tourStep >= 0 && e.key === 'Esca
 
 // ---------------- Full cost sheet, scenarios and monthly budget for one house ----------------
 function sheetLines(h, c) {
-  const price = priceUsed(h), insYear = h.ins != null ? h.ins : (S.nums.insMo || 0) * 12, tax = h.tax || 0, rate = rateUsed() / 100, tr = h.transfer != null ? h.transfer : 1;
+  const hi = houseIn(h), price = priceUsed(h), insYear = hi.insYear, tax = hi.tax, rate = rateUsed() / 100, tr = Math.round(hi.transferPct * 1000) / 1000, where = hi.st ? hi.st.name : '';
   const closing = feeList().map(f => ({ label: f.label, amount: Number(f.amount) || 0, le: f.fromLe }))
-    .concat([{ label: 'Owner\'s title insurance (planning guess: 0.13% of price)', amount: price * PLAN.ownerTitle }, { label: `Transfer tax you pay (${tr}% of price)`, amount: price * tr / 100 }]);
-  const prepaids = [{ label: 'Homeowners insurance, first year', amount: insYear }, { label: `Insurance escrow (${PLAN.insEsc} months)`, amount: insYear / 12 * PLAN.insEsc }, { label: `Property tax escrow (${PLAN.taxEsc} months)`, amount: tax / 12 * PLAN.taxEsc }, { label: `Prepaid interest (${PLAN.perDiem} days)`, amount: Math.round(c.loan * rate / 360 * 100) / 100 * PLAN.perDiem }];
+    .concat([{ label: 'Owner\'s title insurance (planning guess: 0.13% of price)', amount: price * PLAN.ownerTitle }, { label: tr ? `Transfer tax you pay (${tr}% of price${hi.transferSrc === 'state' ? ', usual buyer share in ' + where : ''})` : `Transfer tax you pay (none${hi.transferSrc === 'state' ? ': the seller usually pays in ' + where : ''})`, amount: price * tr / 100 }]
+      .concat(hi.loanTaxPct ? [{ label: `Mortgage recording tax (${hi.loanTaxPct}% of the loan in ${where})`, amount: c.loan * hi.loanTaxPct / 100 }] : []));
+  const prepaids = [{ label: 'Homeowners insurance, first year' + (hi.insSrc === 'state' ? ` (${where} average)` : hi.insSrc === 'assumed' ? ' (planning guess)' : ''), amount: insYear }, { label: `Insurance escrow (${PLAN.insEsc} months)`, amount: insYear / 12 * PLAN.insEsc }, { label: `Property tax escrow (${PLAN.taxEsc} months)`, amount: tax / 12 * PLAN.taxEsc }, { label: `Prepaid interest (${PLAN.perDiem} days)`, amount: Math.round(c.loan * rate / 360 * 100) / 100 * PLAN.perDiem }];
   return { closing, prepaids };
 }
 const row = (label, value, cls) => `<div class="kv${cls ? ' ' + cls : ''}"><span>${label}</span><b>${value}</b></div>`;
@@ -2058,7 +2190,8 @@ function monthHTML(h, c) {
     + (left < 0 ? '<div class="fd stop"><span><b>This house costs more than your monthly budget</b>Look at a lower price, more down, or cutting other spending.</span></div>' : left < N.takeHome * 0.05 ? '<div class="fd warn"><span><b>Very little room left over</b>Less than 5% of your take-home pay is left for savings and surprises.</span></div>' : '');
 }
 function costSheetHTML(h) {
-  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly;
+  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly, hi = houseIn(h);
+  const taxLbl = T('tax', 'Property tax') + (hi.taxEst ? ` <span class="pill">estimate${hi.st ? ': ' + esc(hi.st.name) + ' average ' + hi.st.taxRate + '%' : ''}</span>` : '');
   const cTot = closing.reduce((s, x) => s + x.amount, 0), pTot = prepaids.reduce((s, x) => s + x.amount, 0);
   const lefto = usableCash() - c.cashToClose, l = basisLender();
   const fees = S.fees || DEFAULT_FEES;
@@ -2066,7 +2199,7 @@ function costSheetHTML(h) {
   <label class="f" style="margin:14px 0 4px;max-width:420px">Rate and lender fees from<select data-basis="1"><option value="">Keyday's planning guesses (${S.nums.rate}% rate)</option>${S.lenders.map(x => `<option value="${x.id}"${S.costBasis === x.id ? ' selected' : ''}>${esc(x.name || 'Lender')}'s Loan Estimate${x.rate ? ' (' + x.rate + '%)' : ''}</option>`).join('')}</select><small>${S.lenders.length ? 'Pick a Loan Estimate to use its rate, lender fees and credits.' : 'Add a Loan Estimate in Lenders to use real numbers.'}</small></label>
   <div class="sheet-grid">
    <div><h3>The loan</h3>${row(h.offer && h.offer.price ? 'Your offer price' : 'List price', money(priceUsed(h)))}${row(T('downpayment', 'Down payment'), money(c.down) + ' · ' + pct(c.downRate))}${row('Loan amount', money(c.loan))}${row('Loan type', ({ conventional: 'Conventional', fha: 'FHA', va: 'VA', usda: 'USDA' })[S.nums.program])}${row('Interest rate', rateUsed() + '%' + (l ? '' : ' (assumed)'))}${row('Term', '30 years, fixed')}${c.monthly.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(c.monthly.pmi) + '/mo') : ''}
-    <h3 style="margin-top:18px">Every month</h3>${row(T('pi', 'Principal and interest'), money(m.principalInterest))}${row(T('tax', 'Property tax'), money(m.propertyTax))}${row(T('insurance', 'Homeowners insurance'), money(m.insurance))}${m.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(m.pmi)) : ''}${m.hoa ? row('HOA dues', money(m.hoa)) : ''}<div class="kv total"><span>Total monthly payment</span><b>${money(m.total)}</b></div></div>
+    <h3 style="margin-top:18px">Every month</h3>${row(T('pi', 'Principal and interest'), money(m.principalInterest))}${row(taxLbl, money(m.propertyTax))}${row(T('insurance', 'Homeowners insurance'), money(m.insurance))}${m.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(m.pmi)) : ''}${m.hoa ? row('HOA dues', money(m.hoa)) : ''}<div class="kv total"><span>Total monthly payment</span><b>${money(m.total)}</b></div></div>
    <div><h3>${T('closingcosts', 'Closing costs')}</h3>${closing.map(x => row(esc(x.label) + (x.le ? ' <span class="pill s-favorite">Loan Estimate</span>' : ''), (x.amount < 0 ? '−' : '') + money(Math.abs(x.amount)))).join('')}<div class="kv sub"><span>Closing costs</span><b>${money(c.closingCosts)}</b></div>
     <h3 style="margin-top:18px">${T('prepaids', 'Prepaids and escrow')}</h3>${prepaids.map(x => row(x.label, money(x.amount))).join('')}<div class="kv sub"><span>Prepaids and escrow</span><b>${money(c.prepaids)}</b></div></div>
    <div><h3>${T('cashtoclose', 'Cash to close')}</h3>${row('Down payment', money(c.down))}${row('Closing costs', money(c.closingCosts))}${row('Prepaids and escrow', money(c.prepaids))}${c.sellerCredit ? row(T('credit', 'Seller credit'), '−' + money(c.sellerCredit)) : ''}<div class="kv total"><span>Cash to close</span><b>${money(c.cashToClose)}</b></div>
@@ -2095,7 +2228,8 @@ const csvCell = v => { const s = String(v == null ? '' : v); return /[",\n]/.tes
 const csvOf = rows => rows.map(r => r.map(csvCell).join(',')).join('\n');
 const r2 = x => Math.round((x || 0) * 100) / 100;
 function houseCSV(h) {
-  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly;
+  const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly, hi = houseIn(h);
+  const taxLbl = T('tax', 'Property tax') + (hi.taxEst ? ` <span class="pill">estimate${hi.st ? ': ' + esc(hi.st.name) + ' average ' + hi.st.taxRate + '%' : ''}</span>` : '');
   const rows = [['Keyday cost sheet (estimates only)', ''], ['House', h.address], ['Prepared', todayISO()], [], ['THE LOAN', ''], ['Price', r2(priceUsed(h))], ['List price', r2(h.price)], ['Down payment', r2(c.down)], ['Down payment %', r2(c.downRate * 100)], ['Loan amount', r2(c.loan)], ['Loan type', S.nums.program], ['Interest rate %', rateUsed()], ['Term (years)', 30], [], ['CLOSING COSTS', '']];
   closing.forEach(x => rows.push([x.label, r2(x.amount)])); rows.push(['Total closing costs', r2(c.closingCosts)], [], ['PREPAIDS AND ESCROW', '']);
   prepaids.forEach(x => rows.push([x.label, r2(x.amount)])); rows.push(['Total prepaids and escrow', r2(c.prepaids)], [], ['CASH TO CLOSE', ''], ['Down payment', r2(c.down)], ['Closing costs', r2(c.closingCosts)], ['Prepaids and escrow', r2(c.prepaids)], ['Seller credit', r2(-c.sellerCredit)], ['Cash to close', r2(c.cashToClose)], [], ['EVERY MONTH', ''], ['Principal and interest', r2(m.principalInterest)], ['Property tax', r2(m.propertyTax)], ['Homeowners insurance', r2(m.insurance)], ['Mortgage insurance', r2(m.pmi)], ['HOA', r2(m.hoa)], ['Total monthly payment', r2(m.total)], ['First year (12 payments + 1% upkeep)', r2(m.total * 12 + priceUsed(h) * 0.01)]);
@@ -2303,7 +2437,7 @@ function prosCons(h) {
     const pp = act.filter(x => x.sqft).map(x => priceUsed(x) / x.sqft);
     if (h.sqft && pp.length > 1) { const mine = price / h.sqft; if (mine <= Math.min(...pp) + 0.01) add(pros, `Best price per square foot (${money(mine)})`, 'Listing'); }
   }
-  if (h.tax && price) { const r = h.tax / price * 100, base = Number(N.taxRate) || 1.25; if (r < base * 0.85) add(pros, `Property tax lower than typical (${money(h.tax)} a year)`, 'Listing'); else if (r > base * 1.2) add(cons, `High property tax: ${money(h.tax)} a year`, 'Listing'); }
+  if (h.tax && price) { const r = h.tax / price * 100, hs = houseIn(h).st, base = hs ? hs.avgTaxRate : Number(N.taxRate) || 1.25; if (r < base * 0.85) add(pros, `Property tax lower than typical (${money(h.tax)} a year)`, 'Listing'); else if (r > base * 1.2) add(cons, `High property tax: ${money(h.tax)} a year`, 'Listing'); }
   if (Number(h.hoa) > 0) add(cons, `HOA dues: ${money(h.hoa)} a month`, 'Listing');
   if (h.year) { if (h.year >= 2005) add(pros, `Newer home (built ${h.year})`, 'Listing'); else if (h.year <= 1970) add(cons, `Built ${h.year}: ask the age of the roof, furnace, wiring and plumbing`, 'Listing'); }
   if (Number(h.credit) > 0) add(pros, `Seller offering ${money(h.credit)} toward your costs`, 'Listing');
@@ -2407,13 +2541,15 @@ function applyResearch(h, R) {
 function researchChecks(h) {
   const out = [], R = h.research || {}, t = R.tax || {}, ins = R.insurance || {}, price = priceUsed(h);
   const add = (level, title, what) => out.push({ level, title, what });
-  if (!h.tax) add('warn', 'No property tax yet', 'Every lender counts it. Find the latest bill on the county or town tax site and add it.');
+  const hi = houseIn(h);
+  if (!h.tax) add('warn', 'Property tax is an estimate', `Keyday is using ${hi.st ? hi.st.name + '\'s average, ' + hi.st.taxRate + '% of the price' : 'your assumed rate'}. Towns vary a lot; find the latest bill on the county or town tax site.`);
+  if (hi.st && hi.st.reset && h.tax && h.taxSrc !== 'reassessed' && !(R.tax && R.tax.reassessOnSale === false)) add('warn', 'Taxes may go up after you buy', `In ${hi.st.name}, the seller's tax bill can reflect a capped value or exemptions that end at the sale. ${hi.st.note || ''} Ask the county for the tax on a sale at your price.`.trim());
   const lt = h.taxSrc === 'listing' || h.taxSeller ? (h.taxSeller || h.tax) : 0, rt = posN(t.annual);
   if (lt && rt && Math.abs(lt - rt) / rt > 0.15) add('warn', 'The listing and the tax records disagree', `The listing says ${money(lt)} a year; the records show ${money(rt)}${t.year ? ' for ' + t.year : ''}. Ask your agent which is current.`);
   if (h.taxSrc === 'reassessed') add('warn', `Taxes likely rise to about ${money(h.tax)} a year after you buy`, (t.note || 'This area resets the tax value when a home sells.') + ' Keyday uses the higher number.');
   if (h.tax && price) { const r = h.tax / price; if (r < 0.002 || r > 0.03) add('info', 'Unusual tax for the price', `${money(h.tax)} a year is ${(r * 100).toFixed(2)}% of the price. Double-check it against the county bill.`); }
-  const lo = posN(ins.annualLow), hi = posN(ins.annualHigh);
-  if (h.ins != null && h.insSrc !== 'records' && lo && h.ins < lo * 0.8) add('warn', 'Your insurance guess looks low', `Homes like this usually run ${money(lo)} to ${money(hi)} a year. Get a real quote before you offer.`);
+  const lo = posN(ins.annualLow), hiIns = posN(ins.annualHigh);
+  if (h.ins != null && h.insSrc !== 'records' && lo && h.ins < lo * 0.8) add('warn', 'Your insurance guess looks low', `Homes like this usually run ${money(lo)} to ${money(hiIns)} a year. Get a real quote before you offer.`);
   if (h.floodZone && /^[AV]/.test(h.floodZone) && !(h.flood > 0)) add('stop', `Flood zone ${h.floodZone}: flood insurance required`, 'With a mortgage you must carry flood insurance here. Get a quote; it can add hundreds a month.');
   if (R.hoa && posN(R.hoa.monthly) && h.hoaSrc === 'listing' && Math.abs(posN(R.hoa.monthly) - (h.hoa || 0)) > 10) add('warn', 'HOA dues don\'t match', `The listing says ${money(h.hoa || 0)} a month; other sources show ${money(posN(R.hoa.monthly))}. Ask for the HOA's current budget.`);
   return out;
@@ -2423,9 +2559,11 @@ function researchCardHTML(h) {
   const R = h.research, busy = RS_BUSY.has(h.id), lv = { stop: 'stop', warn: 'warn', info: 'info' };
   const line = (label, val, src, url) => `<div class="kv"><span>${label}${src ? `<small class="k" style="display:block">${esc(src)}${url ? ` · <a href="${esc(safeUrl(url))}" target="_blank" rel="noopener">source</a>` : ''}</small>` : ''}</span><b>${val}</b></div>`;
   const t = (R && R.tax) || {}, ins = (R && R.insurance) || {}, hoa = (R && R.hoa) || {}, fl = (R && R.flood) || {};
-  const rows = line('Property tax', h.tax ? money(h.tax) + '/yr' : '—', h.tax ? SRC_NAME[h.taxSrc] || 'you entered' : '', h.taxSrc === 'records' || h.taxSrc === 'reassessed' ? t.url : '')
+  const hi = houseIn(h);
+  const rows = line('Property tax', money(hi.tax) + '/yr', h.tax ? SRC_NAME[h.taxSrc] || 'you entered' : hi.st ? `estimate: ${hi.st.name} average ${hi.st.taxRate}%` : 'estimate from your assumed rate', h.taxSrc === 'records' || h.taxSrc === 'reassessed' ? t.url : '')
     + line('HOA dues', h.hoa ? money(h.hoa) + '/mo' : hoa.none ? 'None' : '—', h.hoa ? SRC_NAME[h.hoaSrc] || 'you entered' : hoa.none ? 'no association found' : '', h.hoaSrc === 'records' ? hoa.url : '')
-    + line('Homeowners insurance', h.ins != null ? money(h.ins) + '/yr' : money((S.nums.insMo || 0) * 12) + '/yr', h.insSrc === 'records' ? `middle of ${money(ins.annualLow)}–${money(ins.annualHigh)} for homes like this` : h.ins != null ? 'you entered' : 'planning default', h.insSrc === 'records' ? ins.url : '')
+    + line('Homeowners insurance', money(hi.insYear) + '/yr', h.insSrc === 'records' ? `middle of ${money(ins.annualLow)}–${money(ins.annualHigh)} for homes like this` : h.ins != null ? 'you entered' : hi.insSrc === 'state' ? `${hi.st.name} average; get a quote` : 'planning default', h.insSrc === 'records' ? ins.url : '')
+    + line('Transfer tax you pay', hi.transferPct ? hi.transferPct + '% · ' + money(priceUsed(h) * hi.transferPct / 100) : 'None', hi.transferSrc === 'state' ? (hi.st.pay === 'seller' ? 'the seller usually pays here' : hi.st.pay === 'none' ? 'no state transfer tax' : 'usual buyer share') + (hi.st.note ? '. ' + hi.st.note : '') : 'you entered', '')
     + line('Flood zone', h.floodZone ? esc(h.floodZone) : '—', h.floodZone ? (/^[AV]/.test(h.floodZone) ? 'high-risk: insurance required' : 'not high-risk') : '', fl.url);
   const checks = researchChecks(h).map(c => `<div class="fd ${lv[c.level]}"><span><b>${esc(c.title)}</b>${esc(c.what)}</span></div>`).join('');
   const loc = R && (R.location || []).length ? `<details class="qs" style="margin-top:8px"><summary>About the location</summary><ul>${R.location.slice(0, 4).map(x => `<li><b>${esc(x.title || '')}</b> ${esc(x.what || '')}${x.url ? ` <a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">source</a>` : ''}</li>`).join('')}</ul></details>` : '';
@@ -2550,7 +2688,7 @@ const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'guide', 'expla
 // ---------- Free-tool numbers: kept only for this browser tab, never saved to an account ----------
 const WKEY = 'keyday-free-v1';
 const WDEF = { income: null, car: null, student: null, cards: null, otherDebt: null, checking: null, savings: null, invest: null, retire: null, countRetire: false, gift: null, cushion: 5000,
-  own: 'no', ownPlan: 'sell', homeValue: null, homeBal: null, homePay: null, commission: 5.5, transfer: 1, sellOther: 3000,
+  own: 'no', ownPlan: 'sell', homeValue: null, homeBal: null, homePay: null, commission: 5.5, transfer: 1, sellOther: 3000, state: '', buyTransfer: 1, loanTax: 0,
   program: 'conventional', rate: 7.25, taxRate: 1.25, insMo: 150, score: 700, firstTime: true, closing: 3,
   price: 400000, downPct: 10, term: 30, insYear: 1800, hoa: 0 };
 let W;
@@ -2575,7 +2713,7 @@ function wPayment() {
   const price = n0(W.price), down = price * n0(W.downPct) / 100;
   return C.houseCost({ price, annualTax: price * n0(W.taxRate) / 100, insuranceYear: n0(W.insYear), hoaMonthly: n0(W.hoa), sellerCredit: 0 },
     { program: W.program, firstTime: !!W.firstTime, score: n0(W.score), cash: down, cashCovers: 'down payment only', rate: n0(W.rate) / 100, pointsRate: 0, termYears: n0(W.term) || 30,
-      fixedFees: DEFAULT_FEES, ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: n0(W.transfer) / 100, insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc,
+      fixedFees: DEFAULT_FEES, ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: n0(W.buyTransfer) / 100, loanTaxRate: n0(W.loanTax) / 100, insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc,
       taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360, grossMonthlyIncome: n0(W.income) / 12, monthlyDebts: wDebts(), housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
 const hasFree = () => !!(W.income || W.checking || W.savings || W.homeValue);
@@ -2584,6 +2722,7 @@ function applyFree(st) {
   if (!hasFree()) return;
   const c = wCash(), sale = wSale(), N = st.nums;
   Object.assign(N, { income: W.income, debts: wDebts() || null, cash: c.accounts + c.retire + c.gift || null, buffer: n0(W.cushion), program: W.program, rate: W.rate, taxRate: W.taxRate, insMo: W.insMo, score: n0(W.score), firstTime: !!W.firstTime, closing: W.closing });
+  if (W.state && STATE_DATA[W.state]) { st.profile.state = W.state; N.autoAssume = !W.customAssume; }
   if (sale) { st.profile.selling = true; N.saleNet = Math.round(sale.net); Object.assign(st.sale, { value: W.homeValue, balance: W.homeBal, commission: W.commission, transfer: W.transfer, other: W.sellOther, months: 0 }); }
 }
 
@@ -2694,11 +2833,24 @@ const progSelect = () => `<label class="f">Loan type<select data-w="program" dat
 const scoreSelect = () => `<label class="f">Credit score range<select data-w="score" data-u="n">${[[760, '740+'], [700, '680–739'], [650, '620–679'], [600, '580–619'], [550, '500–579'], [0, 'Not sure']].map(([v, l]) => `<option value="${v}"${Number(W.score) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
 const freeNote = '<p class="est" role="note" style="margin-top:0"><span>Free and private: type totals only. Nothing is uploaded or saved, and these are estimates. Your lender sets your real rate, costs and approval.</span></p>';
 
+// ---------- State picker shared by the free tools ----------
+function wStateField() {
+  const st = W.state && stateCosts(W.state, n0(W.price) || 400000);
+  return `<label class="f">State you're buying in<select data-wstate="1"><option value="">Choose a state</option>${Object.keys(STATE_DATA).map(c => `<option value="${c}"${c === W.state ? ' selected' : ''}>${esc(stateName(c))}</option>`).join('')}</select><small>${st ? `Using ${esc(st.name)} averages: property tax ${st.taxRate}%, insurance about ${money(st.insYear)} a year, ${st.transferPct ? 'your transfer tax ' + st.transferPct + '%' : 'no transfer tax for the buyer'}${st.loanTaxPct ? ', mortgage tax ' + st.loanTaxPct + '% of the loan' : ''}.` : 'Taxes, insurance and closing costs change a lot by state.'}</small></label>`;
+}
+function wSetState(c) {
+  W.state = c; const st = stateCosts(c, n0(W.price) || 400000); if (!st) { saveW(); return; }
+  Object.assign(W, { taxRate: st.taxRate, insMo: Math.round(st.insYear / 12), insYear: st.insYear, buyTransfer: st.transferPct, loanTax: st.loanTaxPct,
+    closing: Math.round((2 + st.transferPct + st.loanTaxPct * 0.9) * 10) / 10, transfer: st.pay === 'seller' ? st.tt : st.pay === 'split' ? st.tt / 2 : 0, customAssume: false });
+  saveW();
+}
+
 // ---------- Free tool 1: What can I afford? ----------
 function affordPage() {
   return `${H1('What can I afford?', 'Your whole picture: income, debts, the money you have and a home you own now. About three minutes.', ' ')}${freeNote}
   <div class="g2 tool-grid"><div class="stack">
   <section class="card"><div class="stepn">1</div><h2 class="tool-h">Income and monthly debts</h2><div class="stack">
+    ${wStateField()}
     ${wf('income', 'Household income per year, before taxes', '$', 'Everyone who\'ll be on the loan', '95,000')}
     <div class="grid2 tight">${wf('car', 'Car payments', 'mo', '', '0')}${wf('student', 'Student loans', 'mo', 'Your monthly payment', '0')}${wf('cards', 'Credit card minimums', 'mo', 'The minimum, not the balance', '0')}${wf('otherDebt', 'Other monthly debts', 'mo', 'Personal loans, child support', '0')}</div>
     <p class="k" style="margin:0">Total monthly debts: <b id="w-debts">${money(wDebts())}</b>. Leave out rent, utilities and groceries; lenders don't count them.</p></div></section>
@@ -2759,6 +2911,7 @@ function updateAfford() {
 function paymentPage() {
   return `${H1('Monthly payment', 'What a house would really cost each month, plus the cash you\'d need to close.', ' ')}${freeNote}
   <div class="g2 tool-grid"><section class="card"><div class="stack">
+   ${wStateField()}
    ${wf('price', 'Home price', '$', '', '400,000')}
    <div class="grid2 tight">${wf('downPct', 'Down payment', '%', 'Percent of the price', '10')}${wf('rate', 'Interest rate', '%', 'Assumed; your lender quotes the real one', '7.25')}</div>
    <div class="f"><span style="font-weight:600;font-size:14px">Loan length</span>${wseg('term', [[30, '30 years'], [15, '15 years']])}</div>
@@ -3066,8 +3219,11 @@ function setField(t) {
   const d = t.dataset, cb = t.type === 'checkbox', val = t.value;
   const n = () => num(val);
   const h = () => S.houses.find(x => x.id === houseId);
-  if (d.w != null) { W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); saveW(); return 'site'; }
-  if (d.n != null) { S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); return 'money'; }
+  if (d.wstate != null) { wSetState(val); return 'later'; }
+  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); saveW(); return 'site'; }
+  if (d.addstate != null) { if (val) addBuyState(val); return 'later'; }
+  if (d.hstate != null) { const x = S.houses.find(y => y.id === d.hstate); if (x) x.state = val; return 'later'; }
+  if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); return 'money'; }
   if (d.h != null) { const x = h(); if (!x) return; if (['zillow', 'mls', 'link2'].includes(d.h)) { x[d.h] = val.trim(); return 'links'; } x[d.h] = ['notes', 'status', 'tour'].includes(d.h) ? val : n(); return ['notes', 'status', 'tour'].includes(d.h) ? null : 'house'; }
   if (d.fee != null) { S.fees = (S.fees || DEFAULT_FEES).map(f => ({ ...f })); const f = S.fees.find(x => x.id === d.fee); if (f) f.amount = n() || 0; return 'house'; }
   if (d.basis != null) { S.costBasis = val; return 'later'; }
@@ -3085,7 +3241,7 @@ function setField(t) {
   if (d.s != null) { S.sale[d.s] = n(); return 'later'; }
   if (d.fy != null) { if (t.checked) S.firstyear[d.fy] = 1; else delete S.firstyear[d.fy]; return 'later'; }
   if (d.agree != null) { if (t.checked) S.agreeCheck[d.agree] = 1; else delete S.agreeCheck[d.agree]; return 'later'; }
-  if (d.prof != null) { S.profile[d.prof] = val; return 'later'; }
+  if (d.prof != null) { S.profile[d.prof] = val; if (d.prof === 'state') applyStateAssumptions(); return 'later'; }
   if (d.dldone != null) { S.contract.items[+d.dldone].done = t.checked; return 'later'; }
   if (d.dldate != null) { S.contract.items[+d.dldate].date = val; return 'later'; }
   if (d.dllabel != null) { S.contract.items[+d.dllabel].label = val; return null; }
@@ -3157,6 +3313,8 @@ document.addEventListener('click', e => {
   if (d.hfilter) { houseFilter = d.hfilter; render(); return; }
   if (d.hview) { hView = d.hview; render(); return; }
   if (t.id === 'a-look') { runLookup(); return; }
+  if (d.rmstate) { removeBuyState(d.rmstate); save(); rerender(); return; }
+  if (d.autoassume) { S.nums.autoAssume = true; applyStateAssumptions(); save(); rerender(); return; }
   if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
   if (d.rdhouse) { assignRead(d.rdhouse); return; }
@@ -3183,7 +3341,7 @@ document.addEventListener('click', e => {
     const carried = S.nums; S = normalize(null); S.onboarded = true; S.nums = { ...S.nums, ...carried };
     const pr = A.projects.find(p => p.id === A.active); if (pr && OB.pname.trim()) { pr.name = OB.pname.trim(); saveAcct(); }
     S.profile = { ...S.profile, firstTime: OB.first !== 'no', selling: OB.first === 'no' && OB.sell === 'yes', cobuyer: OB.co === 'yes', state: OB.state, names: [OB.n1.trim() || 'You', OB.n2.trim() || 'Co-buyer'] };
-    S.nums.firstTime = S.profile.firstTime; S.stage = OB.stage; if (S.profile.selling && hasFree() && wSale()) applyFree(S);
+    S.nums.firstTime = S.profile.firstTime; applyStateAssumptions(); S.stage = OB.stage; if (S.profile.selling && hasFree() && wSale()) applyFree(S);
     Object.keys(OB).forEach(k => OB[k] = ['state', 'n1', 'n2', 'pname'].includes(k) ? '' : null);
     STAGES.slice(0, stageIdx(OB.stage)).forEach(s => s.tasks.forEach(tk => { S.done[tk[0]] = 1; }));
     save(); go('home'); return;
@@ -3199,7 +3357,7 @@ document.addEventListener('submit', e => {
   if (f.id === 'h-form') {
     const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
-    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
+    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
     if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
     S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
   }

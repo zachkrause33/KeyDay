@@ -116,7 +116,7 @@ const STAGES = [
 const stageIdx = id => Math.max(0, STAGES.findIndex(s => s.id === id));
 
 // ---------------- State ----------------
-const DEFAULT_NUMS = { income: null, debts: null, cash: null, program: 'conventional', firstTime: true, score: 0, takeHome: null, spending: null, rate: 7.25, taxRate: 1.25, insMo: 150, closing: 3, buffer: 5000, saleNet: null, downPct: null };
+const DEFAULT_NUMS = { income: null, debts: null, cash: null, program: 'conventional', firstTime: true, score: 0, takeHome: null, spending: null, rate: 7.25, taxRate: 1.25, insMo: 150, closing: 3, autoAssume: true, buffer: 5000, saleNet: null, downPct: null };
 const TEAM_ROLES = [['agent', 'Buyer\'s agent'], ['lender', 'Loan officer'], ['inspector', 'Home inspector'], ['title', 'Title or settlement company'], ['insurance', 'Homeowners insurance agent'], ['attorney', 'Real estate attorney (if used in your state)'], ['counselor', 'Housing counselor']];
 const fresh = () => ({ v: 2, onboarded: false, sample: false, profile: { firstTime: true, selling: false, cobuyer: false, state: '', names: ['You', 'Co-buyer'] }, stage: 'ready', viewStage: null, done: {}, nums: { ...DEFAULT_NUMS },
   houses: [], chat: [], lenders: [], team: {}, docs: {}, contract: { houseId: '', signed: '', closing: '', items: null }, sale: { value: null, balance: null, pi: null, rate: 4, months: 3, commission: 5.5, transfer: 1, other: 3000, monthlyNow: null }, agreeCheck: {}, firstyear: {}, lastLearn: 'roadmap', lastOrg: 'money' });
@@ -199,7 +199,7 @@ function feeList() {
 }
 // Everything the seller agrees to pay toward the buyer's costs: the credit plus specific costs the seller covers.
 function concessions(h) {
-  const o = h.offer || {}, sp = o.sellerPays || {}, price = priceUsed(h), tr = h.transfer != null ? h.transfer : 1;
+  const o = h.offer || {}, sp = o.sellerPays || {}, price = priceUsed(h), tr = houseIn(h).transferPct;
   const credit = Number(o.credit != null && o.credit !== '' ? o.credit : h.credit) || 0;
   const parts = [['Seller credit', credit]];
   if (sp.transfer) parts.push(['Your share of transfer tax', price * tr / 100]);
@@ -223,12 +223,21 @@ function houseCostAt(h, o) {
   r.short = r.downRate < d / 100 - 0.002;
   return r;
 }
+// Every per-house input, with where it came from. A number the buyer typed or a document stated always wins;
+// then the house's state averages (while the Money assumptions are on automatic); then the Money assumptions.
+function houseIn(h) {
+  const N = S.nums, price = priceUsed(h), code = houseState(h), st = stateCosts(code, price), auto = N.autoAssume !== false;
+  const tax = h.tax ? [h.tax, h.taxSrc || 'user', false] : st && auto ? [price * st.taxRate / 100, 'state', true] : [price * (N.taxRate || 0) / 100, 'assumed', true];
+  const ins = h.ins != null ? [h.ins, h.insSrc || 'user'] : st && auto ? [st.insYear, 'state'] : [(N.insMo || 0) * 12, 'assumed'];
+  return { code, st, tax: tax[0], taxSrc: tax[1], taxEst: tax[2], insYear: ins[0], insSrc: ins[1],
+    transferPct: h.transfer != null ? h.transfer : st ? st.transferPct : 1, transferSrc: h.transfer != null ? 'user' : st ? 'state' : 'assumed', loanTaxPct: st ? st.loanTaxPct : 0 };
+}
 function houseCost1(h, cash) {
-  const N = S.nums;
-  return C.houseCost({ price: priceUsed(h), annualTax: h.tax || 0, insuranceYear: h.ins != null ? h.ins : (N.insMo || 0) * 12, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total,
+  const N = S.nums, hi = houseIn(h);
+  return C.houseCost({ price: priceUsed(h), annualTax: hi.tax, insuranceYear: hi.insYear, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total,
       floodYear: h.flood || 0, floodZone: h.floodZone || '', appraisedValue: h.appraised || null },
     { program: N.program, firstTime: !!N.firstTime, score: N.score || 0, cash, vaSubsequent: !!N.vaSubsequent, vaExempt: !!N.vaExempt, rate: rateUsed() / 100, pointsRate: 0, termYears: 30,
-      fixedFees: feeList(), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: (h.transfer != null ? h.transfer : 1) / 100,
+      fixedFees: feeList(), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: hi.transferPct / 100, loanTaxRate: hi.loanTaxPct / 100,
       insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc, taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360,
       cashCovers: 'down payment + closing costs', grossMonthlyIncome: (N.income || 0) / 12, monthlyDebts: N.debts || 0, housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
