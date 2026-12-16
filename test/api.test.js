@@ -1,0 +1,20 @@
+// Runs the server functions with a fake RentCast and Claude, so no keys or network are needed.
+const assert = require('assert');
+const mkRes = () => { const r = { code: 0, body: null, headers: {} }; r.status = c => { r.code = c; return r; }; r.json = b => { r.body = b; return r; }; r.setHeader = (k, v) => { r.headers[k] = v; }; return r; };
+const req = (q, extra) => ({ query: { q }, headers: { 'x-forwarded-for': '1.2.3.4' }, method: 'GET', ...(extra || {}) });
+(async () => {
+  const lookup = require('../api/lookup.js'), ai = require('../api/ai.js');
+  delete process.env.RENTCAST_API_KEY;
+  let res = mkRes(); await lookup(req('https://www.zillow.com/homedetails/123-Main-St-Souderton-PA-18964/1_zpid/'), res);
+  assert.strictEqual(res.code, 200); assert.strictEqual(res.body.demo, true); assert.strictEqual(res.body.address, '123 Main St, Souderton, PA 18964');
+  res = mkRes(); await lookup(req('not a house'), res); assert.strictEqual(res.code, 400);
+  process.env.RENTCAST_API_KEY = 'test';
+  global.fetch = async url => ({ ok: true, status: 200, json: async () => url.includes('/properties') ? [{ formattedAddress: '123 Main St, Souderton, PA 18964', bedrooms: 3, bathrooms: 2, squareFootage: 1720, yearBuilt: 1994, propertyTaxes: { 2025: { year: 2025, total: 5700 }, 2026: { year: 2026, total: 5880 } }, hoa: { fee: 0 } }] : [{ price: 389900, status: 'Active', daysOnMarket: 12 }] });
+  res = mkRes(); await lookup(req('123 Main St, Souderton, PA 18964'), res);
+  assert.strictEqual(res.body.price, 389900); assert.strictEqual(res.body.tax, 5880); assert.strictEqual(res.body.beds, 3); assert.ok(res.headers['Cache-Control']);
+  process.env.ANTHROPIC_API_KEY = 'test';
+  global.fetch = async (url, o) => { const b = JSON.parse(o.body); assert.ok(b.model); return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: '{"pros":["a"]}' }] }) }; };
+  res = mkRes(); await ai({ method: 'POST', headers: {}, body: { prompt: 'hi', tier: 'quick' } }, res);
+  assert.strictEqual(res.body.text, '{"pros":["a"]}');
+  console.log('server functions: all checks pass');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyday: everything between now and key day</title>
+<meta name="claude:search" content="Keyday, a home-buying website prototype in two parts. Free website: a What can I afford calculator using income, monthly debts, checking, savings, investments, retirement, gifts and equity from a home you own; a monthly payment estimator; a home equity and sale calculator; a six-stage step-by-step guide, explainers and glossary; pricing for a one-time Buyer Pass. Paid portal behind a simulated sign-in: projects, houses with full cost sheets, pros and cons, per-house documents and listing links, a pre-approval check, a tour packet exported as a Word document or PowerPoint, offers and counteroffers with seller credits, Loan Estimate comparison, contract deadlines, document upload and reader, team, documents and an AI helper. Green, cream and brass design with a key-and-house logo. Also called a homebuyer portal or mortgage calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F5F1,#0F1411);--card:light-dark(#FFFFFF,#171E1A);--ink:light-dark(#17201B,#E8EDE9);--mute:light-dark(#566059,#A4AEA7);--line:light-dark(#E3E1DA,#2B342F);--field:light-dark(#FBFAF7,#111713);--acc:light-dark(#1E6B52,#5CC29B);--brass:light-dark(#B07415,#E2A84C);--brasssoft:light-dark(#F6EBD7,#33281A);--on-acc:light-dark(#FFFFFF,#0F1411);--soft:light-dark(#E6F0EB,#1B3027);--warn:light-dark(#8A3F06,#F2A766);--warnsoft:light-dark(#FBEFE3,#362515);--stop:light-dark(#8E2A22,#F3A79D);--stopsoft:light-dark(#FBEDEA,#3A1D1A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Inter,sans-serif;line-height:1.1;margin:0}
+input,select,button,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+.side{background:var(--card);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font:700 21px Fraunces,Inter,sans-serif;padding:0 10px 18px}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;border:0;background:transparent;cursor:pointer;text-align:left;font-size:15px;color:var(--ink);width:100%}
+.nav:hover{background:var(--field)}
+.nav[aria-current=page]{background:var(--soft);color:var(--acc);font-weight:600}
+.nav svg{flex:none}
+.side .foot{margin-top:auto;font-size:12px;color:var(--mute);padding:10px;line-height:1.45}
+main{padding:28px clamp(16px,4vw,48px) 96px;max-width:1080px;width:100%}
+.tabbar{display:none}
+@media(max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}.side{display:none}.tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}.tabbar .nav{flex:1;flex-direction:column;gap:2px;font-size:11px;min-height:54px;justify-content:center;padding:0}main{padding-top:18px}}
+.est{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:500;padding:9px 12px;border-radius:10px;background:var(--soft);color:var(--acc);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.sm{min-height:36px;font-size:14px;padding:0 12px}
+.term{border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--acc);cursor:help}
+.k{font-size:13px;color:var(--mute);font-weight:500}
+.big{font:700 clamp(34px,5vw,48px)/1.02 Fraunces,Inter,sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+label.f small{font-weight:400;color:var(--mute);font-size:13px}
+.in{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--field);min-height:48px;padding:0 12px}
+.in:focus-within{border-color:var(--acc)}
+.in input{border:0;background:transparent;width:100%;min-height:46px;outline:0}
+.in i{font-style:normal;color:var(--mute)}
+select,textarea{border:1px solid var(--line);border-radius:10px;background:var(--field);min-height:48px;padding:0 10px}
+textarea{padding:12px;min-height:160px;width:100%;resize:vertical}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.kv b{text-align:right;font-weight:600}
+.fd{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;margin-top:8px;font-size:14px;line-height:1.4}
+.fd span{flex:1}.fd b{display:block}
+.fd.stop{background:var(--stopsoft);color:var(--stop)}.fd.warn{background:var(--warnsoft);color:var(--warn)}.fd.info{background:var(--field);border:1px solid var(--line)}
+.fd button{flex:none;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sample-tag{display:inline-block;font-size:12px;font-weight:600;color:var(--warn);background:var(--warnsoft);padding:2px 9px;border-radius:999px}
+dialog{max-width:520px;width:calc(100% - 32px);border:0;border-radius:16px;padding:24px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,15,12,.5)}
+dialog h3{font-size:22px;margin:6px 0 10px}dialog p{margin:0 0 12px}dialog a{color:var(--acc)}
+.hidden{display:none!important}
+</style>
+
+<header id="site-head" class="sh"></header>
+<div class="shell">
+<aside class="side" aria-label="Main">
+<button type="button" class="brand" data-site="" aria-label="Keyday website"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 14.5L10 8l7.5 6.5V24h-15z" fill="var(--acc)"/><circle cx="10" cy="17" r="2.3" fill="var(--card)"/><path d="M10 18.5v2.8" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><path d="M17.5 16.5h12v3h-1.8V23h-2.6v-3.5h-1.5V22h-2.6v-2.5h-3.5z" fill="var(--brass)"/></svg>Keyday</button>
+<div id="nav-side"></div>
+<div class="foot">Prototype. Every number is an estimate. Your lender sets your actual rate, costs and approval.</div>
+</aside>
+<main id="main" tabindex="-1">
+<p class="est" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7v4M8 4.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Estimates for planning only. Your lender sets your real rate, costs and approval; your agent handles listings, showings and contracts.</span></p>
+<div id="view"><h1>Loading Keyday…</h1></div>
+</main>
+</div>
+<nav class="tabbar" aria-label="Main" id="nav-tab"></nav>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+<span id="dlg-l" class="sample-tag" style="background:var(--soft);color:var(--acc)"></span>
+<h3 id="dlg-t"></h3>
+<p id="dlg-m"></p>
+<p id="dlg-c" style="font-weight:600"></p>
+<p id="dlg-s" style="font-size:14px"></p>
+<div class="row" style="justify-content:flex-end"><button class="btn pri" type="button" id="dlg-x" autofocus>Got it</button></div>
+</dialog>
+
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
