@@ -26,7 +26,7 @@ function wCash() {
 }
 function wAfford(limits) {
   return C.affordability({ program: W.program, firstTime: !!W.firstTime, score: n0(W.score), rate: n0(W.rate) / 100, termYears: 30, propertyTaxRate: n0(W.taxRate) / 100, insuranceMonthly: n0(W.insMo), hoaMonthly: 0,
-    pmiRate: pmiTable[0].rate, closingCostRate: n0(W.closing) / 100, movingBuffer: n0(W.cushion), cashForPurchase: wCash().total, grossMonthlyIncome: n0(W.income) / 12,
+    closingCostRate: n0(W.closing) / 100, movingBuffer: n0(W.cushion), cashForPurchase: wCash().total, grossMonthlyIncome: n0(W.income) / 12,
     housingRatioLimit: limits[0], debtRatioLimit: limits[1], monthlyDebts: wDebts(), takeHomeMonthly: 1e9, monthlySpending: 0, monthlyCushion: 0 });
 }
 function wPayment() {
@@ -34,7 +34,7 @@ function wPayment() {
   return C.houseCost({ price, annualTax: price * n0(W.taxRate) / 100, insuranceYear: n0(W.insYear), hoaMonthly: n0(W.hoa), sellerCredit: 0 },
     { program: W.program, firstTime: !!W.firstTime, score: n0(W.score), cash: down, cashCovers: 'down payment only', rate: n0(W.rate) / 100, pointsRate: 0, termYears: n0(W.term) || 30,
       fixedFees: DEFAULT_FEES, ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: n0(W.transfer) / 100, insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc,
-      taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360, pmiTable, grossMonthlyIncome: n0(W.income) / 12, monthlyDebts: wDebts(), housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
+      taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360, grossMonthlyIncome: n0(W.income) / 12, monthlyDebts: wDebts(), housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
 const hasFree = () => !!(W.income || W.checking || W.savings || W.homeValue);
 // When someone unlocks the portal, carry the free-tool numbers into their first project.

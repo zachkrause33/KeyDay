@@ -1,14 +1,13 @@
 // ---------------- Document reader: PDF or photo upload, read by AI ----------------
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const KINDS = [
-  ['auto', 'Not sure: let Keyday figure it out', null],
   ['le', 'Loan Estimate', 'le'], ['cd', 'Closing Disclosure', 'cd'], ['contract', 'Purchase agreement', 'contract'],
   ['inspection', 'Home inspection report', 'inspection'], ['disclosure', 'Seller\'s disclosure', 'disclosure'], ['hoa', 'HOA documents', 'hoa'],
   ['agreement', 'Buyer agreement', 'agreement'], ['appraisal', 'Appraisal report', 'appraisal'], ['listing', 'Listing for a home for sale', null], ['floorplan', 'Floor plan', null], ['preapproval', 'Pre-approval letter', 'preapproval'], ['other', 'Something else', null]
 ];
 const kindName = k => (KINDS.find(x => x[0] === k) || KINDS[KINDS.length - 1])[1];
 const kindDoc = k => (KINDS.find(x => x[0] === k) || [])[2] || null;
-let readerKind = 'auto', readerBusy = false, lastRead = null;
+let readerBusy = false, lastRead = null;
 
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
 let pdfReady = null;
@@ -53,16 +52,13 @@ function maskNumbers(t) {
   return t.replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[number hidden]').replace(/(?<![\d,.$])(?:\d[ -]?){8,}\d(?![\d,])/g, '[number hidden]');
 }
 
-function readerHTML(kind) {
-  const k = kind || readerKind;
-  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Read a document</h2>
-  <p class="k" style="margin:0 0 12px">Upload a PDF or a photo. Keyday explains it in plain English and puts what it finds into your tools.</p>
-  ${S.houses.length ? `<label class="f" style="margin-bottom:10px">Which house is it about?<select id="rd-house"><option value="">Not about one house</option>${S.houses.map(h => `<option value="${h.id}"${h.id === readerHouse ? ' selected' : ''}>${esc(h.address || 'Untitled house')}</option>`).join('')}</select></label>` : ''}
-  <label class="f">What is it?<select id="rd-kind">${KINDS.map(([v, l]) => `<option value="${v}"${v === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-  <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Upload a PDF or photo</b><small>Tap to choose a file, or drop it here</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
+function readerHTML() {
+  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Drop your documents</h2>
+  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. Keyday works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
+  <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop PDFs or photos here</b><small>Or tap to choose files</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
   <details style="margin-top:10px"><summary class="sum">Or paste the text instead</summary><textarea id="rd-text" style="margin-top:8px" placeholder="Paste the document's text here."></textarea><button type="button" class="btn" id="rd-paste" style="margin-top:8px">Read the pasted text</button></details>
   <p class="k" style="margin:12px 0 0;font-size:12.5px">Your file is opened in this browser. Only its text goes to Claude, with long numbers like account and loan numbers hidden first. Photos and scanned pages are sent as pictures, so cover account numbers before you upload them. Keyday keeps the results, not the file.</p>
-  <div id="rd-status" class="k" aria-live="polite" style="margin-top:10px"></div><div id="rd-out" style="margin-top:6px"></div></section>`;
+  <div id="rd-status" class="k" aria-live="polite" style="margin-top:10px"></div><div id="rd-done"></div><div id="rd-out" style="margin-top:6px"></div></section>`;
 }
 
 const FIELDS_LOAN = '"lender":"name","loanType":"conventional|fha|va|usda|other","loanAmount":0,"rate":0,"apr":0,"origination":0,"lenderCredit":0,"cashToClose":0,"monthly":0,"fiveTotal":0,"fivePrincipal":0,"lockExpires":"YYYY-MM-DD or empty","closingDate":"YYYY-MM-DD or empty"';
@@ -91,15 +87,37 @@ const KIND_TIPS = {
 };
 async function classify(text, images) {
   const opts = { cache: false, modelTier: 'quick' }; if (images.length) opts.images = images.slice(0, 2);
-  const r = await sample.json(`What kind of home-buying document is this? Reply with JSON only: {"kind":"le|cd|contract|inspection|disclosure|hoa|agreement|appraisal|listing|other"} (le = Loan Estimate, cd = Closing Disclosure, contract = purchase agreement, listing = a home-for-sale listing page or flyer). Text:\n${text.slice(0, 4000)}`, opts);
-  return KINDS.some(k => k[0] === r.kind) ? r.kind : 'other';
+  const r = await sample.json(`What kind of home-buying document is this, and which property is it about? Reply with JSON only: {"kind":"le|cd|contract|inspection|disclosure|hoa|agreement|appraisal|listing|floorplan|preapproval|other","address":"the property's street address with town, or empty"} (le = Loan Estimate, cd = Closing Disclosure, contract = purchase agreement, agreement = a buyer's agreement with a real estate agent, listing = a home-for-sale listing page, screenshot or flyer, preapproval = a pre-approval or pre-qualification letter). For a Loan Estimate or pre-approval, address is the property address only if one is filled in. Text:\n${text.slice(0, 4000)}`, opts);
+  return { kind: KINDS.some(k => k[0] === r.kind) ? r.kind : 'other', address: String(r.address || '').slice(0, 160) };
+}
+// Match a document to a saved house by house number and street name, ignoring "St" vs "Street" and the like.
+const HOUSE_KINDS = ['contract', 'inspection', 'disclosure', 'hoa', 'appraisal', 'listing', 'floorplan', 'other'];
+function addrKey(a) {
+  const m = String(a || '').toLowerCase().replace(/[.,#]/g, ' ').match(/^\s*(\d+[a-z]?)\s+(?:(?:n|s|e|w|north|south|east|west)\s+)?([a-z0-9]+)/);
+  return m ? m[1] + ' ' + m[2] : '';
+}
+function matchHouse(address, kind) {
+  const k = addrKey(address);
+  if (k) { const hit = S.houses.filter(h => addrKey(h.address) === k); if (hit.length === 1) return { id: hit[0].id }; if (hit.length > 1) return { ask: true }; if (kind === 'listing') return { id: '' }; }
+  if (!HOUSE_KINDS.includes(kind)) return { id: '' };
+  if (view === 'houses' && houseId && S.houses.some(h => h.id === houseId)) return { id: houseId };
+  if (S.houses.length === 1) return { id: S.houses[0].id };
+  return S.houses.length ? { ask: true } : { id: '' };
 }
 async function readDocument(input) {
   if (readerBusy) return;
-  const st = $('rd-status'), out = $('rd-out');
+  const st = $('rd-status');
   const say = s => { if (st) st.textContent = s; };
   if (!sample) { say('The AI reader isn\'t available in this view. Open this page on claude.ai to use it.'); return; }
-  readerBusy = true; out.innerHTML = '';
+  const jobs = input.files ? input.files.map(f => ({ files: [f], name: f.name })) : [input];
+  readerBusy = true;
+  try { for (let i = 0; i < jobs.length; i++) await readOne(jobs[i], jobs.length > 1 ? `(${i + 1} of ${jobs.length}) ` : ''); }
+  finally { readerBusy = false; }
+}
+async function readOne(input, tag) {
+  const st = $('rd-status'), out = $('rd-out');
+  const say = s => { const e = $('rd-status'); if (e) e.textContent = tag + s; };
+  if (out) out.innerHTML = '';
   try {
     let text = '', images = [], name = input.name || 'Pasted text', note = '';
     if (input.files) {
@@ -120,24 +138,69 @@ async function readDocument(input) {
       if (!lim || !lim.images) { if (!text.trim()) throw { code: 'no_images' }; images = []; }
     }
     if (!text.trim() && !images.length) throw { code: 'empty' };
-    let kind = $('rd-kind') ? $('rd-kind').value : readerKind;
-    if (kind === 'auto') { say('Working out what kind of document this is…'); kind = await classify(text, images); }
+    say(`Working out what ${input.files ? name : 'this'} is…`);
+    const c = await classify(text, images), kind = c.kind;
     say(`Reading your ${kindName(kind).toLowerCase()}…`);
-    const prompt = RULES + `\n\nRead this ${kindName(kind)} for a home buyer. Reply with JSON only, no other text, in this shape: ${shapeFor(kind)}. ${KIND_TIPS[kind] || ''} At most 10 items, most important first. Use only what the document says; leave out anything it doesn't state, and use 0 or empty for unknown values. "[number hidden]" marks numbers removed for privacy; ignore them. Buyer context: ${context()}\n\nDocument${images.length && !text.trim() ? ' (see the attached page images)' : ''}:\n<<<\n${text}\n>>>`;
+    const prompt = RULES + `\n\nRead this ${kindName(kind)} for a home buyer. Reply with JSON only, no other text, in this shape: ${shapeFor(kind)}. ${KIND_TIPS[kind] || ''} At most 10 items, most important first. Use only what the document says; leave out anything it doesn't state, and use 0 or empty for unknown values. "[number hidden]" marks numbers removed for privacy; ignore them. Buyer context: ${S.profile.firstTime ? 'first-time buyer' : 'has bought before'}, ${S.nums.program} loan.\n\nDocument:\n${text}`;
     const opts = { cache: false }; if (images.length) opts.images = images.slice(0, 8);
     const v = await sample.json(prompt, opts);
-    lastRead = { kind, name, v, note };
-    const hid = $('rd-house') ? $('rd-house').value : '';
-    if (hid) recordHouseDoc(hid, kind, name, v);
-    lastRead.house = hid;
-    const docId = kindDoc(kind);
-    if (docId) { S.docs[docId] = 'have'; S.docs[docId + ':file'] = name; S.docs[docId + ':summary'] = String(v.summary || '').slice(0, 600); S.docs[docId + ':date'] = todayISO(); save(); }
+    const addr = (v.fields && v.fields.address) || c.address;
+    const m = matchHouse(addr, kind);
+    lastRead = { kind, name, v, note, address: addr, house: m.id || '', ask: !!m.ask, done: [] };
+    autoApply(lastRead);
     say(note.trim());
+    logDone(lastRead);
     showRead();
-    if (hid && view === 'houses' && houseId === hid) { rerender(); setTimeout(() => { showRead(); const s2 = $('rd-status'); if (s2) s2.textContent = note.trim(); }, 60); }
   } catch (e) {
-    say(e && e.code === 'empty' ? 'Keyday couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : e && e.message === 'load' ? 'Couldn\'t load the PDF reader. Check your connection and try again.' : 'Couldn\'t read that file. Try again, or paste the text instead.');
-  } finally { readerBusy = false; }
+    say(e && e.code === 'empty' ? 'Keyday couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : 'Keyday couldn\'t read that one. Try again, or paste the text.');
+  }
+}
+// Everything a document can safely fill in is filled in right away. Contract dates wait for one tap,
+// because they decide whether the buyer keeps their earnest money.
+function autoApply(r) {
+  const { kind, v } = r, f = v.fields || {};
+  const docId = kindDoc(kind);
+  if (docId) { S.docs[docId] = 'have'; S.docs[docId + ':file'] = r.name; S.docs[docId + ':summary'] = String(v.summary || '').slice(0, 600); S.docs[docId + ':date'] = todayISO(); }
+  if (kind === 'listing') { const h = applyListing(r); r.house = h.id; r.done.push(r.created ? `Added ${h.address} to your houses` : `Updated ${h.address} from the listing`); }
+  else if (r.house) { recordHouseDoc(r.house, kind, r.name, v); r.done.push(`Saved to ${(S.houses.find(h => h.id === r.house) || {}).address || 'the house'}`); }
+  if (kind === 'preapproval' && num0(f.approvedAmount)) { S.nums.approved = num0(f.approvedAmount); r.done.push(`Pre-approval set to ${money(S.nums.approved)} for every house`); }
+  if (kind === 'le') {
+    const prog = ['conventional', 'fha', 'va', 'usda'].includes((f.loanType || '').toLowerCase()) ? f.loanType.toLowerCase() : S.nums.program;
+    const name = f.lender || 'Lender ' + (S.lenders.length + 1);
+    if (!S.lenders.some(l => l.name === name && l.rate === num0(f.rate) && l.origination === num0(f.origination))) {
+      const id = uid('l');
+      S.lenders.push({ id, name, program: prog, rate: num0(f.rate), apr: num0(f.apr), origination: num0(f.origination), lenderCredit: num0(f.lenderCredit), cashToClose: num0(f.cashToClose), monthly: num0(f.monthly), five: num0(f.fiveTotal), fivePrincipal: num0(f.fivePrincipal), lock: f.lockExpires || '' });
+      r.done.push(`Added ${name} to Lenders`);
+    }
+  }
+  if (kind === 'agreement' && v.checks) { let n = 0; AGREE.forEach(([id]) => { if (v.checks[id] === true && !S.agreeCheck[id]) { S.agreeCheck[id] = 1; n++; } }); if (n) r.done.push(`Ticked ${n} items on your buyer agreement checklist`); }
+  if (r.house && ['inspection', 'disclosure', 'appraisal', 'hoa', 'other'].includes(kind)) {
+    const h = S.houses.find(x => x.id === r.house), have = new Set((h.repairs || []).map(x => x.title.toLowerCase()));
+    const keep = (v.items || []).filter(it => (it.level === 'safety' || it.level === 'big' || (kind === 'inspection' && it.level === 'minor')) && it.title && !have.has(String(it.title).toLowerCase()));
+    if (keep.length) {
+      h.repairs = (h.repairs || []).concat(keep.map(it => ({ id: uid('r'), title: String(it.title).slice(0, 120), level: ['safety', 'big', 'minor'].includes(it.level) ? it.level : 'minor', cost: Number(it.cost) > 0 ? Math.round(Number(it.cost)) : null, ask: String(it.ask || '').slice(0, 200), decision: '' })));
+      r.done.push(`Added ${keep.length} ${keep.length === 1 ? 'item' : 'items'} to the house's repair list`);
+    }
+  }
+  save();
+}
+function applyListing(r) {
+  const f = r.v.fields || {};
+  let h = r.house ? S.houses.find(x => x.id === r.house) : null;
+  if (!h) { h = { id: uid('h'), address: String(f.address || r.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); r.created = true; }
+  if (num0(f.price)) h.price = num0(f.price); if (num0(f.tax)) { h.tax = num0(f.tax); h.taxSrc = 'listing'; } if (num0(f.hoa)) { h.hoa = num0(f.hoa); h.hoaSrc = 'listing'; }
+  if (num0(f.beds)) h.beds = num0(f.beds); if (num0(f.baths)) h.baths = num0(f.baths); if (num0(f.sqft)) h.sqft = num0(f.sqft); if (num0(f.yearBuilt)) h.year = num0(f.yearBuilt);
+  recordHouseDoc(h.id, 'listing', r.name, r.v);
+  const asks = (r.v.items || []).map(it => it.title).filter(Boolean).slice(0, 5);
+  if (asks.length && !h.notes) h.notes = 'From the listing, ask about: ' + asks.join('; ') + '.';
+  if (typeof researchHouse === 'function') researchHouse(h, { quiet: true });
+  return h;
+}
+const DONE_LOG = [];
+function logDone(r) {
+  DONE_LOG.unshift({ name: r.name, kind: r.kind, lines: r.done.slice(), house: r.house });
+  const box = $('rd-done'); if (!box) return;
+  box.innerHTML = DONE_LOG.slice(0, 6).map(d => `<div class="fd info"><span><b>${esc(kindName(d.kind))}: ${esc(d.name)}</b>${esc(d.lines.join('. ') || 'Read and explained below.')}</span></div>`).join('');
 }
 const num0 = x => { const n = Number(String(x == null ? '' : x).replace(/[$,%\s]/g, '')); return isFinite(n) && n !== 0 ? n : null; };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -153,8 +216,13 @@ function showRead() {
     const box = el('div', 'card mini'); rows.forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); }); out.appendChild(box);
     out.appendChild(el('p', 'k', 'Read by AI. Check each number against your document before you rely on it.')).style.margin = '6px 0 0';
   }
-  if (kind === 'le') {
-    const b = el('button', 'btn pri', 'Add to Lenders'); b.type = 'button'; b.dataset.rdadd = 'le'; b.style.marginTop = '10px'; out.appendChild(b);
+  if (lastRead.ask) {
+    const box = el('div', 'fd warn'), sp = el('span'); sp.appendChild(el('b', null, 'Which house is this about?'));
+    sp.appendChild(document.createTextNode(lastRead.address ? `It names ${lastRead.address}, which matches more than one saved house.` : 'It doesn\'t name an address.'));
+    box.appendChild(sp); out.appendChild(box);
+    const row = el('div', 'row'); row.style.cssText = 'margin:8px 0 4px;flex-wrap:wrap;gap:6px';
+    S.houses.forEach(h => { const b = el('button', 'btn sm', h.address || 'Untitled house'); b.type = 'button'; b.dataset.rdhouse = h.id; row.appendChild(b); });
+    out.appendChild(row);
   }
   if (kind === 'cd') {
     if (S.lenders.length) {
@@ -176,22 +244,18 @@ function showRead() {
     const box = el('div', 'card mini');
     [['Address', f.address], ['Price', num0(f.price) && money(f.price)], ['Property tax per year', num0(f.tax) && money(f.tax)], ['HOA per month', num0(f.hoa) && money(f.hoa)], ['Bedrooms', num0(f.beds)], ['Bathrooms', num0(f.baths)], ['Square feet', num0(f.sqft) && Number(f.sqft).toLocaleString('en-US')], ['Year built', num0(f.yearBuilt)]].filter(r => r[1]).forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); });
     out.appendChild(box);
-    const same = S.houses.find(x => f.address && x.address && x.address.toLowerCase().slice(0, 12) === String(f.address).toLowerCase().slice(0, 12));
-    const b = el('button', 'btn pri', same ? `Update ${same.address}` : 'Add this house'); b.type = 'button'; b.dataset.rdadd = 'listing'; b.style.marginTop = '10px'; out.appendChild(b);
-    if (!num0(f.tax)) out.appendChild(el('p', 'k', 'No property tax on the listing. Look up the tax bill on the county site and add it to the house.')).style.margin = '8px 0 0';
+    if (!num0(f.tax)) out.appendChild(el('p', 'k', ON_SITE ? 'No property tax on the listing. Keyday is looking up the county records.' : 'No property tax on the listing. On the live site Keyday looks it up from county records.')).style.margin = '8px 0 0';
   }
   if (kind === 'preapproval') {
     const box = el('div', 'card mini');
     [['Lender', f.lender], ['Approved up to', num0(f.approvedAmount) && money(f.approvedAmount)], ['Loan type', f.loanType], ['Rate', num0(f.rate) && f.rate + '%'], ['Expires', f.expires && nice(f.expires)]].filter(r => r[1]).forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); });
     out.appendChild(box);
-    if (num0(f.approvedAmount)) { const b = el('button', 'btn pri', 'Use this amount for every house'); b.type = 'button'; b.dataset.rdadd = 'preapproval'; b.style.marginTop = '10px'; out.appendChild(b); }
   }
-  if (lastRead.house && kind !== 'le' && kind !== 'cd') { const h = S.houses.find(x => x.id === lastRead.house); if (h) { const b = el('button', 'btn', 'Saved to ' + (h.address || 'this house')); b.type = 'button'; b.dataset.house = h.id; b.style.marginTop = '10px'; b.style.marginLeft = '8px'; out.appendChild(b); } }
+  if (lastRead.house) { const h = S.houses.find(x => x.id === lastRead.house); if (h) { const b = el('button', 'btn', 'Open ' + (h.address || 'this house')); b.type = 'button'; b.dataset.house = h.id; b.style.marginTop = '10px'; b.style.marginLeft = '8px'; out.appendChild(b); } }
   if (kind === 'agreement' && v.checks) {
     const box = el('div', 'card mini');
     AGREE.forEach(([id, l]) => { const c = v.checks[id]; const r = el('div', 'kv'); r.appendChild(el('span', null, l)); r.appendChild(el('b', c === true ? 'best' : c === false ? 'late' : '', c === true ? 'Found' : c === false ? 'Missing' : 'Unclear')); box.appendChild(r); });
     out.appendChild(box);
-    const b = el('button', 'btn pri', 'Tick what was found on my checklist'); b.type = 'button'; b.dataset.rdadd = 'agreement'; b.style.marginTop = '10px'; out.appendChild(b);
   }
   const lv = { safety: ['stop', 'Safety'], big: ['warn', 'Big-ticket'], minor: ['info', 'Minor'], info: ['info', 'Good to know'] };
   const items = (v.items || []).slice(0, 10);
@@ -201,12 +265,6 @@ function showRead() {
     const d = el('div', 'fd ' + cls), sp = el('span'); sp.appendChild(el('b', null, lab + ': ' + (it.title || '')));
     sp.appendChild(document.createTextNode((it.what || '') + (it.costText ? ' Rough cost: ' + it.costText + '.' : '') + (it.ask ? ' Ask: ' + it.ask : ''))); d.appendChild(sp); out.appendChild(d);
   });
-  const fixable = items.filter(it => it.level === 'safety' || it.level === 'big' || (kind === 'inspection' && it.level === 'minor'));
-  if (fixable.length && S.houses.length && ['inspection', 'disclosure', 'appraisal', 'hoa', 'other'].includes(kind)) {
-    const row = el('div', 'row'); row.style.marginTop = '12px';
-    row.innerHTML = `<select id="save-house" aria-label="House">${S.houses.map(h => `<option value="${h.id}"${h.id === S.contract.houseId ? ' selected' : ''}>${esc(h.address)}</option>`).join('')}</select><button type="button" class="btn" data-rdadd="repairs">Add ${fixable.length} ${fixable.length === 1 ? 'item' : 'items'} to this house's repair list</button>`;
-    out.appendChild(row);
-  }
   if ((v.next || []).length) { out.appendChild(el('p', null, 'Next steps')).style.cssText = 'margin:14px 0 4px;font-weight:600'; const ul = el('ul'); ul.style.margin = '0'; v.next.slice(0, 3).forEach(x => ul.appendChild(el('li', null, x))); out.appendChild(ul); }
   out.appendChild(el('p', 'k', 'AI summary. It can miss things; read the full document and ask a professional about anything serious.')).style.margin = '10px 0 0';
 }
@@ -227,12 +285,6 @@ function drawCdCompare() {
 function applyRead(what) {
   if (!lastRead) return;
   const v = lastRead.v, f = v.fields || {};
-  if (what === 'le') {
-    const prog = ['conventional', 'fha', 'va', 'usda'].includes((f.loanType || '').toLowerCase()) ? f.loanType.toLowerCase() : S.nums.program;
-    const id = uid('l');
-    S.lenders.push({ id, name: f.lender || 'Lender ' + (S.lenders.length + 1), program: prog, rate: num0(f.rate), apr: num0(f.apr), origination: num0(f.origination), lenderCredit: num0(f.lenderCredit), cashToClose: num0(f.cashToClose), monthly: num0(f.monthly), five: num0(f.fiveTotal), fivePrincipal: num0(f.fivePrincipal), lock: f.lockExpires || '', notes: 'Read from ' + lastRead.name });
-    LED_OPEN.add(id); save(); go('lenders'); return;
-  }
   if (what === 'contract') {
     const c = S.contract;
     if (f.signedDate) c.signed = f.signedDate;
@@ -246,24 +298,11 @@ function applyRead(what) {
     if (h) { h.status = 'contract'; h.offer = h.offer || {}; if (num0(f.price)) h.offer.price = num0(f.price); if (num0(f.earnest)) h.offer.earnest = num0(f.earnest); if (num0(f.sellerCredit)) h.offer.credit = num0(f.sellerCredit); }
     S.done['c-dates'] = 1; save(); go('deadlines'); return;
   }
-  if (what === 'listing') {
-    let h = S.houses.find(x => f.address && x.address && x.address.toLowerCase().slice(0, 12) === String(f.address).toLowerCase().slice(0, 12));
-    if (!h) { h = { id: uid('h'), address: String(f.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); }
-    if (num0(f.price)) h.price = num0(f.price); if (num0(f.tax)) h.tax = num0(f.tax); if (num0(f.hoa)) h.hoa = num0(f.hoa);
-    if (num0(f.beds)) h.beds = num0(f.beds); if (num0(f.baths)) h.baths = num0(f.baths); if (num0(f.sqft)) h.sqft = num0(f.sqft); if (num0(f.yearBuilt)) h.year = num0(f.yearBuilt);
-    if (Array.isArray(f.highlights)) h.highlights = f.highlights.map(x => String(x).slice(0, 120)).slice(0, 4);
-    if (!lastRead.house) recordHouseDoc(h.id, 'listing', lastRead.name, v);
-    const asks = (v.items || []).map(it => it.title).filter(Boolean).slice(0, 5);
-    if (asks.length && !h.notes) h.notes = 'From the listing, ask about: ' + asks.join('; ') + '.';
-    save(); go('houses', { house: h.id }); return;
-  }
-  if (what === 'preapproval') { S.nums.approved = num0(f.approvedAmount); save(); go('houses'); return; }
-  if (what === 'agreement') { AGREE.forEach(([id]) => { if (v.checks && v.checks[id] === true) S.agreeCheck[id] = 1; }); save(); topicOpen = 'agreement'; go('topics', { keepTopic: true }); return; }
-  if (what === 'repairs') {
-    const h = S.houses.find(x => x.id === $('save-house').value); if (!h) return;
-    const keep = (v.items || []).filter(it => it.level === 'safety' || it.level === 'big' || (lastRead.kind === 'inspection' && it.level === 'minor'));
-    h.repairs = (h.repairs || []).concat(keep.map(it => ({ id: uid('r'), title: String(it.title || 'Item').slice(0, 120), level: ['safety', 'big', 'minor'].includes(it.level) ? it.level : 'minor', cost: Number(it.cost) > 0 ? Math.round(Number(it.cost)) : null, ask: String(it.ask || '').slice(0, 200), decision: '' })));
-    save(); go('houses', { house: h.id, tab: 'repairs' });
-  }
+}
+// The buyer picks the house only when the document doesn't say, or matches more than one.
+function assignRead(hid) {
+  if (!lastRead) return;
+  lastRead.house = hid; lastRead.ask = false; lastRead.done = [];
+  autoApply(lastRead); DONE_LOG.shift(); logDone(lastRead); showRead();
 }
 async function ensureSample() { if (!sampleChecked) { sampleChecked = true; try { sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { sample = null; } } return sample; }

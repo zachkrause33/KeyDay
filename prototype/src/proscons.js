@@ -37,6 +37,7 @@ function prosCons(h) {
   if (okN >= 4 && !Object.values(sh).includes('concern')) add(pros, 'Nothing worrying marked at the showing', 'Your visit');
   const rs = (h.ratings || []).filter(Boolean); if (rs.length) { const avg = rs.reduce((a, b) => a + b, 0) / rs.length; if (avg >= 4) add(pros, rs.length > 1 ? 'You both rated it highly' : 'You rated it highly', 'Your visit'); else if (avg <= 2) add(cons, 'Low ratings after the visit', 'Your visit'); }
   (h.docs || []).forEach(d => (d.items || []).filter(it => it.level === 'safety' || it.level === 'big').slice(0, 3).forEach(it => add(cons, it.title, kindName(d.kind))));
+  researchChecks(h).filter(x => x.level !== 'info' && x.title !== 'No property tax yet').forEach(x => add(cons, x.title, 'Public records'));
   c.findings.filter(f => f.level === 'stop' || f.level === 'warn').forEach(f => add(cons, f.title, 'Lending rules'));
   if (h.ai) { (h.ai.pros || []).forEach(x => add(pros, x, 'AI review')); (h.ai.cons || []).forEach(x => add(cons, x, 'AI review')); }
   return { pros, cons };
@@ -58,7 +59,7 @@ async function aiProsCons(h) {
   say('Reviewing this house…');
   try {
     const c = houseCost(h), lo = comfortable();
-    const facts = { address: h.address, price: priceUsed(h), listPrice: h.price, beds: h.beds, baths: h.baths, sqft: h.sqft, yearBuilt: h.year, taxPerYear: h.tax, hoaPerMonth: h.hoa, sellerCredit: h.credit,
+    const facts = { address: h.address, price: priceUsed(h), listPrice: h.price, beds: h.beds, baths: h.baths, sqft: h.sqft, yearBuilt: h.year, taxPerYear: h.tax, taxSource: h.taxSrc || 'entered', hoaPerMonth: h.hoa, floodZone: h.floodZone || null, sellerCredit: h.credit,
       monthlyAllIn: Math.round(c.monthly.total), cashToClose: Math.round(c.cashToClose), comfortablePrice: lo ? Math.round(lo.price) : null, preApproved: Number(S.nums.approved) || null,
       highlights: h.highlights || [], notes: (h.notes || '').slice(0, 1200), showingConcerns: SHOWING.filter(([id]) => (h.showing || {})[id] === 'concern').map(x => x[1]),
       documents: (h.docs || []).map(d => ({ kind: kindName(d.kind), summary: d.summary, items: (d.items || []).map(i => i.title + ': ' + (i.what || '')) })) };
@@ -76,16 +77,14 @@ function recordHouseDoc(hid, kind, name, v) {
 }
 function docsTabHTML(h) {
   const have = k => (h.docs || []).find(d => d.kind === k), lv = { safety: 'stop', big: 'warn', minor: 'info', info: 'info' };
-  const row = ([k, l, d]) => { const x = have(k); return `<div class="hdoc${x ? ' have' : ''}"><div><b>${l}</b><small>${x ? `${esc(x.name)} · read ${nice(x.date)}` : d}</small>${x && x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x ? (x.items || []).filter(i => i.level !== 'info').slice(0, 3).map(i => `<div class="fd ${lv[i.level]}"><span><b>${esc(i.title)}</b>${esc(i.what)}</span></div>`).join('') : ''}</div>
-    <div class="row" style="flex:none"><button type="button" class="btn sm${x ? '' : ' pri'}" data-hdoc="${k}">${x ? 'Replace' : 'Upload'}</button>${x ? `<button type="button" class="linkbtn danger" data-hdocdel="${x.id}">Remove</button>` : ''}</div></div>`; };
+  const row = ([k, l, d]) => { const x = have(k); return `<div class="hdoc${x ? ' have' : ''}"><div><b>${l}</b><small>${x ? `${esc(x.name)} · read ${nice(x.date)}` : 'Not yet. ' + d}</small>${x && x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x ? (x.items || []).filter(i => i.level !== 'info').slice(0, 3).map(i => `<div class="fd ${lv[i.level]}"><span><b>${esc(i.title)}</b>${esc(i.what)}</span></div>`).join('') : ''}</div>
+    <div class="row" style="flex:none">${x ? `<button type="button" class="linkbtn danger" data-hdocdel="${x.id}">Remove</button>` : ''}</div></div>`; };
   const others = (h.docs || []).filter(d => !HDOCS.some(([k]) => k === d.kind));
-  return `<div class="g2"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Documents for this house</h2><p class="k" style="margin:0 0 10px">Add each one as you get it. Keyday reads it, explains it and uses it in this house's pros and cons. It keeps what it found, not the file.</p>
-   <div class="stack" style="gap:0">${HDOCS.map(row).join('')}${others.map(x => row([x.kind, kindName(x.kind), ''])).join('')}</div>
-   <p style="margin:12px 0 0"><button type="button" class="term" data-hdoc="other">Add something else (survey, permits, utility bills)</button></p></section>
-  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">Paste the listing links so they're one tap away. Keyday can't read Zillow or the MLS directly; upload a screenshot or PDF of the listing to fill in the details.</p>
+  return `<div class="g2"><div class="stack">${readerHTML()}<section class="card"><h2 style="font-size:19px;margin-bottom:2px">What Keyday has for this house</h2><p class="k" style="margin:0 0 10px">Each document you drop lands here on its own. Keyday keeps what it found, not the file.</p>
+   <div class="stack" style="gap:0">${HDOCS.map(row).join('')}${others.map(x => row([x.kind, kindName(x.kind), ''])).join('')}</div></section></div>
+  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">${ON_SITE ? 'Paste a listing link when you add a house and Keyday fills in the details.' : 'Keep the listing links one tap away.'}</p>
    <div class="stack">${['zillow', 'mls', 'link2'].map(k => `<label class="f">${{ zillow: 'Zillow or Redfin link', mls: 'MLS link from your agent', link2: 'Another link' }[k]}<span class="in"><input type="url" data-h="${k}" data-u="t" value="${esc(h[k] || '')}" placeholder="https://"></span></label>`).join('')}</div>
-   <div class="row" style="margin-top:10px" id="h-links">${houseLinks(h)}</div></section>
-   ${readerHTML(readerKind)}</div></div>`;
+   <div class="row" style="margin-top:10px" id="h-links">${houseLinks(h)}</div></section></div></div>`;
 }
 function housesTable(list) {
   const rows = list.map(h => { const c = houseCost(h), m = c.monthly, ap = approvalCheck(h), pc = prosCons(h);

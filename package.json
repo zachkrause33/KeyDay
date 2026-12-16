@@ -5,7 +5,9 @@
   "description": "Keyday: free home-buying calculators and a paid portal that keeps a purchase organized.",
   "scripts": {
     "build": "node build.js",
-    "test": "node test/address.test.js && node test/api.test.js"
+    "test": "node test/address.test.js && node test/api.test.js && python3 test/independent_check.py"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

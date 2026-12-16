@@ -135,7 +135,7 @@ const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true
   done: { 'ready-range': 1, 'ready-cash': 1, 'ready-credit': 1, 'ready-dpa': 1, 'ready-must': 1, 'pre-docs': 1, 'pre-apply': 1, 'pre-compare': 1, 'pre-pick': 1, 'pre-team': 1, 's-agent': 1 },
   nums: { ...DEFAULT_NUMS, income: 120000, debts: 450, cash: 45000, score: 700, takeHome: 7600, spending: 3600, approved: 400000 },
   houses: [
-    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, ins: 1500, hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard.', status: 'favorite', ratings: [4, 5], tour: '2026-12-06', offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
+    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', research: { sample: true, date: '2026-12-06', tax: { annual: 5650, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1400, annualHigh: 2100, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { none: true }, location: [{ title: 'Rail line', what: 'A freight line runs about a quarter mile north; ask how often trains pass at night.' }] }, hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard.', status: 'favorite', ratings: [4, 5], tour: '2026-12-06', offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
       beds: 3, baths: 2, sqft: 1650, year: 1988, highlights: ['Updated kitchen with new appliances', 'Fenced backyard', 'Walk to the park'],
       docs: [{ id: 'f1', kind: 'listing', name: 'Listing screenshot.png', date: '2026-12-04', summary: 'A 3-bedroom, 2-bath colonial with an updated kitchen and a fenced yard.', items: [] },
         { id: 'f2', kind: 'disclosure', name: 'Seller disclosure.pdf', date: '2026-12-08', summary: 'The seller reports water in the basement after heavy rain in 2019 and a sump pump added in 2020. Roof replaced in 2017.', items: [{ level: 'big', title: 'Past basement water', what: 'Water came in during heavy rain in 2019; a sump pump was added. Ask the inspector to check for moisture.' }, { level: 'info', title: 'Roof replaced in 2017', what: 'A newer roof should have years of life left.' }] }] },
@@ -167,12 +167,11 @@ const save = () => { if (S.demo || !A.active) return; try { localStorage.setItem
 const names = () => S.profile.cobuyer ? S.profile.names : [S.profile.names[0] || 'You'];
 
 // ---------------- Calculations ----------------
-const pmiTable = [{ minDown: 0, rate: 0.005 }, { minDown: 0.10, rate: 0.0035 }, { minDown: 0.15, rate: 0.002 }, { minDown: 0.20, rate: 0 }];
 const usableCash = () => (S.nums.cash || 0) + (S.profile.selling ? S.nums.saleNet || 0 : 0);
 function afford(limits) {
   const N = S.nums;
   return C.affordability({ program: N.program, firstTime: !!N.firstTime, score: N.score || 0, rate: (N.rate || 0) / 100, termYears: 30,
-    propertyTaxRate: (N.taxRate || 0) / 100, insuranceMonthly: N.insMo || 0, hoaMonthly: 0, pmiRate: pmiTable[0].rate,
+    propertyTaxRate: (N.taxRate || 0) / 100, insuranceMonthly: N.insMo || 0, hoaMonthly: 0, vaSubsequent: !!N.vaSubsequent, vaExempt: !!N.vaExempt,
     closingCostRate: (N.closing || 0) / 100, movingBuffer: N.buffer || 0, cashForPurchase: usableCash(),
     grossMonthlyIncome: (N.income || 0) / 12, housingRatioLimit: limits[0], debtRatioLimit: limits[1], monthlyDebts: N.debts || 0,
     takeHomeMonthly: N.takeHome || 1e9, monthlySpending: N.takeHome ? N.spending || 0 : 0, monthlyCushion: 0 });
@@ -226,11 +225,12 @@ function houseCostAt(h, o) {
 }
 function houseCost1(h, cash) {
   const N = S.nums;
-  return C.houseCost({ price: priceUsed(h), annualTax: h.tax || 0, insuranceYear: h.ins != null ? h.ins : (N.insMo || 0) * 12, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total },
-    { program: N.program, firstTime: !!N.firstTime, score: N.score || 0, cash, rate: rateUsed() / 100, pointsRate: 0, termYears: 30,
+  return C.houseCost({ price: priceUsed(h), annualTax: h.tax || 0, insuranceYear: h.ins != null ? h.ins : (N.insMo || 0) * 12, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total,
+      floodYear: h.flood || 0, floodZone: h.floodZone || '', appraisedValue: h.appraised || null },
+    { program: N.program, firstTime: !!N.firstTime, score: N.score || 0, cash, vaSubsequent: !!N.vaSubsequent, vaExempt: !!N.vaExempt, rate: rateUsed() / 100, pointsRate: 0, termYears: 30,
       fixedFees: feeList(), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: (h.transfer != null ? h.transfer : 1) / 100,
       insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc, taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360,
-      cashCovers: 'down payment + closing costs', pmiTable, grossMonthlyIncome: (N.income || 0) / 12, monthlyDebts: N.debts || 0, housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
+      cashCovers: 'down payment + closing costs', grossMonthlyIncome: (N.income || 0) / 12, monthlyDebts: N.debts || 0, housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
 
 // ---------------- Dates ----------------

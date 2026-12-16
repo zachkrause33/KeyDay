@@ -371,38 +371,78 @@ ul.pc small{color:var(--mute);font-size:12.5px}
     usda: { label: 'USDA Single Family Housing Guaranteed Loan Program', url: 'https://www.rd.usda.gov/programs-services/single-family-housing-guaranteed-loan-program' },
     cfpbPmi: { label: 'CFPB, When can I remove PMI from my loan?', url: 'https://www.consumerfinance.gov/ask-cfpb/when-can-i-remove-private-mortgage-insurance-pmi-from-my-loan-en-202/' },
     cfpbTrid: { label: 'CFPB, Know Before You Owe mortgage disclosures', url: 'https://www.consumerfinance.gov/KnowBeforeYouOwe' },
-    lenderGuide: { label: 'Common lender guideline, not a single published rule. Confirm with your lender.', url: null }
+    lenderGuide: { label: 'Common lender guideline, not a single published rule. Confirm with your lender.', url: null },
+    fhfa2027: { label: 'FHFA, conforming loan limit for 2027 ($855,400)', url: 'https://www.fhfa.gov/news/news-release/fhfa-announces-conforming-loan-limit-for-2027' },
+    fha2027: { label: 'HUD, FHA 2027 loan limits (floor $556,010)', url: 'https://hud.gov/news/hud-no-26-103' },
+    fhaMip: { label: 'HUD Mortgagee Letter 2023-05, FHA annual MIP', url: 'https://www.hud.gov/sites/dfiles/OCHCO/documents/2023-05hsgml.pdf' },
+    vaFee: { label: 'VA, funding fee and closing costs', url: 'https://www.va.gov/housing-assistance/home-loans/funding-fee-and-closing-costs/' },
+    usdaFee: { label: 'USDA Rural Development, FY2027 guarantee fees (1% upfront, 0.35% annual)', url: 'https://www.rd.usda.gov/programs-services/single-family-housing-programs/single-family-housing-guaranteed-loan-program' },
+    archPmi: { label: 'Arch MI borrower-paid monthly rate card, Nov 2026, as published by The Mortgage Reports', url: 'https://themortgagereports.com/137624/pmi-rates-by-credit-score' },
+    floodRule: { label: 'FEMA, flood zones and the mandatory purchase requirement', url: 'https://www.floodsmart.gov/flood-zones-and-maps/what-is-my-flood-zone' }
   };
+
+  // Loan limits for a one-unit home, by calendar year. FHA's is the national floor; many counties are higher.
+  var LIMITS = { 2026: { conforming: 832750, fhaFloor: 541287, src: SRC.fhfaLimit, fhaSrc: SRC.fhaLimit },
+                 2027: { conforming: 855400, fhaFloor: 556010, src: SRC.fhfa2027, fhaSrc: SRC.fha2027 } };
+  function limitsFor(year) { var y = year || new Date().getFullYear(); return LIMITS[y] || (y > 2027 ? LIMITS[2027] : LIMITS[2026]); }
+
+  // Conventional PMI: annual rate by credit score and down payment (one insurer's published card; lenders quote their own).
+  // Bands: under 5% down, 5 to under 10%, 10 to under 15%, 15 to under 20%. 20% or more down: no PMI.
+  var PMI_CARD = [[760, [0.0058, 0.0038, 0.0028, 0.0019]], [740, [0.0070, 0.0053, 0.0038, 0.0020]], [720, [0.0087, 0.0066, 0.0046, 0.0023]],
+                  [700, [0.0099, 0.0078, 0.0055, 0.0025]], [680, [0.0121, 0.0096, 0.0065, 0.0028]], [660, [0.0154, 0.0128, 0.0090, 0.0038]],
+                  [640, [0.0165, 0.0133, 0.0091, 0.0040]], [620, [0.0186, 0.0142, 0.0094, 0.0044]]];
+  var SCORE_UNKNOWN = 700; // when the buyer doesn't know their score, price PMI as 700-719
+  function pmiRate(downRate, score) {
+    if (downRate >= 0.2 - 1e-9) return 0;
+    var sc = score > 0 ? score : SCORE_UNKNOWN, row = PMI_CARD[PMI_CARD.length - 1][1];
+    for (var i = 0; i < PMI_CARD.length; i++) { if (sc >= PMI_CARD[i][0]) { row = PMI_CARD[i][1]; break; } }
+    var band = downRate < 0.05 ? 0 : downRate < 0.10 ? 1 : downRate < 0.15 ? 2 : 3;
+    return row[band];
+  }
 
   // ---------- Loan programs (1-unit primary residence) ----------
   // creditCap(downRate) returns the most an interested party (usually the seller) may contribute,
   // as a share of the price (FHA: of the lower of price and appraised value).
   var PROGRAMS = {
     conventional: {
-      name: 'Conventional', loanLimit: 832750, loanLimitSource: SRC.fhfaLimit, minScore: 620,
+      name: 'Conventional', minScore: 620,
       minDown: function (o) { return o.firstTime ? 0.03 : 0.05; },
       creditCap: function (d) { return d < 0.10 ? 0.03 : d < 0.25 ? 0.06 : 0.09; },
       capSource: SRC.fannieIpc,
-      miAlways: false, maxDti: 0.50
+      miAlways: false, maxDti: 0.50,
+      limit: function (y) { return limitsFor(y).conforming; }, limitSrc: function (y) { return limitsFor(y).src; },
+      upfront: function () { return 0; },
+      annualMi: function (d, base, o) { return o.pmiOverride != null ? (d < 0.2 ? o.pmiOverride : 0) : pmiRate(d, o.score); }, miOnBase: true, miSource: SRC.archPmi
     },
     fha: {
-      name: 'FHA', loanLimit: 541287, loanLimitSource: SRC.fhaLimit, minScore: 500,
+      name: 'FHA', minScore: 500,
       minDown: function (o) { return o.score && o.score < 580 ? 0.10 : 0.035; },
       creditCap: function () { return 0.06; }, capSource: SRC.hudHandbook,
-      miAlways: true, maxDti: null
+      miAlways: true, maxDti: null,
+      limit: function (y) { return limitsFor(y).fhaFloor; }, limitSrc: function (y) { return limitsFor(y).fhaSrc; },
+      upfront: function () { return 0.0175; },
+      // Loans over 15 years: base loan up to $726,200 pays 0.55% above 95% loan-to-value, 0.50% at or below; larger loans 0.75% / 0.70%.
+      annualMi: function (d, base) { var ltv = 1 - d; return base > 726200 ? (ltv > 0.95 ? 0.0075 : 0.0070) : (ltv > 0.95 ? 0.0055 : 0.0050); },
+      miOnBase: true, miSource: SRC.fhaMip
     },
     va: {
-      name: 'VA', loanLimit: null, minScore: null,
+      name: 'VA', minScore: null,
       minDown: function () { return 0; },
       creditCap: function () { return 0.04; }, capSource: SRC.vaHandbook,
       miAlways: false, noMi: true, maxDti: null,
+      limit: function () { return null; },
+      // Funding fee, purchase loans: first use 2.15% under 5% down, 1.5% from 5%, 1.25% from 10%; later use 3.3% under 5% down.
+      upfront: function (d, o) { return o.vaExempt ? 0 : d >= 0.10 ? 0.0125 : d >= 0.05 ? 0.015 : (o.vaSubsequent ? 0.033 : 0.0215); },
+      annualMi: function () { return 0; }, miSource: SRC.vaFee,
       capNote: 'VA counts only "seller concessions" toward its 4% cap. Normal closing costs a seller pays usually sit outside it, so your lender may allow more than this calculator shows.'
     },
     usda: {
-      name: 'USDA', loanLimit: null, minScore: null,
+      name: 'USDA', minScore: null,
       minDown: function () { return 0; },
       creditCap: function () { return 0.06; }, capSource: SRC.usda,
       miAlways: true, maxDti: null,
+      limit: function () { return null; },
+      upfront: function () { return 0.01; }, annualMi: function () { return 0.0035; }, miOnBase: false, miSource: SRC.usdaFee,
       note: 'USDA loans have income and location limits. Your lender checks both.'
     }
   };
@@ -423,6 +463,19 @@ ul.pc small{color:var(--mute);font-size:12.5px}
   var num = function (x) { return typeof x === 'number' && isFinite(x) ? x : 0; };
   var money = function (x) { return '$' + Math.round(x).toLocaleString('en-US'); };
   var pctTxt = function (x) { return (Math.round(x * 1000) / 10) + '%'; };
+
+  // ---------- The loan for a given price and down payment (shared by every calculator) ----------
+  // base loan = price - down. Upfront FHA/VA/USDA fees are financed into the loan, as most buyers do.
+  // Mortgage insurance: conventional and FHA on the base loan; USDA's annual fee on the full loan.
+  function loanAt(P, price, down, o) {
+    down = Math.min(Math.max(0, down), price);
+    var d = price > 0 ? down / price : 0, base = price - down;
+    var up = base > 0 ? P.upfront(d, o) : 0, loan = base * (1 + up);
+    var miRate = base > 0 ? P.annualMi(d, base, o) : 0;
+    var mi = round2((P.miOnBase === false ? loan : base) * miRate / 12);
+    return { down: down, downRate: d, base: base, upfrontRate: up, upfrontFee: base * up, loan: loan, miRate: miRate, mi: mi,
+             pi: pmt(o.rate / 12, (o.termYears || 30) * 12, loan) };
+  }
 
   // ---------- 1. Liquid cash (typed in by the buyer; no statements, no logins) ----------
   function liquidCash(input) {
@@ -476,8 +529,14 @@ ul.pc small{color:var(--mute);font-size:12.5px}
         : P === PROGRAMS.fha ? 'FHA needs 3.5% down with a credit score of 580 or higher, and 10% below 580.'
         : 'This program needs a larger down payment than you have entered.';
       out.push(rule('min-down', 'stop', 'Down payment is below the ' + pctTxt(minDown) + ' minimum',
-        why + ' You have ' + pctTxt(x.downRate) + ' down.', 'Add cash, choose a lower price, or ask your lender about assistance programs.',
+        why + ' You have ' + pctTxt(x.downRate) + ' down.' + (x.cashShort > 0 ? ' You\'d need about ' + money(x.cashShort) + ' more cash to reach the minimum and cover closing costs.' : ''),
+        'Add cash, choose a lower price, or ask your lender about assistance programs.',
         P === PROGRAMS.conventional ? SRC.fannie97 : SRC.hudHandbook));
+    }
+    else if (x.cashShort > 0) {
+      out.push(rule('cash-short', 'stop', 'Not enough cash to close',
+        'Your cash doesn\'t cover closing costs and prepaids at this price. You\'d need about ' + money(x.cashShort) + ' more.',
+        'Add cash, ask for a seller credit, or choose a lower price.', SRC.lenderGuide));
     }
     if (P === PROGRAMS.conventional && x.downRate >= 0.03 && x.downRate < 0.05 && x.firstTime) {
       out.push(rule('conv-97', 'info', '3% down comes with conditions',
@@ -496,11 +555,12 @@ ul.pc small{color:var(--mute);font-size:12.5px}
           'Counted ' + money(x.sellerCreditApplied) + ', your estimated costs. Ask for a lower price instead of the extra credit.', SRC.fannieIpc));
       }
     }
-    if (P.loanLimit && x.loan > P.loanLimit) {
+    var lim = P.limit(x.year), yr = x.year || new Date().getFullYear();
+    if (lim && x.loan > lim) {
       out.push(rule('loan-limit', 'warn', 'Loan is above the ' + P.name + ' limit',
-        'The 2026 ' + P.name + ' limit for a one-unit home is ' + money(P.loanLimit) + ' in most counties. Some high-cost counties allow more.' +
+        'The ' + yr + ' ' + P.name + ' limit for a one-unit home is ' + money(lim) + (P === PROGRAMS.fha ? ' in lower-cost counties (the national floor); many counties allow more.' : ' in most counties. Some high-cost counties allow more.') +
         (P === PROGRAMS.conventional ? ' Above it, the loan is a jumbo loan with different rules and rates.' : ''),
-        '', P.loanLimitSource));
+        '', P.limitSrc(x.year)));
     }
     if (x.gross > 0 && x.debtRatio > 0) {
       if (P.maxDti && x.debtRatio > P.maxDti) {
@@ -521,12 +581,19 @@ ul.pc small{color:var(--mute);font-size:12.5px}
     }
     if (P === PROGRAMS.conventional && x.price > 0 && x.downRate < 0.2 && x.downRate >= minDown - 1e-9) {
       out.push(rule('pmi', 'info', 'Mortgage insurance applies under 20% down',
-        'You can ask to cancel it once your balance reaches 80% of the home\'s original value, and it ends automatically at 78%.', '', SRC.cfpbPmi));
+        'Estimated at ' + pctTxt(x.miRate || 0) + ' a year for your credit score and down payment. You can ask to cancel it once your balance reaches 80% of the home\'s original value, and it ends automatically at 78%.', '', SRC.cfpbPmi));
     }
     if (P === PROGRAMS.fha) out.push(rule('fha-mip', 'info', 'FHA charges mortgage insurance on every loan',
-      'FHA adds an upfront premium and a yearly premium. Enter your lender\'s quoted rate in the mortgage insurance field.', '', SRC.hudHandbook));
+      'Included here: a 1.75% upfront premium added to the loan, and a yearly premium of ' + pctTxt(x.miRate || 0.0055) + ' paid monthly. With under 10% down it lasts for the life of the loan; with 10% or more, 11 years.', '', SRC.fhaMip));
     if (P === PROGRAMS.va) out.push(rule('va-fee', 'info', 'VA loans have a funding fee instead of mortgage insurance',
-      'The fee depends on your down payment and service history, and some veterans are exempt. Your lender will quote it.', '', SRC.vaHandbook));
+      (x.upfrontRate ? 'Included here: a ' + pctTxt(x.upfrontRate) + ' funding fee added to the loan' + (x.upfrontFee ? ' (' + money(x.upfrontFee) + ')' : '') + '. ' : 'No funding fee included (exempt). ') +
+      'It\'s lower with 5% or 10% down, higher after your first VA loan, and waived for veterans with a service-connected disability rating.', '', SRC.vaFee));
+    if (P === PROGRAMS.va && x.gross > 0 && x.debtRatio > 0.41) out.push(rule('va-dti', 'info', 'Above VA\'s 41% debt guideline',
+      'VA lenders look closely at loans above 41% debt-to-income and check that enough money is left each month (residual income).', '', SRC.vaHandbook));
+    if (P === PROGRAMS.usda) out.push(rule('usda-fee', 'info', 'USDA charges a guarantee fee instead of mortgage insurance',
+      'Included here: a 1% upfront fee added to the loan and a 0.35% yearly fee paid monthly.', '', SRC.usdaFee));
+    if (x.floodZone && /^[AV]/i.test(String(x.floodZone)) && !(x.floodYear > 0)) out.push(rule('flood', 'warn', 'Flood insurance will be required',
+      'This house is in FEMA flood zone ' + x.floodZone + '. With a mortgage, flood insurance is required in zones starting with A or V, and it isn\'t in the monthly cost yet.', 'Get a flood insurance quote and add it.', SRC.floodRule));
     if (P.note) out.push(rule('program-note', 'info', P.name + ' eligibility', P.note, '', SRC.usda));
     if (x.priceCap && x.price > x.priceCap) out.push(rule('preapproval-price', 'warn', 'Price is above your pre-approval', 'Your letter covers ' + money(x.priceCap) + '. Check with your lender before offering more.', '', null));
     if (x.loanCap && x.loan > x.loanCap) out.push(rule('preapproval-loan', 'warn', 'Loan is above your pre-approval', 'The loan would be ' + money(x.loan - x.loanCap) + ' over your approved amount.', '', null));
@@ -535,96 +602,99 @@ ul.pc small{color:var(--mute);font-size:12.5px}
   }
 
   // ---------- 3. What you can afford ----------
-  function miApplies(P, downRate) { return P.noMi ? false : P.miAlways ? true : downRate < 0.2; }
-  function priceForPayment(target, o, withMi) {
-    var f = pmt(o.rate / 12, o.termYears * 12, 1) + (withMi ? o.miRate / 12 : 0);
-    return Math.max(0, (target - o.insuranceMonthly - o.hoaMonthly + f * (o.cash - o.buffer)) /
-                       (f * (1 + o.closingRate) + o.taxRate / 12));
-  }
-  function solvePrice(target, o, P) {
-    if (P.noMi) return priceForPayment(target, o, false);
-    if (P.miAlways) return priceForPayment(target, o, true);
-    var p = priceForPayment(target, o, false);
-    if (p > 0 && (o.cash - o.buffer - p * o.closingRate) / p >= 0.2) return p;
-    return priceForPayment(target, o, true);
-  }
+  // For each price: cash after the moving buffer pays closing costs (a share of price) and the rest goes down.
+  // The highest price whose full monthly payment fits the target is found by bisection, using the same loan math as each house.
   function affordability(input) {
-    var P = program(input.program);
-    var o = { rate: num(input.rate), termYears: input.termYears || 30, taxRate: num(input.propertyTaxRate),
-              insuranceMonthly: num(input.insuranceMonthly), hoaMonthly: num(input.hoaMonthly), miRate: num(input.pmiRate),
-              closingRate: num(input.closingCostRate), buffer: num(input.movingBuffer), cash: num(input.cashForPurchase) };
+    var P = program(input.program), year = input.year;
+    var o = { rate: num(input.rate), termYears: input.termYears || 30, taxRate: num(input.propertyTaxRate), insuranceMonthly: num(input.insuranceMonthly),
+              hoaMonthly: num(input.hoaMonthly), closingRate: num(input.closingCostRate), buffer: num(input.movingBuffer), cash: num(input.cashForPurchase),
+              score: num(input.score), vaSubsequent: !!input.vaSubsequent, vaExempt: !!input.vaExempt, pmiOverride: typeof input.pmiRate === 'number' && input.pmiOverride ? input.pmiRate : null };
+    var spend = Math.max(0, o.cash - o.buffer);
+    function at(price) {
+      var L = loanAt(P, price, spend - price * o.closingRate, o);
+      L.monthly = price > 0 ? L.pi + price * o.taxRate / 12 + o.insuranceMonthly + o.hoaMonthly + L.mi : 0;
+      return L;
+    }
+    function maxWhere(ok) { // largest price (to the dollar) where ok(price) holds; ok is true at 0 and turns false once
+      var lo = 0, hi = 250000; while (ok(hi) && hi < 5e7) { lo = hi; hi *= 2; }
+      for (var i = 0; i < 60 && hi - lo > 0.5; i++) { var mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+      return Math.floor(lo);
+    }
     var gross = num(input.grossMonthlyIncome);
     var lenderPayment = Math.max(0, Math.min(gross * num(input.housingRatioLimit), gross * num(input.debtRatioLimit) - num(input.monthlyDebts)));
     var budgetPayment = Math.max(0, num(input.takeHomeMonthly) - num(input.monthlySpending) - num(input.monthlyCushion));
-    var lenderPrice = solvePrice(lenderPayment, o, P), budgetPrice = solvePrice(budgetPayment, o, P);
+    var lenderPrice = lenderPayment > 0 ? maxWhere(function (p) { return at(p).monthly <= lenderPayment; }) : 0;
+    var budgetPrice = budgetPayment > 0 ? maxWhere(function (p) { return at(p).monthly <= budgetPayment; }) : 0;
     var minDown = P.minDown({ firstTime: input.firstTime, score: input.score });
-    var cashPrice = Math.max(0, (o.cash - o.buffer) / (minDown + o.closingRate));
-    var candidates = [lenderPrice, budgetPrice, cashPrice];
-    if (P.loanLimit) candidates.push(P.loanLimit / (1 - minDown)); // rough ceiling; the loan-limit rule explains it
-    var price = Math.min.apply(null, candidates);
+    var cashPrice = Math.floor(spend / (minDown + o.closingRate));
+    var lim = P.limit(year), limitPrice = lim ? maxWhere(function (p) { return at(p).base <= lim; }) : Infinity;
+    var price = Math.min(lenderPrice, budgetPrice, cashPrice, limitPrice);
     var limitedBy = price === cashPrice ? 'cash' : price === budgetPrice ? 'budget' : price === lenderPrice ? 'lender' : 'loan limit';
-    var down = Math.max(0, o.cash - o.buffer - price * o.closingRate), downRate = price > 0 ? down / price : 0, loan = price - down;
-    var monthly = price > 0 ? pmt(o.rate / 12, o.termYears * 12, loan) + price * o.taxRate / 12 + o.insuranceMonthly + o.hoaMonthly +
-      (miApplies(P, downRate) ? loan * o.miRate / 12 : 0) : 0;
-    var res = { lenderPayment: lenderPayment, budgetPayment: budgetPayment, lenderPrice: lenderPrice, budgetPrice: budgetPrice,
-                cashPrice: cashPrice, price: price, limitedBy: limitedBy, minDown: minDown, down: down, downRate: downRate, loan: loan,
-                monthly: monthly, housingRatio: gross ? monthly / gross : 0, debtRatio: gross ? (monthly + num(input.monthlyDebts)) / gross : 0 };
-    res.findings = checkRules({ program: input.program, firstTime: input.firstTime, score: input.score, price: price, loan: loan,
-      downRate: downRate, gross: gross, debtRatio: res.debtRatio, housingRatio: res.housingRatio,
+    var L = at(price);
+    var res = { lenderPayment: lenderPayment, budgetPayment: budgetPayment, lenderPrice: lenderPrice, budgetPrice: budgetPrice, cashPrice: cashPrice,
+                limitPrice: limitPrice, price: price, limitedBy: limitedBy, minDown: minDown, down: L.down, downRate: L.downRate, loan: L.loan, baseLoan: L.base,
+                upfrontFee: L.upfrontFee, mi: L.mi, monthly: L.monthly, housingRatio: gross ? L.monthly / gross : 0, debtRatio: gross ? (L.monthly + num(input.monthlyDebts)) / gross : 0 };
+    res.findings = checkRules({ program: input.program, year: year, firstTime: input.firstTime, score: input.score, price: price, loan: L.base,
+      downRate: L.downRate, gross: gross, debtRatio: res.debtRatio, housingRatio: res.housingRatio, upfrontRate: L.upfrontRate, miRate: L.miRate,
       housingLimit: num(input.housingRatioLimit), debtLimit: num(input.debtRatioLimit), sellerCreditRequested: 0, sellerCreditApplied: 0 });
     return res;
   }
 
   // ---------- 4. True cost of one house (tracker loan worksheet) ----------
   function sellerCreditCapRate(downRate, programId) { return program(programId).creditCap(downRate); }
-  function pmiRateFor(downRate, table) {
-    var rate = 0;
-    (table || []).forEach(function (row) { if (downRate >= row.minDown - 1e-12) rate = row.rate; });
-    return rate;
-  }
   function houseCost(h, a) {
     var P = program(a.program);
-    var price = num(h.price), taxYear = num(h.annualTax);
+    var price = num(h.price), taxYear = num(h.annualTax), floodYear = num(h.floodYear);
     var insYear = typeof h.insuranceYear === 'number' ? h.insuranceYear : num(a.defaultInsuranceYear);
     var capBase = typeof h.appraisedValue === 'number' && h.appraisedValue > 0 ? Math.min(price, h.appraisedValue) : price;
-    var rate = num(a.rate), points = num(a.pointsRate);
+    var o = { rate: num(a.rate), termYears: num(a.termYears) || 30, score: num(a.score), vaSubsequent: !!a.vaSubsequent, vaExempt: !!a.vaExempt,
+              pmiOverride: typeof a.pmiOverride === 'number' ? a.pmiOverride : null };
+    var points = num(a.pointsRate), dpy = num(a.daysPerYear) || 360;
     var fixedFees = (a.fixedFees || []).reduce(function (s, f) { return s + num(f.amount); }, 0);
     var priceBased = price * (num(a.ownerTitleRate) + num(a.buyerTransferTaxRate));
-    var prepaidFixed = insYear / 12 * num(a.insurancePrepaidMonths) + taxYear / 12 * num(a.taxDueMonths) +
-      insYear / 12 * num(a.insuranceEscrowMonths) + taxYear / 12 * num(a.taxEscrowMonths) + taxYear / 12 * num(a.aggregateAdjustmentMonths);
+    // Prepaids: first year of homeowners (and flood) insurance, plus the initial escrow deposit (RESPA caps the cushion at 2 months).
+    var hazard = insYear + floodYear;
+    var prepaidFixed = hazard / 12 * num(a.insurancePrepaidMonths) + taxYear / 12 * num(a.taxDueMonths) +
+      hazard / 12 * num(a.insuranceEscrowMonths) + taxYear / 12 * num(a.taxEscrowMonths) + taxYear / 12 * num(a.aggregateAdjustmentMonths);
     var notLoan = fixedFees + priceBased + prepaidFixed;
-    var perDollar = points + rate * num(a.perDiemDays) / num(a.daysPerYear || 360);
-    var want = num(h.sellerCredit);
-    function solve(c) {
-      return a.cashCovers === 'down payment only' ? num(a.cash) : (num(a.cash) + c - notLoan - perDollar * price) / (1 - perDollar);
+    var perLoanDollar = points + o.rate * num(a.perDiemDays) / dpy; // points and per-diem interest scale with the loan
+    var want = num(h.sellerCredit), cash = num(a.cash);
+    // Cash pays the down payment, closing costs and prepaids. A seller credit can only pay costs, never the down payment,
+    // and is capped by the program's limit, which depends on the down payment, so settle it in a few passes.
+    var credit = want, L = null, capRate = 0, cap = 0, costs = 0, limitedBy = '', up = 0;
+    function downFor(c, upRate) {
+      if (a.cashCovers === 'down payment only') return cash;
+      var k = perLoanDollar * (1 + upRate);
+      return (cash + c - notLoan - k * price) / (1 - k);
     }
-    // A seller credit can only pay closing costs and prepaids, and is capped by the program's limit,
-    // which depends on the down payment (which depends on the credit), so settle it in a few passes.
-    var credit = want, down = 0, downRate = 0, capRate = 0, cap = 0, costs = 0, limitedBy = '';
-    for (var i = 0; i < 8; i++) {
-      down = solve(credit); downRate = price ? down / price : 0;
-      capRate = P.creditCap(downRate); cap = capRate * capBase;
-      costs = notLoan + perDollar * (price - down);
+    for (var i = 0; i < 12; i++) {
+      L = loanAt(P, price, downFor(credit, up), o);
+      if (Math.abs(L.upfrontRate - up) > 1e-9) { up = L.upfrontRate; continue; }
+      capRate = P.creditCap(L.downRate); cap = capRate * capBase;
+      costs = notLoan + perLoanDollar * L.loan;
       var next = Math.min(want, cap, costs);
       if (Math.abs(next - credit) < 0.005) { credit = next; break; }
       credit = next;
     }
-    down = solve(credit); downRate = price ? down / price : 0;
+    var rawDown = downFor(credit, up);
+    L = loanAt(P, price, rawDown, o);
     if (credit < want - 0.005) limitedBy = Math.abs(credit - cap) < 0.01 ? 'cap' : 'costs';
-
-    var loan = price - down;
-    var miRate = P.noMi ? 0 : P.miAlways ? num((a.pmiTable || [])[0] && a.pmiTable[0].rate) : pmiRateFor(downRate, a.pmiTable);
-    var monthly = { principalInterest: pmt(rate / 12, num(a.termYears || 30) * 12, loan), propertyTax: taxYear / 12,
-                    insurance: insYear / 12, pmi: round2(loan * miRate / 12), hoa: num(h.hoaMonthly) };
-    monthly.total = monthly.principalInterest + monthly.propertyTax + monthly.insurance + monthly.pmi + monthly.hoa;
-    var perDiem = round2(loan * rate / num(a.daysPerYear || 360)) * num(a.perDiemDays);
-    var closingCosts = fixedFees + priceBased + loan * points, prepaids = prepaidFixed + perDiem;
+    var monthly = { principalInterest: L.pi, propertyTax: taxYear / 12, insurance: insYear / 12, flood: floodYear / 12, pmi: L.mi, hoa: num(h.hoaMonthly) };
+    monthly.total = monthly.principalInterest + monthly.propertyTax + monthly.insurance + monthly.flood + monthly.pmi + monthly.hoa;
+    var perDiem = round2(L.loan * o.rate / dpy) * num(a.perDiemDays);
+    var closingCosts = fixedFees + priceBased + L.loan * points, prepaids = prepaidFixed + perDiem;
+    var cashToClose = L.down + closingCosts + prepaids - credit;
+    var minDown = P.minDown({ firstTime: a.firstTime, score: a.score });
+    var needAtMin = minDown * price + notLoan + perLoanDollar * (price * (1 - minDown) * (1 + P.upfront(minDown, o))) - Math.min(want, P.creditCap(minDown) * capBase);
     var gross = num(a.grossMonthlyIncome);
-    var res = { down: down, downRate: downRate, loan: loan, monthly: monthly, closingCosts: closingCosts, prepaids: prepaids,
-                sellerCredit: credit, sellerCreditCap: cap, sellerCreditCapRate: capRate, cashToClose: down + closingCosts + prepaids - credit,
+    var res = { down: L.down, downRate: L.downRate, baseLoan: L.base, loan: L.loan, upfrontFee: L.upfrontFee, upfrontRate: L.upfrontRate, miRate: L.miRate,
+                monthly: monthly, closingCosts: closingCosts, prepaids: prepaids, perDiem: perDiem,
+                sellerCredit: credit, sellerCreditCap: cap, sellerCreditCapRate: capRate, cashToClose: cashToClose,
+                cashShort: rawDown < minDown * price - 0.5 && a.cashCovers !== 'down payment only' ? Math.max(0, needAtMin - cash) : 0,
                 housingRatio: gross ? monthly.total / gross : 0, debtRatio: gross ? (monthly.total + num(a.monthlyDebts)) / gross : 0 };
-    res.findings = checkRules({ program: a.program, firstTime: a.firstTime, score: a.score, price: price, loan: loan, downRate: downRate,
-      sellerCreditRequested: want, sellerCreditApplied: credit, creditLimitedBy: limitedBy, creditCapRate: capRate,
+    res.findings = checkRules({ program: a.program, year: a.year, firstTime: a.firstTime, score: a.score, price: price, loan: L.base, downRate: L.downRate,
+      sellerCreditRequested: want, sellerCreditApplied: credit, creditLimitedBy: limitedBy, creditCapRate: capRate, cashShort: res.cashShort,
+      upfrontRate: L.upfrontRate, upfrontFee: L.upfrontFee, miRate: L.miRate, floodYear: floodYear, floodZone: h.floodZone,
       gross: gross, debtRatio: res.debtRatio, housingRatio: res.housingRatio, housingLimit: num(a.housingRatioLimit),
       debtLimit: num(a.debtRatioLimit), loanCap: a.loanCap, priceCap: a.priceCap });
     res.issues = res.findings.filter(function (f) { return f.level !== 'info'; }).map(function (f) { return f.title; });
@@ -634,9 +704,9 @@ ul.pc small{color:var(--mute);font-size:12.5px}
 
   var ESTIMATE_NOTICE = 'Estimates only. Your lender sets your actual rate, costs and approval. Get an official Loan Estimate before you decide.';
 
-  var api = { PROGRAMS: PROGRAMS, SOURCES: SRC, ESTIMATE_NOTICE: ESTIMATE_NOTICE, pmt: pmt, balanceAfter: balanceAfter,
+  var api = { PROGRAMS: PROGRAMS, SOURCES: SRC, LIMITS: LIMITS, limitsFor: limitsFor, pmiRate: pmiRate, loanAt: loanAt, ESTIMATE_NOTICE: ESTIMATE_NOTICE, pmt: pmt, balanceAfter: balanceAfter,
               liquidCash: liquidCash, saleProceeds: saleProceeds, affordability: affordability, houseCost: houseCost,
-              checkRules: checkRules, sellerCreditCapRate: sellerCreditCapRate, pmiRateFor: pmiRateFor };
+              checkRules: checkRules, sellerCreditCapRate: sellerCreditCapRate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KeystoneCalc = api;
 })(this);
 
@@ -730,8 +800,8 @@ async function runLookup() {
   btn.disabled = false; btn.textContent = 'Look it up';
   lastLookup = r; const set = (id, v) => { const el = $(id); if (el && v != null && v !== '') el.value = typeof v === 'number' ? v.toLocaleString('en-US') : v; };
   set('a-address', r.address || parsed.full);
-  if (r.demo) { say(r.reason === 'artifact' ? 'Address read from the link. On the live Keyday site the price, taxes and details fill in here automatically. For now, add the price below.' : 'Address read from the link. The automatic lookup isn\'t switched on yet, so add the price below.', 'ok-t'); return; }
-  if (r.error) { say((r.message || 'Couldn\'t look that up.') + ' The address is filled in; add the price below.', 'warn-t'); return; }
+  if (r.demo) { say(r.reason === 'artifact' ? 'Address read from the link. On the live Keyday site the price, taxes and details fill in here automatically. For now, add the house and drop a screenshot or PDF of the listing; Keyday fills in the rest.' : 'Address read from the link. The automatic lookup isn\'t switched on yet. Add the house and drop the listing; Keyday fills in the rest.', 'ok-t'); return; }
+  if (r.error) { say((r.message || 'Couldn\'t look that up.') + ' The address is filled in. Add the house and drop the listing; Keyday fills in the rest.', 'warn-t'); return; }
   set('a-price', r.price); set('a-tax', r.tax); set('a-hoa', r.hoa);
   const bits = [r.price ? `listed at ${money(r.price)}` : 'no active listing found, so add the price', r.daysOnMarket != null ? `${r.daysOnMarket} days on market` : '', [r.beds && r.beds + ' bed', r.baths && r.baths + ' bath', r.sqft && Number(r.sqft).toLocaleString('en-US') + ' sq ft', r.year && 'built ' + r.year].filter(Boolean).join(', '), r.tax ? `taxes ${money(r.tax)}${r.taxYear ? ' (' + r.taxYear + ')' : ''}` : ''].filter(Boolean);
   say('Found it: ' + bits.join(' · ') + '. Check the numbers, then add the house.', 'ok-t');
@@ -874,7 +944,7 @@ const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true
   done: { 'ready-range': 1, 'ready-cash': 1, 'ready-credit': 1, 'ready-dpa': 1, 'ready-must': 1, 'pre-docs': 1, 'pre-apply': 1, 'pre-compare': 1, 'pre-pick': 1, 'pre-team': 1, 's-agent': 1 },
   nums: { ...DEFAULT_NUMS, income: 120000, debts: 450, cash: 45000, score: 700, takeHome: 7600, spending: 3600, approved: 400000 },
   houses: [
-    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, ins: 1500, hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard.', status: 'favorite', ratings: [4, 5], tour: '2026-12-06', offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
+    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', research: { sample: true, date: '2026-12-06', tax: { annual: 5650, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1400, annualHigh: 2100, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { none: true }, location: [{ title: 'Rail line', what: 'A freight line runs about a quarter mile north; ask how often trains pass at night.' }] }, hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard.', status: 'favorite', ratings: [4, 5], tour: '2026-12-06', offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
       beds: 3, baths: 2, sqft: 1650, year: 1988, highlights: ['Updated kitchen with new appliances', 'Fenced backyard', 'Walk to the park'],
       docs: [{ id: 'f1', kind: 'listing', name: 'Listing screenshot.png', date: '2026-12-04', summary: 'A 3-bedroom, 2-bath colonial with an updated kitchen and a fenced yard.', items: [] },
         { id: 'f2', kind: 'disclosure', name: 'Seller disclosure.pdf', date: '2026-12-08', summary: 'The seller reports water in the basement after heavy rain in 2019 and a sump pump added in 2020. Roof replaced in 2017.', items: [{ level: 'big', title: 'Past basement water', what: 'Water came in during heavy rain in 2019; a sump pump was added. Ask the inspector to check for moisture.' }, { level: 'info', title: 'Roof replaced in 2017', what: 'A newer roof should have years of life left.' }] }] },
@@ -906,12 +976,11 @@ const save = () => { if (S.demo || !A.active) return; try { localStorage.setItem
 const names = () => S.profile.cobuyer ? S.profile.names : [S.profile.names[0] || 'You'];
 
 // ---------------- Calculations ----------------
-const pmiTable = [{ minDown: 0, rate: 0.005 }, { minDown: 0.10, rate: 0.0035 }, { minDown: 0.15, rate: 0.002 }, { minDown: 0.20, rate: 0 }];
 const usableCash = () => (S.nums.cash || 0) + (S.profile.selling ? S.nums.saleNet || 0 : 0);
 function afford(limits) {
   const N = S.nums;
   return C.affordability({ program: N.program, firstTime: !!N.firstTime, score: N.score || 0, rate: (N.rate || 0) / 100, termYears: 30,
-    propertyTaxRate: (N.taxRate || 0) / 100, insuranceMonthly: N.insMo || 0, hoaMonthly: 0, pmiRate: pmiTable[0].rate,
+    propertyTaxRate: (N.taxRate || 0) / 100, insuranceMonthly: N.insMo || 0, hoaMonthly: 0, vaSubsequent: !!N.vaSubsequent, vaExempt: !!N.vaExempt,
     closingCostRate: (N.closing || 0) / 100, movingBuffer: N.buffer || 0, cashForPurchase: usableCash(),
     grossMonthlyIncome: (N.income || 0) / 12, housingRatioLimit: limits[0], debtRatioLimit: limits[1], monthlyDebts: N.debts || 0,
     takeHomeMonthly: N.takeHome || 1e9, monthlySpending: N.takeHome ? N.spending || 0 : 0, monthlyCushion: 0 });
@@ -965,11 +1034,12 @@ function houseCostAt(h, o) {
 }
 function houseCost1(h, cash) {
   const N = S.nums;
-  return C.houseCost({ price: priceUsed(h), annualTax: h.tax || 0, insuranceYear: h.ins != null ? h.ins : (N.insMo || 0) * 12, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total },
-    { program: N.program, firstTime: !!N.firstTime, score: N.score || 0, cash, rate: rateUsed() / 100, pointsRate: 0, termYears: 30,
+  return C.houseCost({ price: priceUsed(h), annualTax: h.tax || 0, insuranceYear: h.ins != null ? h.ins : (N.insMo || 0) * 12, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total,
+      floodYear: h.flood || 0, floodZone: h.floodZone || '', appraisedValue: h.appraised || null },
+    { program: N.program, firstTime: !!N.firstTime, score: N.score || 0, cash, vaSubsequent: !!N.vaSubsequent, vaExempt: !!N.vaExempt, rate: rateUsed() / 100, pointsRate: 0, termYears: 30,
       fixedFees: feeList(), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: (h.transfer != null ? h.transfer : 1) / 100,
       insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc, taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360,
-      cashCovers: 'down payment + closing costs', pmiTable, grossMonthlyIncome: (N.income || 0) / 12, monthlyDebts: N.debts || 0, housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
+      cashCovers: 'down payment + closing costs', grossMonthlyIncome: (N.income || 0) / 12, monthlyDebts: N.debts || 0, housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
 
 // ---------------- Dates ----------------
@@ -1396,12 +1466,13 @@ function housesView() {
    <small id="a-qmsg" aria-live="polite">Zillow, Redfin, Realtor.com and Trulia links work. Keyday reads the address from the link and fills in the rest.</small></div>
    <div class="grid2">
    <label class="f">Address or nickname<span class="in"><input type="text" id="a-address" required placeholder="22 Maple St"></span></label>
-   <label class="f">Price<span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-price" required placeholder="380,000"></span></label>
+   <label class="f">Price <small class="k">(filled in for you when Keyday finds it)</small><span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-price" placeholder="380,000"></span></label>
+  </div><details style="margin-top:12px"><summary class="sum">Add details yourself (optional: Keyday fills these in from the listing, your documents and public records)</summary><div class="grid2" style="margin-top:10px">
    <label class="f"><span>${T('tax', 'Property tax')} per year</span><span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-tax" placeholder="6,000"></span><small>From the listing</small></label>
    <label class="f">HOA dues per month<span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-hoa" placeholder="0"></span></label>
    <label class="f">Zillow or Redfin link<span class="in"><input type="url" id="a-zillow" placeholder="https://www.zillow.com/homedetails/…"></span><small>Optional. Saved so it's one tap away.</small></label>
    <label class="f">MLS link from your agent<span class="in"><input type="url" id="a-mls" placeholder="https://"></span><small>Optional</small></label>
-  </div><div class="row" style="margin-top:14px"><button type="submit" class="btn pri">Add house</button><button type="button" class="btn" id="h-cancel">Cancel</button></div><p class="k" style="margin:12px 0 0">Have the listing? <button type="button" class="term" data-upload="listing">Upload a screenshot or PDF of it</button> and Keyday fills this in.</p></form>
+  </div></details><div class="row" style="margin-top:14px"><button type="submit" class="btn pri">Add house</button><button type="button" class="btn" id="h-cancel">Cancel</button></div><p class="k" style="margin:12px 0 0">Have the listing? <button type="button" class="term" data-upload="listing">Upload a screenshot or PDF of it</button> and Keyday fills this in.</p></form>
   ${S.houses.length ? (cards ? (hView === 'table' && S.houses.length > 1 ? housesTable(list) : `<div class="grid2">${cards}</div>`) : '<p class="k">No houses in this view.</p>') : `<div class="card empty"><h2 style="font-size:22px;margin-bottom:8px">No houses yet</h2><p>Add a house you're considering, even just a price and taxes from the listing.</p><div class="row" style="justify-content:center"><button type="button" class="btn pri" id="h-add2">Add your first house</button><button type="button" class="btn" data-upload="listing">Upload a listing</button></div></div>`}
   ${nextCard(S.houses.length > 1 ? 'Rate each house after you tour it, then compare your favorites side by side.' : 'Add the houses you tour so you can compare their true cost, not just the price.', S.houses.length > 1 ? 'compare' : null, 'Compare houses')}`;
 }
@@ -1422,6 +1493,7 @@ function houseDetail(h) {
     <p style="margin:16px 0 0"><button type="button" class="term" data-htab="costs">See every line of the cost →</button></p></section>
    <section class="card sticky" id="h-out" aria-live="polite">${houseOut(h)}</section></div>
    <div style="margin-top:18px">${prosConsCard(h)}</div>
+   <div style="margin-top:18px">${researchCardHTML(h)}</div>
    <p style="margin:18px 0 0"><button type="button" class="linkbtn danger" data-remove="${h.id}">Remove this house</button></p>`;
   if (houseTab === 'costs') body = `<div id="h-sheet">${costSheetHTML(h)}</div><div id="h-scen">${scenariosHTML(h)}</div>`;
   if (houseTab === 'notes') body = `<div class="g2 even"><section class="card"><h2 style="font-size:19px;margin-bottom:10px">Your ratings and notes</h2>${names().map((n, i) => `<div class="row" style="margin-bottom:8px"><span style="min-width:90px;font-weight:600">${esc(n)}</span><span class="row" style="gap:2px" role="group" aria-label="${esc(n)}'s rating">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="star${(h.ratings || [])[i] >= k ? ' on' : ''}" data-rate="${h.id}:${i}:${k}" aria-label="${k} of 5">★</button>`).join('')}</span></div>`).join('')}
@@ -1546,14 +1618,13 @@ async function ask(q) {
 // ---------------- Document reader: PDF or photo upload, read by AI ----------------
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const KINDS = [
-  ['auto', 'Not sure: let Keyday figure it out', null],
   ['le', 'Loan Estimate', 'le'], ['cd', 'Closing Disclosure', 'cd'], ['contract', 'Purchase agreement', 'contract'],
   ['inspection', 'Home inspection report', 'inspection'], ['disclosure', 'Seller\'s disclosure', 'disclosure'], ['hoa', 'HOA documents', 'hoa'],
   ['agreement', 'Buyer agreement', 'agreement'], ['appraisal', 'Appraisal report', 'appraisal'], ['listing', 'Listing for a home for sale', null], ['floorplan', 'Floor plan', null], ['preapproval', 'Pre-approval letter', 'preapproval'], ['other', 'Something else', null]
 ];
 const kindName = k => (KINDS.find(x => x[0] === k) || KINDS[KINDS.length - 1])[1];
 const kindDoc = k => (KINDS.find(x => x[0] === k) || [])[2] || null;
-let readerKind = 'auto', readerBusy = false, lastRead = null;
+let readerBusy = false, lastRead = null;
 
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
 let pdfReady = null;
@@ -1598,16 +1669,13 @@ function maskNumbers(t) {
   return t.replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[number hidden]').replace(/(?<![\d,.$])(?:\d[ -]?){8,}\d(?![\d,])/g, '[number hidden]');
 }
 
-function readerHTML(kind) {
-  const k = kind || readerKind;
-  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Read a document</h2>
-  <p class="k" style="margin:0 0 12px">Upload a PDF or a photo. Keyday explains it in plain English and puts what it finds into your tools.</p>
-  ${S.houses.length ? `<label class="f" style="margin-bottom:10px">Which house is it about?<select id="rd-house"><option value="">Not about one house</option>${S.houses.map(h => `<option value="${h.id}"${h.id === readerHouse ? ' selected' : ''}>${esc(h.address || 'Untitled house')}</option>`).join('')}</select></label>` : ''}
-  <label class="f">What is it?<select id="rd-kind">${KINDS.map(([v, l]) => `<option value="${v}"${v === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-  <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Upload a PDF or photo</b><small>Tap to choose a file, or drop it here</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
+function readerHTML() {
+  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Drop your documents</h2>
+  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. Keyday works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
+  <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop PDFs or photos here</b><small>Or tap to choose files</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
   <details style="margin-top:10px"><summary class="sum">Or paste the text instead</summary><textarea id="rd-text" style="margin-top:8px" placeholder="Paste the document's text here."></textarea><button type="button" class="btn" id="rd-paste" style="margin-top:8px">Read the pasted text</button></details>
   <p class="k" style="margin:12px 0 0;font-size:12.5px">Your file is opened in this browser. Only its text goes to Claude, with long numbers like account and loan numbers hidden first. Photos and scanned pages are sent as pictures, so cover account numbers before you upload them. Keyday keeps the results, not the file.</p>
-  <div id="rd-status" class="k" aria-live="polite" style="margin-top:10px"></div><div id="rd-out" style="margin-top:6px"></div></section>`;
+  <div id="rd-status" class="k" aria-live="polite" style="margin-top:10px"></div><div id="rd-done"></div><div id="rd-out" style="margin-top:6px"></div></section>`;
 }
 
 const FIELDS_LOAN = '"lender":"name","loanType":"conventional|fha|va|usda|other","loanAmount":0,"rate":0,"apr":0,"origination":0,"lenderCredit":0,"cashToClose":0,"monthly":0,"fiveTotal":0,"fivePrincipal":0,"lockExpires":"YYYY-MM-DD or empty","closingDate":"YYYY-MM-DD or empty"';
@@ -1636,15 +1704,37 @@ const KIND_TIPS = {
 };
 async function classify(text, images) {
   const opts = { cache: false, modelTier: 'quick' }; if (images.length) opts.images = images.slice(0, 2);
-  const r = await sample.json(`What kind of home-buying document is this? Reply with JSON only: {"kind":"le|cd|contract|inspection|disclosure|hoa|agreement|appraisal|listing|other"} (le = Loan Estimate, cd = Closing Disclosure, contract = purchase agreement, listing = a home-for-sale listing page or flyer). Text:\n${text.slice(0, 4000)}`, opts);
-  return KINDS.some(k => k[0] === r.kind) ? r.kind : 'other';
+  const r = await sample.json(`What kind of home-buying document is this, and which property is it about? Reply with JSON only: {"kind":"le|cd|contract|inspection|disclosure|hoa|agreement|appraisal|listing|floorplan|preapproval|other","address":"the property's street address with town, or empty"} (le = Loan Estimate, cd = Closing Disclosure, contract = purchase agreement, agreement = a buyer's agreement with a real estate agent, listing = a home-for-sale listing page, screenshot or flyer, preapproval = a pre-approval or pre-qualification letter). For a Loan Estimate or pre-approval, address is the property address only if one is filled in. Text:\n${text.slice(0, 4000)}`, opts);
+  return { kind: KINDS.some(k => k[0] === r.kind) ? r.kind : 'other', address: String(r.address || '').slice(0, 160) };
+}
+// Match a document to a saved house by house number and street name, ignoring "St" vs "Street" and the like.
+const HOUSE_KINDS = ['contract', 'inspection', 'disclosure', 'hoa', 'appraisal', 'listing', 'floorplan', 'other'];
+function addrKey(a) {
+  const m = String(a || '').toLowerCase().replace(/[.,#]/g, ' ').match(/^\s*(\d+[a-z]?)\s+(?:(?:n|s|e|w|north|south|east|west)\s+)?([a-z0-9]+)/);
+  return m ? m[1] + ' ' + m[2] : '';
+}
+function matchHouse(address, kind) {
+  const k = addrKey(address);
+  if (k) { const hit = S.houses.filter(h => addrKey(h.address) === k); if (hit.length === 1) return { id: hit[0].id }; if (hit.length > 1) return { ask: true }; if (kind === 'listing') return { id: '' }; }
+  if (!HOUSE_KINDS.includes(kind)) return { id: '' };
+  if (view === 'houses' && houseId && S.houses.some(h => h.id === houseId)) return { id: houseId };
+  if (S.houses.length === 1) return { id: S.houses[0].id };
+  return S.houses.length ? { ask: true } : { id: '' };
 }
 async function readDocument(input) {
   if (readerBusy) return;
-  const st = $('rd-status'), out = $('rd-out');
+  const st = $('rd-status');
   const say = s => { if (st) st.textContent = s; };
   if (!sample) { say('The AI reader isn\'t available in this view. Open this page on claude.ai to use it.'); return; }
-  readerBusy = true; out.innerHTML = '';
+  const jobs = input.files ? input.files.map(f => ({ files: [f], name: f.name })) : [input];
+  readerBusy = true;
+  try { for (let i = 0; i < jobs.length; i++) await readOne(jobs[i], jobs.length > 1 ? `(${i + 1} of ${jobs.length}) ` : ''); }
+  finally { readerBusy = false; }
+}
+async function readOne(input, tag) {
+  const st = $('rd-status'), out = $('rd-out');
+  const say = s => { const e = $('rd-status'); if (e) e.textContent = tag + s; };
+  if (out) out.innerHTML = '';
   try {
     let text = '', images = [], name = input.name || 'Pasted text', note = '';
     if (input.files) {
@@ -1665,24 +1755,69 @@ async function readDocument(input) {
       if (!lim || !lim.images) { if (!text.trim()) throw { code: 'no_images' }; images = []; }
     }
     if (!text.trim() && !images.length) throw { code: 'empty' };
-    let kind = $('rd-kind') ? $('rd-kind').value : readerKind;
-    if (kind === 'auto') { say('Working out what kind of document this is…'); kind = await classify(text, images); }
+    say(`Working out what ${input.files ? name : 'this'} is…`);
+    const c = await classify(text, images), kind = c.kind;
     say(`Reading your ${kindName(kind).toLowerCase()}…`);
-    const prompt = RULES + `\n\nRead this ${kindName(kind)} for a home buyer. Reply with JSON only, no other text, in this shape: ${shapeFor(kind)}. ${KIND_TIPS[kind] || ''} At most 10 items, most important first. Use only what the document says; leave out anything it doesn't state, and use 0 or empty for unknown values. "[number hidden]" marks numbers removed for privacy; ignore them. Buyer context: ${context()}\n\nDocument${images.length && !text.trim() ? ' (see the attached page images)' : ''}:\n<<<\n${text}\n>>>`;
+    const prompt = RULES + `\n\nRead this ${kindName(kind)} for a home buyer. Reply with JSON only, no other text, in this shape: ${shapeFor(kind)}. ${KIND_TIPS[kind] || ''} At most 10 items, most important first. Use only what the document says; leave out anything it doesn't state, and use 0 or empty for unknown values. "[number hidden]" marks numbers removed for privacy; ignore them. Buyer context: ${S.profile.firstTime ? 'first-time buyer' : 'has bought before'}, ${S.nums.program} loan.\n\nDocument:\n${text}`;
     const opts = { cache: false }; if (images.length) opts.images = images.slice(0, 8);
     const v = await sample.json(prompt, opts);
-    lastRead = { kind, name, v, note };
-    const hid = $('rd-house') ? $('rd-house').value : '';
-    if (hid) recordHouseDoc(hid, kind, name, v);
-    lastRead.house = hid;
-    const docId = kindDoc(kind);
-    if (docId) { S.docs[docId] = 'have'; S.docs[docId + ':file'] = name; S.docs[docId + ':summary'] = String(v.summary || '').slice(0, 600); S.docs[docId + ':date'] = todayISO(); save(); }
+    const addr = (v.fields && v.fields.address) || c.address;
+    const m = matchHouse(addr, kind);
+    lastRead = { kind, name, v, note, address: addr, house: m.id || '', ask: !!m.ask, done: [] };
+    autoApply(lastRead);
     say(note.trim());
+    logDone(lastRead);
     showRead();
-    if (hid && view === 'houses' && houseId === hid) { rerender(); setTimeout(() => { showRead(); const s2 = $('rd-status'); if (s2) s2.textContent = note.trim(); }, 60); }
   } catch (e) {
-    say(e && e.code === 'empty' ? 'Keyday couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : e && e.message === 'load' ? 'Couldn\'t load the PDF reader. Check your connection and try again.' : 'Couldn\'t read that file. Try again, or paste the text instead.');
-  } finally { readerBusy = false; }
+    say(e && e.code === 'empty' ? 'Keyday couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : 'Keyday couldn\'t read that one. Try again, or paste the text.');
+  }
+}
+// Everything a document can safely fill in is filled in right away. Contract dates wait for one tap,
+// because they decide whether the buyer keeps their earnest money.
+function autoApply(r) {
+  const { kind, v } = r, f = v.fields || {};
+  const docId = kindDoc(kind);
+  if (docId) { S.docs[docId] = 'have'; S.docs[docId + ':file'] = r.name; S.docs[docId + ':summary'] = String(v.summary || '').slice(0, 600); S.docs[docId + ':date'] = todayISO(); }
+  if (kind === 'listing') { const h = applyListing(r); r.house = h.id; r.done.push(r.created ? `Added ${h.address} to your houses` : `Updated ${h.address} from the listing`); }
+  else if (r.house) { recordHouseDoc(r.house, kind, r.name, v); r.done.push(`Saved to ${(S.houses.find(h => h.id === r.house) || {}).address || 'the house'}`); }
+  if (kind === 'preapproval' && num0(f.approvedAmount)) { S.nums.approved = num0(f.approvedAmount); r.done.push(`Pre-approval set to ${money(S.nums.approved)} for every house`); }
+  if (kind === 'le') {
+    const prog = ['conventional', 'fha', 'va', 'usda'].includes((f.loanType || '').toLowerCase()) ? f.loanType.toLowerCase() : S.nums.program;
+    const name = f.lender || 'Lender ' + (S.lenders.length + 1);
+    if (!S.lenders.some(l => l.name === name && l.rate === num0(f.rate) && l.origination === num0(f.origination))) {
+      const id = uid('l');
+      S.lenders.push({ id, name, program: prog, rate: num0(f.rate), apr: num0(f.apr), origination: num0(f.origination), lenderCredit: num0(f.lenderCredit), cashToClose: num0(f.cashToClose), monthly: num0(f.monthly), five: num0(f.fiveTotal), fivePrincipal: num0(f.fivePrincipal), lock: f.lockExpires || '' });
+      r.done.push(`Added ${name} to Lenders`);
+    }
+  }
+  if (kind === 'agreement' && v.checks) { let n = 0; AGREE.forEach(([id]) => { if (v.checks[id] === true && !S.agreeCheck[id]) { S.agreeCheck[id] = 1; n++; } }); if (n) r.done.push(`Ticked ${n} items on your buyer agreement checklist`); }
+  if (r.house && ['inspection', 'disclosure', 'appraisal', 'hoa', 'other'].includes(kind)) {
+    const h = S.houses.find(x => x.id === r.house), have = new Set((h.repairs || []).map(x => x.title.toLowerCase()));
+    const keep = (v.items || []).filter(it => (it.level === 'safety' || it.level === 'big' || (kind === 'inspection' && it.level === 'minor')) && it.title && !have.has(String(it.title).toLowerCase()));
+    if (keep.length) {
+      h.repairs = (h.repairs || []).concat(keep.map(it => ({ id: uid('r'), title: String(it.title).slice(0, 120), level: ['safety', 'big', 'minor'].includes(it.level) ? it.level : 'minor', cost: Number(it.cost) > 0 ? Math.round(Number(it.cost)) : null, ask: String(it.ask || '').slice(0, 200), decision: '' })));
+      r.done.push(`Added ${keep.length} ${keep.length === 1 ? 'item' : 'items'} to the house's repair list`);
+    }
+  }
+  save();
+}
+function applyListing(r) {
+  const f = r.v.fields || {};
+  let h = r.house ? S.houses.find(x => x.id === r.house) : null;
+  if (!h) { h = { id: uid('h'), address: String(f.address || r.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); r.created = true; }
+  if (num0(f.price)) h.price = num0(f.price); if (num0(f.tax)) { h.tax = num0(f.tax); h.taxSrc = 'listing'; } if (num0(f.hoa)) { h.hoa = num0(f.hoa); h.hoaSrc = 'listing'; }
+  if (num0(f.beds)) h.beds = num0(f.beds); if (num0(f.baths)) h.baths = num0(f.baths); if (num0(f.sqft)) h.sqft = num0(f.sqft); if (num0(f.yearBuilt)) h.year = num0(f.yearBuilt);
+  recordHouseDoc(h.id, 'listing', r.name, r.v);
+  const asks = (r.v.items || []).map(it => it.title).filter(Boolean).slice(0, 5);
+  if (asks.length && !h.notes) h.notes = 'From the listing, ask about: ' + asks.join('; ') + '.';
+  if (typeof researchHouse === 'function') researchHouse(h, { quiet: true });
+  return h;
+}
+const DONE_LOG = [];
+function logDone(r) {
+  DONE_LOG.unshift({ name: r.name, kind: r.kind, lines: r.done.slice(), house: r.house });
+  const box = $('rd-done'); if (!box) return;
+  box.innerHTML = DONE_LOG.slice(0, 6).map(d => `<div class="fd info"><span><b>${esc(kindName(d.kind))}: ${esc(d.name)}</b>${esc(d.lines.join('. ') || 'Read and explained below.')}</span></div>`).join('');
 }
 const num0 = x => { const n = Number(String(x == null ? '' : x).replace(/[$,%\s]/g, '')); return isFinite(n) && n !== 0 ? n : null; };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -1698,8 +1833,13 @@ function showRead() {
     const box = el('div', 'card mini'); rows.forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); }); out.appendChild(box);
     out.appendChild(el('p', 'k', 'Read by AI. Check each number against your document before you rely on it.')).style.margin = '6px 0 0';
   }
-  if (kind === 'le') {
-    const b = el('button', 'btn pri', 'Add to Lenders'); b.type = 'button'; b.dataset.rdadd = 'le'; b.style.marginTop = '10px'; out.appendChild(b);
+  if (lastRead.ask) {
+    const box = el('div', 'fd warn'), sp = el('span'); sp.appendChild(el('b', null, 'Which house is this about?'));
+    sp.appendChild(document.createTextNode(lastRead.address ? `It names ${lastRead.address}, which matches more than one saved house.` : 'It doesn\'t name an address.'));
+    box.appendChild(sp); out.appendChild(box);
+    const row = el('div', 'row'); row.style.cssText = 'margin:8px 0 4px;flex-wrap:wrap;gap:6px';
+    S.houses.forEach(h => { const b = el('button', 'btn sm', h.address || 'Untitled house'); b.type = 'button'; b.dataset.rdhouse = h.id; row.appendChild(b); });
+    out.appendChild(row);
   }
   if (kind === 'cd') {
     if (S.lenders.length) {
@@ -1721,22 +1861,18 @@ function showRead() {
     const box = el('div', 'card mini');
     [['Address', f.address], ['Price', num0(f.price) && money(f.price)], ['Property tax per year', num0(f.tax) && money(f.tax)], ['HOA per month', num0(f.hoa) && money(f.hoa)], ['Bedrooms', num0(f.beds)], ['Bathrooms', num0(f.baths)], ['Square feet', num0(f.sqft) && Number(f.sqft).toLocaleString('en-US')], ['Year built', num0(f.yearBuilt)]].filter(r => r[1]).forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); });
     out.appendChild(box);
-    const same = S.houses.find(x => f.address && x.address && x.address.toLowerCase().slice(0, 12) === String(f.address).toLowerCase().slice(0, 12));
-    const b = el('button', 'btn pri', same ? `Update ${same.address}` : 'Add this house'); b.type = 'button'; b.dataset.rdadd = 'listing'; b.style.marginTop = '10px'; out.appendChild(b);
-    if (!num0(f.tax)) out.appendChild(el('p', 'k', 'No property tax on the listing. Look up the tax bill on the county site and add it to the house.')).style.margin = '8px 0 0';
+    if (!num0(f.tax)) out.appendChild(el('p', 'k', ON_SITE ? 'No property tax on the listing. Keyday is looking up the county records.' : 'No property tax on the listing. On the live site Keyday looks it up from county records.')).style.margin = '8px 0 0';
   }
   if (kind === 'preapproval') {
     const box = el('div', 'card mini');
     [['Lender', f.lender], ['Approved up to', num0(f.approvedAmount) && money(f.approvedAmount)], ['Loan type', f.loanType], ['Rate', num0(f.rate) && f.rate + '%'], ['Expires', f.expires && nice(f.expires)]].filter(r => r[1]).forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); });
     out.appendChild(box);
-    if (num0(f.approvedAmount)) { const b = el('button', 'btn pri', 'Use this amount for every house'); b.type = 'button'; b.dataset.rdadd = 'preapproval'; b.style.marginTop = '10px'; out.appendChild(b); }
   }
-  if (lastRead.house && kind !== 'le' && kind !== 'cd') { const h = S.houses.find(x => x.id === lastRead.house); if (h) { const b = el('button', 'btn', 'Saved to ' + (h.address || 'this house')); b.type = 'button'; b.dataset.house = h.id; b.style.marginTop = '10px'; b.style.marginLeft = '8px'; out.appendChild(b); } }
+  if (lastRead.house) { const h = S.houses.find(x => x.id === lastRead.house); if (h) { const b = el('button', 'btn', 'Open ' + (h.address || 'this house')); b.type = 'button'; b.dataset.house = h.id; b.style.marginTop = '10px'; b.style.marginLeft = '8px'; out.appendChild(b); } }
   if (kind === 'agreement' && v.checks) {
     const box = el('div', 'card mini');
     AGREE.forEach(([id, l]) => { const c = v.checks[id]; const r = el('div', 'kv'); r.appendChild(el('span', null, l)); r.appendChild(el('b', c === true ? 'best' : c === false ? 'late' : '', c === true ? 'Found' : c === false ? 'Missing' : 'Unclear')); box.appendChild(r); });
     out.appendChild(box);
-    const b = el('button', 'btn pri', 'Tick what was found on my checklist'); b.type = 'button'; b.dataset.rdadd = 'agreement'; b.style.marginTop = '10px'; out.appendChild(b);
   }
   const lv = { safety: ['stop', 'Safety'], big: ['warn', 'Big-ticket'], minor: ['info', 'Minor'], info: ['info', 'Good to know'] };
   const items = (v.items || []).slice(0, 10);
@@ -1746,12 +1882,6 @@ function showRead() {
     const d = el('div', 'fd ' + cls), sp = el('span'); sp.appendChild(el('b', null, lab + ': ' + (it.title || '')));
     sp.appendChild(document.createTextNode((it.what || '') + (it.costText ? ' Rough cost: ' + it.costText + '.' : '') + (it.ask ? ' Ask: ' + it.ask : ''))); d.appendChild(sp); out.appendChild(d);
   });
-  const fixable = items.filter(it => it.level === 'safety' || it.level === 'big' || (kind === 'inspection' && it.level === 'minor'));
-  if (fixable.length && S.houses.length && ['inspection', 'disclosure', 'appraisal', 'hoa', 'other'].includes(kind)) {
-    const row = el('div', 'row'); row.style.marginTop = '12px';
-    row.innerHTML = `<select id="save-house" aria-label="House">${S.houses.map(h => `<option value="${h.id}"${h.id === S.contract.houseId ? ' selected' : ''}>${esc(h.address)}</option>`).join('')}</select><button type="button" class="btn" data-rdadd="repairs">Add ${fixable.length} ${fixable.length === 1 ? 'item' : 'items'} to this house's repair list</button>`;
-    out.appendChild(row);
-  }
   if ((v.next || []).length) { out.appendChild(el('p', null, 'Next steps')).style.cssText = 'margin:14px 0 4px;font-weight:600'; const ul = el('ul'); ul.style.margin = '0'; v.next.slice(0, 3).forEach(x => ul.appendChild(el('li', null, x))); out.appendChild(ul); }
   out.appendChild(el('p', 'k', 'AI summary. It can miss things; read the full document and ask a professional about anything serious.')).style.margin = '10px 0 0';
 }
@@ -1772,12 +1902,6 @@ function drawCdCompare() {
 function applyRead(what) {
   if (!lastRead) return;
   const v = lastRead.v, f = v.fields || {};
-  if (what === 'le') {
-    const prog = ['conventional', 'fha', 'va', 'usda'].includes((f.loanType || '').toLowerCase()) ? f.loanType.toLowerCase() : S.nums.program;
-    const id = uid('l');
-    S.lenders.push({ id, name: f.lender || 'Lender ' + (S.lenders.length + 1), program: prog, rate: num0(f.rate), apr: num0(f.apr), origination: num0(f.origination), lenderCredit: num0(f.lenderCredit), cashToClose: num0(f.cashToClose), monthly: num0(f.monthly), five: num0(f.fiveTotal), fivePrincipal: num0(f.fivePrincipal), lock: f.lockExpires || '', notes: 'Read from ' + lastRead.name });
-    LED_OPEN.add(id); save(); go('lenders'); return;
-  }
   if (what === 'contract') {
     const c = S.contract;
     if (f.signedDate) c.signed = f.signedDate;
@@ -1791,25 +1915,12 @@ function applyRead(what) {
     if (h) { h.status = 'contract'; h.offer = h.offer || {}; if (num0(f.price)) h.offer.price = num0(f.price); if (num0(f.earnest)) h.offer.earnest = num0(f.earnest); if (num0(f.sellerCredit)) h.offer.credit = num0(f.sellerCredit); }
     S.done['c-dates'] = 1; save(); go('deadlines'); return;
   }
-  if (what === 'listing') {
-    let h = S.houses.find(x => f.address && x.address && x.address.toLowerCase().slice(0, 12) === String(f.address).toLowerCase().slice(0, 12));
-    if (!h) { h = { id: uid('h'), address: String(f.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); }
-    if (num0(f.price)) h.price = num0(f.price); if (num0(f.tax)) h.tax = num0(f.tax); if (num0(f.hoa)) h.hoa = num0(f.hoa);
-    if (num0(f.beds)) h.beds = num0(f.beds); if (num0(f.baths)) h.baths = num0(f.baths); if (num0(f.sqft)) h.sqft = num0(f.sqft); if (num0(f.yearBuilt)) h.year = num0(f.yearBuilt);
-    if (Array.isArray(f.highlights)) h.highlights = f.highlights.map(x => String(x).slice(0, 120)).slice(0, 4);
-    if (!lastRead.house) recordHouseDoc(h.id, 'listing', lastRead.name, v);
-    const asks = (v.items || []).map(it => it.title).filter(Boolean).slice(0, 5);
-    if (asks.length && !h.notes) h.notes = 'From the listing, ask about: ' + asks.join('; ') + '.';
-    save(); go('houses', { house: h.id }); return;
-  }
-  if (what === 'preapproval') { S.nums.approved = num0(f.approvedAmount); save(); go('houses'); return; }
-  if (what === 'agreement') { AGREE.forEach(([id]) => { if (v.checks && v.checks[id] === true) S.agreeCheck[id] = 1; }); save(); topicOpen = 'agreement'; go('topics', { keepTopic: true }); return; }
-  if (what === 'repairs') {
-    const h = S.houses.find(x => x.id === $('save-house').value); if (!h) return;
-    const keep = (v.items || []).filter(it => it.level === 'safety' || it.level === 'big' || (lastRead.kind === 'inspection' && it.level === 'minor'));
-    h.repairs = (h.repairs || []).concat(keep.map(it => ({ id: uid('r'), title: String(it.title || 'Item').slice(0, 120), level: ['safety', 'big', 'minor'].includes(it.level) ? it.level : 'minor', cost: Number(it.cost) > 0 ? Math.round(Number(it.cost)) : null, ask: String(it.ask || '').slice(0, 200), decision: '' })));
-    save(); go('houses', { house: h.id, tab: 'repairs' });
-  }
+}
+// The buyer picks the house only when the document doesn't say, or matches more than one.
+function assignRead(hid) {
+  if (!lastRead) return;
+  lastRead.house = hid; lastRead.ask = false; lastRead.done = [];
+  autoApply(lastRead); DONE_LOG.shift(); logDone(lastRead); showRead();
 }
 async function ensureSample() { if (!sampleChecked) { sampleChecked = true; try { sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { sample = null; } } return sample; }
 
@@ -2202,6 +2313,7 @@ function prosCons(h) {
   if (okN >= 4 && !Object.values(sh).includes('concern')) add(pros, 'Nothing worrying marked at the showing', 'Your visit');
   const rs = (h.ratings || []).filter(Boolean); if (rs.length) { const avg = rs.reduce((a, b) => a + b, 0) / rs.length; if (avg >= 4) add(pros, rs.length > 1 ? 'You both rated it highly' : 'You rated it highly', 'Your visit'); else if (avg <= 2) add(cons, 'Low ratings after the visit', 'Your visit'); }
   (h.docs || []).forEach(d => (d.items || []).filter(it => it.level === 'safety' || it.level === 'big').slice(0, 3).forEach(it => add(cons, it.title, kindName(d.kind))));
+  researchChecks(h).filter(x => x.level !== 'info' && x.title !== 'No property tax yet').forEach(x => add(cons, x.title, 'Public records'));
   c.findings.filter(f => f.level === 'stop' || f.level === 'warn').forEach(f => add(cons, f.title, 'Lending rules'));
   if (h.ai) { (h.ai.pros || []).forEach(x => add(pros, x, 'AI review')); (h.ai.cons || []).forEach(x => add(cons, x, 'AI review')); }
   return { pros, cons };
@@ -2223,7 +2335,7 @@ async function aiProsCons(h) {
   say('Reviewing this house…');
   try {
     const c = houseCost(h), lo = comfortable();
-    const facts = { address: h.address, price: priceUsed(h), listPrice: h.price, beds: h.beds, baths: h.baths, sqft: h.sqft, yearBuilt: h.year, taxPerYear: h.tax, hoaPerMonth: h.hoa, sellerCredit: h.credit,
+    const facts = { address: h.address, price: priceUsed(h), listPrice: h.price, beds: h.beds, baths: h.baths, sqft: h.sqft, yearBuilt: h.year, taxPerYear: h.tax, taxSource: h.taxSrc || 'entered', hoaPerMonth: h.hoa, floodZone: h.floodZone || null, sellerCredit: h.credit,
       monthlyAllIn: Math.round(c.monthly.total), cashToClose: Math.round(c.cashToClose), comfortablePrice: lo ? Math.round(lo.price) : null, preApproved: Number(S.nums.approved) || null,
       highlights: h.highlights || [], notes: (h.notes || '').slice(0, 1200), showingConcerns: SHOWING.filter(([id]) => (h.showing || {})[id] === 'concern').map(x => x[1]),
       documents: (h.docs || []).map(d => ({ kind: kindName(d.kind), summary: d.summary, items: (d.items || []).map(i => i.title + ': ' + (i.what || '')) })) };
@@ -2241,16 +2353,14 @@ function recordHouseDoc(hid, kind, name, v) {
 }
 function docsTabHTML(h) {
   const have = k => (h.docs || []).find(d => d.kind === k), lv = { safety: 'stop', big: 'warn', minor: 'info', info: 'info' };
-  const row = ([k, l, d]) => { const x = have(k); return `<div class="hdoc${x ? ' have' : ''}"><div><b>${l}</b><small>${x ? `${esc(x.name)} · read ${nice(x.date)}` : d}</small>${x && x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x ? (x.items || []).filter(i => i.level !== 'info').slice(0, 3).map(i => `<div class="fd ${lv[i.level]}"><span><b>${esc(i.title)}</b>${esc(i.what)}</span></div>`).join('') : ''}</div>
-    <div class="row" style="flex:none"><button type="button" class="btn sm${x ? '' : ' pri'}" data-hdoc="${k}">${x ? 'Replace' : 'Upload'}</button>${x ? `<button type="button" class="linkbtn danger" data-hdocdel="${x.id}">Remove</button>` : ''}</div></div>`; };
+  const row = ([k, l, d]) => { const x = have(k); return `<div class="hdoc${x ? ' have' : ''}"><div><b>${l}</b><small>${x ? `${esc(x.name)} · read ${nice(x.date)}` : 'Not yet. ' + d}</small>${x && x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x ? (x.items || []).filter(i => i.level !== 'info').slice(0, 3).map(i => `<div class="fd ${lv[i.level]}"><span><b>${esc(i.title)}</b>${esc(i.what)}</span></div>`).join('') : ''}</div>
+    <div class="row" style="flex:none">${x ? `<button type="button" class="linkbtn danger" data-hdocdel="${x.id}">Remove</button>` : ''}</div></div>`; };
   const others = (h.docs || []).filter(d => !HDOCS.some(([k]) => k === d.kind));
-  return `<div class="g2"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Documents for this house</h2><p class="k" style="margin:0 0 10px">Add each one as you get it. Keyday reads it, explains it and uses it in this house's pros and cons. It keeps what it found, not the file.</p>
-   <div class="stack" style="gap:0">${HDOCS.map(row).join('')}${others.map(x => row([x.kind, kindName(x.kind), ''])).join('')}</div>
-   <p style="margin:12px 0 0"><button type="button" class="term" data-hdoc="other">Add something else (survey, permits, utility bills)</button></p></section>
-  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">Paste the listing links so they're one tap away. Keyday can't read Zillow or the MLS directly; upload a screenshot or PDF of the listing to fill in the details.</p>
+  return `<div class="g2"><div class="stack">${readerHTML()}<section class="card"><h2 style="font-size:19px;margin-bottom:2px">What Keyday has for this house</h2><p class="k" style="margin:0 0 10px">Each document you drop lands here on its own. Keyday keeps what it found, not the file.</p>
+   <div class="stack" style="gap:0">${HDOCS.map(row).join('')}${others.map(x => row([x.kind, kindName(x.kind), ''])).join('')}</div></section></div>
+  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">${ON_SITE ? 'Paste a listing link when you add a house and Keyday fills in the details.' : 'Keep the listing links one tap away.'}</p>
    <div class="stack">${['zillow', 'mls', 'link2'].map(k => `<label class="f">${{ zillow: 'Zillow or Redfin link', mls: 'MLS link from your agent', link2: 'Another link' }[k]}<span class="in"><input type="url" data-h="${k}" data-u="t" value="${esc(h[k] || '')}" placeholder="https://"></span></label>`).join('')}</div>
-   <div class="row" style="margin-top:10px" id="h-links">${houseLinks(h)}</div></section>
-   ${readerHTML(readerKind)}</div></div>`;
+   <div class="row" style="margin-top:10px" id="h-links">${houseLinks(h)}</div></section></div></div>`;
 }
 function housesTable(list) {
   const rows = list.map(h => { const c = houseCost(h), m = c.monthly, ap = approvalCheck(h), pc = prosCons(h);
@@ -2261,6 +2371,73 @@ function housesStrip() {
   const a = Number(S.nums.approved) || 0, lo = comfortable();
   return `<div class="hstrip"><span>Pre-approved up to <b>${a ? money(a) : '—'}</b>${a ? '' : ' <button type="button" class="term" data-setapproved="1">Add it</button>'}</span>${lo ? `<span>Comfortable up to <b>${money(lo.price)}</b></span>` : ''}<span>Rate used <b>${rateUsed()}%</b></span></div>`;
 }
+
+// ---------------- Public records research: tax, HOA, insurance, flood zone, location ----------------
+// On the live site, /api/research has Claude search the web for this house and return each number with its source.
+// Keyday then cross-checks those numbers against the listing and the documents, and uses the safer one in the math.
+const RS_BUSY = new Set();
+async function researchHouse(h, o) {
+  o = o || {};
+  if (!ON_SITE || !h || !/\d/.test(h.address || '') || RS_BUSY.has(h.id)) return;
+  if (o.quiet && h.research && h.research.date === todayISO()) return;
+  RS_BUSY.add(h.id); drawResearch(h);
+  try {
+    const r = await fetch('/api/research', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ address: h.address, price: h.price, beds: h.beds, sqft: h.sqft, year: h.year, tax: h.taxSrc === 'listing' ? h.tax : 0, hoa: h.hoaSrc === 'listing' ? h.hoa : 0 }) });
+    const j = await r.json();
+    if (r.ok && j.research) { applyResearch(h, j.research); save(); }
+    else h.researchError = j.message || 'Research is not available right now.';
+  } catch (e) { h.researchError = 'Research is not available right now.'; }
+  RS_BUSY.delete(h.id);
+  if (view === 'houses' && houseId === h.id) rerender(); else drawResearch(h);
+}
+const posN = x => { const n = Number(x); return isFinite(n) && n > 0 ? Math.round(n) : 0; };
+// Fill gaps only; never overwrite a number the buyer typed or a document stated, except to use a higher,
+// more realistic tax bill when the home will be reassessed on sale.
+function applyResearch(h, R) {
+  h.research = R; delete h.researchError;
+  const t = R.tax || {}, hoa = R.hoa || {}, ins = R.insurance || {}, fl = R.flood || {};
+  if (!h.tax && posN(t.annual)) { h.tax = posN(t.annual); h.taxSrc = 'records'; }
+  if (t.reassessOnSale && posN(t.newOwnerEstimate) > (h.tax || 0) * 1.05) { h.taxSeller = h.tax || posN(t.annual); h.tax = posN(t.newOwnerEstimate); h.taxSrc = 'reassessed'; }
+  if (!h.hoa && posN(hoa.monthly) && h.hoaSrc !== 'listing') { h.hoa = posN(hoa.monthly); h.hoaSrc = 'records'; }
+  if ((h.ins == null || h.insSrc === 'records') && posN(ins.annualLow) && posN(ins.annualHigh)) { h.ins = Math.round((posN(ins.annualLow) + posN(ins.annualHigh)) / 2); h.insSrc = 'records'; }
+  if (fl.zone) h.floodZone = String(fl.zone).toUpperCase().slice(0, 6);
+}
+// Cross-checks: the same number from two places should agree. Each one says what to do.
+function researchChecks(h) {
+  const out = [], R = h.research || {}, t = R.tax || {}, ins = R.insurance || {}, price = priceUsed(h);
+  const add = (level, title, what) => out.push({ level, title, what });
+  if (!h.tax) add('warn', 'No property tax yet', 'Every lender counts it. Find the latest bill on the county or town tax site and add it.');
+  const lt = h.taxSrc === 'listing' || h.taxSeller ? (h.taxSeller || h.tax) : 0, rt = posN(t.annual);
+  if (lt && rt && Math.abs(lt - rt) / rt > 0.15) add('warn', 'The listing and the tax records disagree', `The listing says ${money(lt)} a year; the records show ${money(rt)}${t.year ? ' for ' + t.year : ''}. Ask your agent which is current.`);
+  if (h.taxSrc === 'reassessed') add('warn', `Taxes likely rise to about ${money(h.tax)} a year after you buy`, (t.note || 'This area resets the tax value when a home sells.') + ' Keyday uses the higher number.');
+  if (h.tax && price) { const r = h.tax / price; if (r < 0.002 || r > 0.03) add('info', 'Unusual tax for the price', `${money(h.tax)} a year is ${(r * 100).toFixed(2)}% of the price. Double-check it against the county bill.`); }
+  const lo = posN(ins.annualLow), hi = posN(ins.annualHigh);
+  if (h.ins != null && h.insSrc !== 'records' && lo && h.ins < lo * 0.8) add('warn', 'Your insurance guess looks low', `Homes like this usually run ${money(lo)} to ${money(hi)} a year. Get a real quote before you offer.`);
+  if (h.floodZone && /^[AV]/.test(h.floodZone) && !(h.flood > 0)) add('stop', `Flood zone ${h.floodZone}: flood insurance required`, 'With a mortgage you must carry flood insurance here. Get a quote; it can add hundreds a month.');
+  if (R.hoa && posN(R.hoa.monthly) && h.hoaSrc === 'listing' && Math.abs(posN(R.hoa.monthly) - (h.hoa || 0)) > 10) add('warn', 'HOA dues don\'t match', `The listing says ${money(h.hoa || 0)} a month; other sources show ${money(posN(R.hoa.monthly))}. Ask for the HOA's current budget.`);
+  return out;
+}
+const SRC_NAME = { listing: 'from the listing', records: 'from public records', reassessed: 'estimated for a new owner', user: 'you entered' };
+function researchCardHTML(h) {
+  const R = h.research, busy = RS_BUSY.has(h.id), lv = { stop: 'stop', warn: 'warn', info: 'info' };
+  const line = (label, val, src, url) => `<div class="kv"><span>${label}${src ? `<small class="k" style="display:block">${esc(src)}${url ? ` · <a href="${esc(safeUrl(url))}" target="_blank" rel="noopener">source</a>` : ''}</small>` : ''}</span><b>${val}</b></div>`;
+  const t = (R && R.tax) || {}, ins = (R && R.insurance) || {}, hoa = (R && R.hoa) || {}, fl = (R && R.flood) || {};
+  const rows = line('Property tax', h.tax ? money(h.tax) + '/yr' : '—', h.tax ? SRC_NAME[h.taxSrc] || 'you entered' : '', h.taxSrc === 'records' || h.taxSrc === 'reassessed' ? t.url : '')
+    + line('HOA dues', h.hoa ? money(h.hoa) + '/mo' : hoa.none ? 'None' : '—', h.hoa ? SRC_NAME[h.hoaSrc] || 'you entered' : hoa.none ? 'no association found' : '', h.hoaSrc === 'records' ? hoa.url : '')
+    + line('Homeowners insurance', h.ins != null ? money(h.ins) + '/yr' : money((S.nums.insMo || 0) * 12) + '/yr', h.insSrc === 'records' ? `middle of ${money(ins.annualLow)}–${money(ins.annualHigh)} for homes like this` : h.ins != null ? 'you entered' : 'planning default', h.insSrc === 'records' ? ins.url : '')
+    + line('Flood zone', h.floodZone ? esc(h.floodZone) : '—', h.floodZone ? (/^[AV]/.test(h.floodZone) ? 'high-risk: insurance required' : 'not high-risk') : '', fl.url);
+  const checks = researchChecks(h).map(c => `<div class="fd ${lv[c.level]}"><span><b>${esc(c.title)}</b>${esc(c.what)}</span></div>`).join('');
+  const loc = R && (R.location || []).length ? `<details class="qs" style="margin-top:8px"><summary>About the location</summary><ul>${R.location.slice(0, 4).map(x => `<li><b>${esc(x.title || '')}</b> ${esc(x.what || '')}${x.url ? ` <a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">source</a>` : ''}</li>`).join('')}</ul></details>` : '';
+  const status = busy ? 'Searching county records, HOA and insurance sources…'
+    : h.researchError ? esc(h.researchError)
+    : R ? `Checked ${nice(R.date)}${R.sample ? ' (sample data)' : ''}. Found by AI web search; confirm the tax bill and get a real insurance quote before you offer.`
+    : ON_SITE ? 'Keyday checks these when you add a house.' : 'On the live site, Keyday searches county tax records, HOA sources, insurance averages and the FEMA flood map for every house you add.';
+  return `<section class="card" id="h-rs"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="font-size:19px;margin-bottom:2px">Public records check</h2><p class="k" style="margin:0">The numbers your lender will use, with where each came from.</p></div>
+   ${ON_SITE ? `<button type="button" class="btn sm" data-research="${h.id}"${busy ? ' disabled' : ''}>${R ? 'Check again' : 'Check now'}</button>` : ''}</div>
+   <div class="card mini" style="margin-top:10px">${rows}</div>${checks}${loc}<p class="k" id="rs-status" aria-live="polite" style="margin:8px 0 0">${status}</p></section>`;
+}
+function drawResearch(h) { const el = $('h-rs'); if (el) el.outerHTML = researchCardHTML(h); }
 
 // ---------------- Offer: plan, negotiation log, credit or lower price ----------------
 let roundForm = false, cvpAmount = null, countering = false;
@@ -2391,7 +2568,7 @@ function wCash() {
 }
 function wAfford(limits) {
   return C.affordability({ program: W.program, firstTime: !!W.firstTime, score: n0(W.score), rate: n0(W.rate) / 100, termYears: 30, propertyTaxRate: n0(W.taxRate) / 100, insuranceMonthly: n0(W.insMo), hoaMonthly: 0,
-    pmiRate: pmiTable[0].rate, closingCostRate: n0(W.closing) / 100, movingBuffer: n0(W.cushion), cashForPurchase: wCash().total, grossMonthlyIncome: n0(W.income) / 12,
+    closingCostRate: n0(W.closing) / 100, movingBuffer: n0(W.cushion), cashForPurchase: wCash().total, grossMonthlyIncome: n0(W.income) / 12,
     housingRatioLimit: limits[0], debtRatioLimit: limits[1], monthlyDebts: wDebts(), takeHomeMonthly: 1e9, monthlySpending: 0, monthlyCushion: 0 });
 }
 function wPayment() {
@@ -2399,7 +2576,7 @@ function wPayment() {
   return C.houseCost({ price, annualTax: price * n0(W.taxRate) / 100, insuranceYear: n0(W.insYear), hoaMonthly: n0(W.hoa), sellerCredit: 0 },
     { program: W.program, firstTime: !!W.firstTime, score: n0(W.score), cash: down, cashCovers: 'down payment only', rate: n0(W.rate) / 100, pointsRate: 0, termYears: n0(W.term) || 30,
       fixedFees: DEFAULT_FEES, ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: n0(W.transfer) / 100, insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc,
-      taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360, pmiTable, grossMonthlyIncome: n0(W.income) / 12, monthlyDebts: wDebts(), housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
+      taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360, grossMonthlyIncome: n0(W.income) / 12, monthlyDebts: wDebts(), housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }
 const hasFree = () => !!(W.income || W.checking || W.savings || W.homeValue);
 // When someone unlocks the portal, carry the free-tool numbers into their first project.
@@ -2936,7 +3113,6 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.task) { if (t.checked) S.done[t.dataset.task] = 1; else delete S.done[t.dataset.task]; save(); setTimeout(rerender, 0); return; }
-  if (t.id === 'rd-kind') { readerKind = t.value; return; }
   if (t.id === 'restore-file') { if (t.files && t.files[0]) restoreFile(t.files[0]); t.value = ''; return; }
   if (t.id === 'rd-file') { if (t.files && t.files.length) readDocument({ files: [...t.files] }); return; }
   if (t.id === 'rd-le') { drawCdCompare(); return; }
@@ -2981,8 +3157,9 @@ document.addEventListener('click', e => {
   if (d.hfilter) { houseFilter = d.hfilter; render(); return; }
   if (d.hview) { hView = d.hview; render(); return; }
   if (t.id === 'a-look') { runLookup(); return; }
+  if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
-  if (d.hdoc) { readerKind = d.hdoc; readerHouse = houseId || ''; const k = $('rd-kind'); if (k) k.value = d.hdoc; const hs = $('rd-house'); if (hs) hs.value = readerHouse; const fi = $('rd-file'); if (fi) fi.click(); return; }
+  if (d.rdhouse) { assignRead(d.rdhouse); return; }
   if (d.hdocdel) { const h = S.houses.find(x => x.id === houseId); if (h) { h.docs = (h.docs || []).filter(x => x.id !== d.hdocdel); save(); rerender(); } return; }
   if (d.setapproved) { go('money'); setTimeout(() => { const i = document.querySelector('[data-n=approved]'); if (i) { i.closest('details') && (i.closest('details').open = true); i.focus(); } }, 60); return; }
   if (d.remove) { const h = S.houses.find(x => x.id === d.remove); confirmDlg(`Remove ${h ? h.address : 'this house'}?`, 'Its numbers, ratings, offer plan and repair list will be deleted. To keep it but hide it, set its status to Passed instead.', 'Remove house', () => { S.houses = S.houses.filter(x => x.id !== d.remove); save(); go('houses'); }); return; }
@@ -2997,7 +3174,7 @@ document.addEventListener('click', e => {
   if (d.copydates) { const h = S.houses.find(x => x.id === S.contract.houseId); copyText((h ? h.address + '\n' : '') + S.contract.items.map(it => ({ it, w: itemDate(it) })).filter(x => x.w).sort((a, b) => a.w.localeCompare(b.w)).map(x => `${nice(x.w)}: ${x.it.label}${x.it.done ? ' (done)' : ''}`).join('\n'), 'Your dates'); return; }
   if (d.copyteam) { copyText(TEAM_ROLES.filter(([r]) => S.team[r] && S.team[r].name).map(([r, l]) => { const p = S.team[r]; return `${l}: ${p.name}${p.company ? ', ' + p.company : ''}${p.phone ? ', ' + p.phone : ''}${p.email ? ', ' + p.email : ''}`; }).join('\n') || 'No contacts yet', 'Team list'); return; }
   if (d.usesale) { S.nums.saleNet = +d.usesale; S.profile.selling = true; save(); go('money'); return; }
-  if (d.explain || d.upload) { readerKind = d.explain || d.upload; if (view !== 'docs') go('docs'); else { const k = $('rd-kind'); if (k) k.value = readerKind; } setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
+  if (d.explain || d.upload) { if (view !== 'docs') go('docs'); setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
   if (d.rdadd) { applyRead(d.rdadd); return; }
   if (d.ask) { ask(d.ask); return; }
   if (d.reset) { confirmDlg('Start over?', 'This clears everything Keyday saved in this browser: houses, numbers, lenders, dates and notes. Back up first if you might want it later.', 'Clear everything', () => { S = normalize(null); Object.keys(OB).forEach(k => OB[k] = k === 'state' || k === 'n1' || k === 'n2' ? '' : null); houseId = null; topicOpen = null; endTour(); save(); applyTextSize(); go('home'); }); return; }
@@ -3020,10 +3197,11 @@ document.addEventListener('submit', e => {
   const f = e.target;
   if (siteSubmit(f)) return;
   if (f.id === 'h-form') {
-    const price = num($('a-price').value); if (!price) { $('a-price').focus(); return; }
+    const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
     const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
-    S.houses.push(h); save(); go('houses', { house: h.id });
+    if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
+    S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
   }
   if (f.id === 'rep-form') {
     const x = S.houses.find(y => y.id === houseId); const title = $('r-title').value.trim(); if (!x || !title) return;

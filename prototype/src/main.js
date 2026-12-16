@@ -191,7 +191,6 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.task) { if (t.checked) S.done[t.dataset.task] = 1; else delete S.done[t.dataset.task]; save(); setTimeout(rerender, 0); return; }
-  if (t.id === 'rd-kind') { readerKind = t.value; return; }
   if (t.id === 'restore-file') { if (t.files && t.files[0]) restoreFile(t.files[0]); t.value = ''; return; }
   if (t.id === 'rd-file') { if (t.files && t.files.length) readDocument({ files: [...t.files] }); return; }
   if (t.id === 'rd-le') { drawCdCompare(); return; }
@@ -236,8 +235,9 @@ document.addEventListener('click', e => {
   if (d.hfilter) { houseFilter = d.hfilter; render(); return; }
   if (d.hview) { hView = d.hview; render(); return; }
   if (t.id === 'a-look') { runLookup(); return; }
+  if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
-  if (d.hdoc) { readerKind = d.hdoc; readerHouse = houseId || ''; const k = $('rd-kind'); if (k) k.value = d.hdoc; const hs = $('rd-house'); if (hs) hs.value = readerHouse; const fi = $('rd-file'); if (fi) fi.click(); return; }
+  if (d.rdhouse) { assignRead(d.rdhouse); return; }
   if (d.hdocdel) { const h = S.houses.find(x => x.id === houseId); if (h) { h.docs = (h.docs || []).filter(x => x.id !== d.hdocdel); save(); rerender(); } return; }
   if (d.setapproved) { go('money'); setTimeout(() => { const i = document.querySelector('[data-n=approved]'); if (i) { i.closest('details') && (i.closest('details').open = true); i.focus(); } }, 60); return; }
   if (d.remove) { const h = S.houses.find(x => x.id === d.remove); confirmDlg(`Remove ${h ? h.address : 'this house'}?`, 'Its numbers, ratings, offer plan and repair list will be deleted. To keep it but hide it, set its status to Passed instead.', 'Remove house', () => { S.houses = S.houses.filter(x => x.id !== d.remove); save(); go('houses'); }); return; }
@@ -252,7 +252,7 @@ document.addEventListener('click', e => {
   if (d.copydates) { const h = S.houses.find(x => x.id === S.contract.houseId); copyText((h ? h.address + '\n' : '') + S.contract.items.map(it => ({ it, w: itemDate(it) })).filter(x => x.w).sort((a, b) => a.w.localeCompare(b.w)).map(x => `${nice(x.w)}: ${x.it.label}${x.it.done ? ' (done)' : ''}`).join('\n'), 'Your dates'); return; }
   if (d.copyteam) { copyText(TEAM_ROLES.filter(([r]) => S.team[r] && S.team[r].name).map(([r, l]) => { const p = S.team[r]; return `${l}: ${p.name}${p.company ? ', ' + p.company : ''}${p.phone ? ', ' + p.phone : ''}${p.email ? ', ' + p.email : ''}`; }).join('\n') || 'No contacts yet', 'Team list'); return; }
   if (d.usesale) { S.nums.saleNet = +d.usesale; S.profile.selling = true; save(); go('money'); return; }
-  if (d.explain || d.upload) { readerKind = d.explain || d.upload; if (view !== 'docs') go('docs'); else { const k = $('rd-kind'); if (k) k.value = readerKind; } setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
+  if (d.explain || d.upload) { if (view !== 'docs') go('docs'); setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
   if (d.rdadd) { applyRead(d.rdadd); return; }
   if (d.ask) { ask(d.ask); return; }
   if (d.reset) { confirmDlg('Start over?', 'This clears everything Keyday saved in this browser: houses, numbers, lenders, dates and notes. Back up first if you might want it later.', 'Clear everything', () => { S = normalize(null); Object.keys(OB).forEach(k => OB[k] = k === 'state' || k === 'n1' || k === 'n2' ? '' : null); houseId = null; topicOpen = null; endTour(); save(); applyTextSize(); go('home'); }); return; }
@@ -275,10 +275,11 @@ document.addEventListener('submit', e => {
   const f = e.target;
   if (siteSubmit(f)) return;
   if (f.id === 'h-form') {
-    const price = num($('a-price').value); if (!price) { $('a-price').focus(); return; }
+    const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
     const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: 1, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
-    S.houses.push(h); save(); go('houses', { house: h.id });
+    if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
+    S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
   }
   if (f.id === 'rep-form') {
     const x = S.houses.find(y => y.id === houseId); const title = $('r-title').value.trim(); if (!x || !title) return;

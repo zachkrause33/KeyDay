@@ -11,8 +11,8 @@ async function runLookup() {
   btn.disabled = false; btn.textContent = 'Look it up';
   lastLookup = r; const set = (id, v) => { const el = $(id); if (el && v != null && v !== '') el.value = typeof v === 'number' ? v.toLocaleString('en-US') : v; };
   set('a-address', r.address || parsed.full);
-  if (r.demo) { say(r.reason === 'artifact' ? 'Address read from the link. On the live Keyday site the price, taxes and details fill in here automatically. For now, add the price below.' : 'Address read from the link. The automatic lookup isn\'t switched on yet, so add the price below.', 'ok-t'); return; }
-  if (r.error) { say((r.message || 'Couldn\'t look that up.') + ' The address is filled in; add the price below.', 'warn-t'); return; }
+  if (r.demo) { say(r.reason === 'artifact' ? 'Address read from the link. On the live Keyday site the price, taxes and details fill in here automatically. For now, add the house and drop a screenshot or PDF of the listing; Keyday fills in the rest.' : 'Address read from the link. The automatic lookup isn\'t switched on yet. Add the house and drop the listing; Keyday fills in the rest.', 'ok-t'); return; }
+  if (r.error) { say((r.message || 'Couldn\'t look that up.') + ' The address is filled in. Add the house and drop the listing; Keyday fills in the rest.', 'warn-t'); return; }
   set('a-price', r.price); set('a-tax', r.tax); set('a-hoa', r.hoa);
   const bits = [r.price ? `listed at ${money(r.price)}` : 'no active listing found, so add the price', r.daysOnMarket != null ? `${r.daysOnMarket} days on market` : '', [r.beds && r.beds + ' bed', r.baths && r.baths + ' bath', r.sqft && Number(r.sqft).toLocaleString('en-US') + ' sq ft', r.year && 'built ' + r.year].filter(Boolean).join(', '), r.tax ? `taxes ${money(r.tax)}${r.taxYear ? ' (' + r.taxYear + ')' : ''}` : ''].filter(Boolean);
   say('Found it: ' + bits.join(' · ') + '. Check the numbers, then add the house.', 'ok-t');

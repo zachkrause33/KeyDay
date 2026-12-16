@@ -21,12 +21,13 @@ function housesView() {
    <small id="a-qmsg" aria-live="polite">Zillow, Redfin, Realtor.com and Trulia links work. Keyday reads the address from the link and fills in the rest.</small></div>
    <div class="grid2">
    <label class="f">Address or nickname<span class="in"><input type="text" id="a-address" required placeholder="22 Maple St"></span></label>
-   <label class="f">Price<span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-price" required placeholder="380,000"></span></label>
+   <label class="f">Price <small class="k">(filled in for you when Keyday finds it)</small><span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-price" placeholder="380,000"></span></label>
+  </div><details style="margin-top:12px"><summary class="sum">Add details yourself (optional: Keyday fills these in from the listing, your documents and public records)</summary><div class="grid2" style="margin-top:10px">
    <label class="f"><span>${T('tax', 'Property tax')} per year</span><span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-tax" placeholder="6,000"></span><small>From the listing</small></label>
    <label class="f">HOA dues per month<span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-hoa" placeholder="0"></span></label>
    <label class="f">Zillow or Redfin link<span class="in"><input type="url" id="a-zillow" placeholder="https://www.zillow.com/homedetails/…"></span><small>Optional. Saved so it's one tap away.</small></label>
    <label class="f">MLS link from your agent<span class="in"><input type="url" id="a-mls" placeholder="https://"></span><small>Optional</small></label>
-  </div><div class="row" style="margin-top:14px"><button type="submit" class="btn pri">Add house</button><button type="button" class="btn" id="h-cancel">Cancel</button></div><p class="k" style="margin:12px 0 0">Have the listing? <button type="button" class="term" data-upload="listing">Upload a screenshot or PDF of it</button> and Keyday fills this in.</p></form>
+  </div></details><div class="row" style="margin-top:14px"><button type="submit" class="btn pri">Add house</button><button type="button" class="btn" id="h-cancel">Cancel</button></div><p class="k" style="margin:12px 0 0">Have the listing? <button type="button" class="term" data-upload="listing">Upload a screenshot or PDF of it</button> and Keyday fills this in.</p></form>
   ${S.houses.length ? (cards ? (hView === 'table' && S.houses.length > 1 ? housesTable(list) : `<div class="grid2">${cards}</div>`) : '<p class="k">No houses in this view.</p>') : `<div class="card empty"><h2 style="font-size:22px;margin-bottom:8px">No houses yet</h2><p>Add a house you're considering, even just a price and taxes from the listing.</p><div class="row" style="justify-content:center"><button type="button" class="btn pri" id="h-add2">Add your first house</button><button type="button" class="btn" data-upload="listing">Upload a listing</button></div></div>`}
   ${nextCard(S.houses.length > 1 ? 'Rate each house after you tour it, then compare your favorites side by side.' : 'Add the houses you tour so you can compare their true cost, not just the price.', S.houses.length > 1 ? 'compare' : null, 'Compare houses')}`;
 }
@@ -47,6 +48,7 @@ function houseDetail(h) {
     <p style="margin:16px 0 0"><button type="button" class="term" data-htab="costs">See every line of the cost →</button></p></section>
    <section class="card sticky" id="h-out" aria-live="polite">${houseOut(h)}</section></div>
    <div style="margin-top:18px">${prosConsCard(h)}</div>
+   <div style="margin-top:18px">${researchCardHTML(h)}</div>
    <p style="margin:18px 0 0"><button type="button" class="linkbtn danger" data-remove="${h.id}">Remove this house</button></p>`;
   if (houseTab === 'costs') body = `<div id="h-sheet">${costSheetHTML(h)}</div><div id="h-scen">${scenariosHTML(h)}</div>`;
   if (houseTab === 'notes') body = `<div class="g2 even"><section class="card"><h2 style="font-size:19px;margin-bottom:10px">Your ratings and notes</h2>${names().map((n, i) => `<div class="row" style="margin-bottom:8px"><span style="min-width:90px;font-weight:600">${esc(n)}</span><span class="row" style="gap:2px" role="group" aria-label="${esc(n)}'s rating">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="star${(h.ratings || [])[i] >= k ? ' on' : ''}" data-rate="${h.id}:${i}:${k}" aria-label="${k} of 5">★</button>`).join('')}</span></div>`).join('')}
