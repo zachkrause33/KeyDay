@@ -36,6 +36,7 @@ module.exports = async (req, res) => {
     res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=86400'); // same address within 6 hours: no new charge
     return res.status(200).json(out);
   } catch (e) {
-    return res.status(502).json({ address: parsed.full, error: 'lookup_failed', message: 'The property data service did not answer. Add the price yourself for now.' });
+    // detail is the data service's status code only (for example rentcast_401 = key not active), never the key
+    return res.status(502).json({ address: parsed.full, error: 'lookup_failed', detail: String(e && e.message || '').slice(0, 40), message: 'The property data service did not answer. Add the price yourself for now.' });
   }
 };
