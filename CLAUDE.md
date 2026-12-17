@@ -14,7 +14,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 - **Insurance** works like a lender's: state average adjusted for the house until the buyer drops in a real quote, then the quote wins.
 - **Launch nationwide:** calculators and public records checks in every state (state rules table in `prototype/src/statedata.js`).
 - **Free first house;** adding a second house needs a pass. Free accounts (sign up, save work) are separate from the paid pass.
-- **Passes:** leaning 1, 3 and 12 months; prices and auto-renew still open.
+- **Passes:** leaning 1, 3 and 12 months; prices and auto-renew still open. The site shows placeholder prices from `PASSES` in `prototype/src/site.js`, with a "Prices aren't final yet" note until `PRICES_FINAL` is set to true. Site copy says nothing either way about renewing.
 - **AI allowance:** small and clearly shown for the free house; a generous cap for paid accounts that never stops someone mid-task.
 - **Privacy:** never store uploaded files; keep only the results, with people's names stripped. Never ask for bank statements or pay stubs: income and savings are typed-in totals. Hide account-like numbers before anything goes to the AI.
 - **Not a brokerage:** no negotiating for the buyer, no contract drafting, no neighborhood or demographic judgments (fair housing). Every number is labeled an estimate; the lender's word is final.
@@ -22,7 +22,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 
 ## Next build steps
 
-1. Site live on Vercel; add `ANTHROPIC_API_KEY` (with a spend limit) and `RENTCAST_API_KEY`.
+1. Site live on Vercel; add `ANTHROPIC_API_KEY` (with a spend limit) and `RENTCAST_API_KEY`. Done: live at keyday-two.vercel.app, and `/api/status` showed both keys on as of 2026-12-17. The spend limit can't be checked from the code; it's set in the Anthropic Console.
 2. Accounts and saved work: Supabase (email and password plus email link). Resend for emails, including "email me these results" on every free tool.
 3. AI only for signed-in accounts on the free house or a pass; per-account monthly allowance; reuse a house's records check for 30 days.
 4. FEMA flood zone lookup; Loan Estimate decoder by section; insurance adjusted by house risks; "what changed" with the dollar impact; confidence tier and date on key numbers; per-house scorecard from the buyer's own ratings.
@@ -30,7 +30,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 
 ## Out of date in the current site (fix early)
 
-- Pricing page, unlock dialog and FAQ still say $79, 18 months, up to 3 projects and a 30-day refund (`prototype/src/site.js`, `PASS_MONTHS`, `MAX_PROJECTS`). Decided instead: free first house, one project per account, passes of 1/3/12 months (prices TBD), refunds by request for mistakes and double charges only. Use placeholder prices until Zach sets them.
+- Pricing copy now matches the decisions (free first house, one project per account, 1/3/12 month passes, refunds for billing mistakes and double charges), but the prototype still opens the portal only after the simulated pass payment. The free account and free first house arrive with accounts and free-house gating.
 - The brand name "Keyday" is hard-coded about 70 times. Move it into one constant before the rename.
 - Accounts and projects are simulated in the browser (`ACCT` in `prototype/src/core.js`); they become Supabase.
 - Address lookups have only a per-visitor daily cap; add a monthly cap that fits the RentCast plan (each lookup uses 2 RentCast requests; the free plan has 50 a month).

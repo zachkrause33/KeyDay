@@ -46,7 +46,7 @@ function render() {
   if (mode === 'site') { $('view').innerHTML = siteView(); afterSite(); return; }
   if (!S.onboarded) { $('view').innerHTML = onboarding(); return; }
   const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
-  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><span class="row"><button type="button" class="btn sm" data-exitdemo="1">Back to the website</button><button type="button" class="btn sm pri" data-unlock="1">Get my own portal · $${PRICE}</button></span></div>` : '') + r();
+  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><span class="row"><button type="button" class="btn sm" data-exitdemo="1">Back to the website</button><button type="button" class="btn sm pri" data-unlock="1">Get my own portal</button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
   if (view === 'ask') initAsk();
 }

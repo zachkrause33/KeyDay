@@ -153,7 +153,7 @@ const ACCT = 'keyday-account-v1';
 const projKey = id => KEY + ':' + id;
 let A;
 try { A = JSON.parse(localStorage.getItem(ACCT)); } catch (e) { A = null; }
-A = { email: '', paid: false, signedIn: false, paidOn: '', projects: [], active: '', ...(A || {}) };
+A = { email: '', paid: false, signedIn: false, paidOn: '', passMonths: 0, projects: [], active: '', ...(A || {}) };
 const saveAcct = () => { try { localStorage.setItem(ACCT, JSON.stringify(A)); } catch (e) {} };
 const canPortal = () => !!(A.paid && A.signedIn);
 // Earlier prototype versions kept one plan under KEY. Keep it as the first project.
