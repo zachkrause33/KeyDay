@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
     const taxYears = Object.values(p.propertyTaxes || {}).sort((x, y) => (y.year || 0) - (x.year || 0));
     const out = {
       address: p.formattedAddress || l.formattedAddress || parsed.full,
-      price: num(l.price), listingStatus: l.status || null, daysOnMarket: num(l.daysOnMarket), listedDate: l.listedDate || null,
+      price: l.status === 'Active' ? num(l.price) : null, lastListPrice: l.status && l.status !== 'Active' ? num(l.price) : null, listingStatus: l.status || null, daysOnMarket: num(l.daysOnMarket), listedDate: l.listedDate || null,
       beds: num(p.bedrooms ?? l.bedrooms), baths: num(p.bathrooms ?? l.bathrooms), sqft: num(p.squareFootage ?? l.squareFootage), year: num(p.yearBuilt ?? l.yearBuilt),
       lot: num(p.lotSize ?? l.lotSize), type: p.propertyType || l.propertyType || null,
       tax: taxYears.length ? num(taxYears[0].total) : null, taxYear: taxYears.length ? taxYears[0].year : null,
