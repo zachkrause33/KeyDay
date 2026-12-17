@@ -35,6 +35,7 @@ function prosCons(h) {
   const sh = h.showing || {}, okN = Object.values(sh).filter(v => v === 'ok').length;
   SHOWING.filter(([id]) => sh[id] === 'concern').forEach(x => add(cons, x[1], 'Your visit'));
   if (okN >= 4 && !Object.values(sh).includes('concern')) add(pros, 'Nothing worrying marked at the showing', 'Your visit');
+  { const sp = scorePC(h); sp.pros.forEach(x => add(pros, x, 'Your scorecard')); sp.cons.forEach(x => add(cons, x, 'Your scorecard')); }
   const rs = (h.ratings || []).filter(Boolean); if (rs.length) { const avg = rs.reduce((a, b) => a + b, 0) / rs.length; if (avg >= 4) add(pros, rs.length > 1 ? 'You both rated it highly' : 'You rated it highly', 'Your visit'); else if (avg <= 2) add(cons, 'Low ratings after the visit', 'Your visit'); }
   (h.docs || []).forEach(d => (d.items || []).filter(it => it.level === 'safety' || it.level === 'big').slice(0, 3).forEach(it => add(cons, it.title, kindName(d.kind))));
   researchChecks(h).filter(x => x.level !== 'info' && x.title !== 'No property tax yet').forEach(x => add(cons, x.title, 'Public records'));
@@ -55,6 +56,7 @@ async function aiProsCons(h) {
   const st = $('pc-status'), say = s => { if (st) st.textContent = s; };
   await ensureSample();
   if (!sample) { say('The AI review isn\'t available in this view. Open the portal on claude.ai to use it.'); return; }
+  const ok = aiCheck('proscons'); if (!ok.ok) { aiBlocked(ok, 'pc-status'); return; }
   const btn = document.querySelector(`[data-aipc="${h.id}"]`); if (btn) btn.disabled = true;
   say('Reviewing this house…');
   try {
@@ -65,7 +67,7 @@ async function aiProsCons(h) {
       documents: (h.docs || []).map(d => ({ kind: kindName(d.kind), summary: d.summary, items: (d.items || []).map(i => i.title + ': ' + (i.what || '')) })) };
     const v = await sample.json(RULES + `\n\nGive a home buyer a balanced pros and cons list for this one house, using only the facts below. Reply with JSON only: {"pros":["up to 5 short points"],"cons":["up to 5 short points"],"ask":["up to 3 questions to ask the agent, seller or inspector"]}. Each point under 15 words, concrete, and based on a fact given. Don't repeat the price or monthly payment as a point. Never mention the neighborhood's people, schools' demographics, or anything about who lives nearby. Facts: ${JSON.stringify(facts)}`, { cache: false });
     const clip = a => (Array.isArray(a) ? a : []).map(x => String(x).slice(0, 140)).filter(Boolean).slice(0, 5);
-    h.ai = { pros: clip(v.pros), cons: clip(v.cons), ask: clip(v.ask).slice(0, 3), date: todayISO() }; save(); rerender();
+    h.ai = { pros: clip(v.pros), cons: clip(v.cons), ask: clip(v.ask).slice(0, 3), date: todayISO() }; save(); aiSpend('proscons'); rerender();
   } catch (e) { say(e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : 'The review didn\'t work this time. Try again.'); if (btn) btn.disabled = false; }
 }
 function recordHouseDoc(hid, kind, name, v) {

@@ -6,12 +6,13 @@ async function researchHouse(h, o) {
   o = o || {};
   if (!ON_SITE || !h || !/\d/.test(h.address || '') || RS_BUSY.has(h.id)) return;
   if (o.quiet && h.research && h.research.date === todayISO()) return;
+  const ok = aiCheck('records'); if (!ok.ok) { h.researchError = ok.msg; drawResearch(h); return; }
   RS_BUSY.add(h.id); drawResearch(h);
   try {
     const r = await fetch('/api/research', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ address: h.address, price: h.price, beds: h.beds, sqft: h.sqft, year: h.year, tax: h.taxSrc === 'listing' ? h.tax : 0, hoa: h.hoaSrc === 'listing' ? h.hoa : 0 }) });
     const j = await r.json();
-    if (r.ok && j.research) { applyResearch(h, j.research); save(); }
+    if (r.ok && j.research) { applyResearch(h, j.research); save(); aiSpend('records'); }
     else h.researchError = j.message || 'Research is not available right now.';
   } catch (e) { h.researchError = 'Research is not available right now.'; }
   RS_BUSY.delete(h.id);

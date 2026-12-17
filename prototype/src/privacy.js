@@ -1,0 +1,68 @@
+// ================= Privacy page =================
+// Written to match what the site actually does. Update it whenever data handling changes.
+const PRIVACY_UPDATED = 'December 17, 2026';
+const CONTACT_EMAIL = ''; // add the brand email once the domain is set up
+function privacyPage() {
+  const contact = CONTACT_EMAIL ? `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>` : 'the contact email we\'ll list here before launch';
+  return `${H1('Privacy', `How ${BRAND} handles your information. Last updated ${PRIVACY_UPDATED}.`, ' ')}
+  <div class="card legal">
+  <p><b>The short version:</b> you type in totals, not account numbers. Documents you upload are read and then discarded; we keep only what was found in them, never the file. We don't sell your information, show ads or pass your name to lenders, agents or anyone else.</p>
+
+  <h2>What you give us</h2>
+  <ul>
+   <li><b>Numbers you type in</b>, like income, monthly debts, savings totals, price ranges and rates. We never ask for bank, brokerage or credit card logins, statements or pay stubs.</li>
+   <li><b>Houses you add</b>: addresses, listing links you paste, prices and details, and your own notes and ratings.</li>
+   <li><b>Documents you drop in</b>, like listings, disclosures, inspection reports, Loan Estimates and pre-approval letters.</li>
+   <li><b>Your email address</b> if you make an account, sign in with Google, or ask us to email you results.</li>
+  </ul>
+
+  <h2>How documents are handled</h2>
+  <ul>
+   <li>Your file is opened in your own browser. Before anything is sent for reading, long numbers that look like account, loan or Social Security numbers are hidden.</li>
+   <li>The text, or pictures of scanned pages, is sent to our AI provider to be read. Photos and scans are sent as pictures, so cover account numbers before uploading them.</li>
+   <li>We keep the results, like a summary, the items found and the numbers that fill in your tools. We do not keep the file itself, and we don't keep the names of people mentioned in it.</li>
+  </ul>
+
+  <h2>Where your information is kept</h2>
+  <p>Right now your portal is saved in this browser on this device. Clearing your browser data or signing out on a shared computer removes it. When accounts move to our servers, your saved work will be kept in a private database tied to your account, and this page will be updated before that happens.</p>
+  <p>The free calculators keep your numbers only in the open browser tab. Nothing is saved to an account unless you choose to.</p>
+
+  <h2>Services that help run ${BRAND}</h2>
+  <p>We share only what each service needs to do its job:</p>
+  <ul>
+   <li><b>Anthropic (Claude)</b> reads documents, checks public records and answers your questions. It receives the document text or the question with the house details needed to answer. Anthropic's commercial terms say it may not train its models on what we send.</li>
+   <li><b>RentCast</b> looks up public property facts, like beds, baths, taxes and listing price, for an address you add. It receives the address only.</li>
+   <li><b>Vercel</b> hosts the website. Like most hosts, it keeps standard technical logs, such as IP addresses, for security and to limit misuse.</li>
+   <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for payments. Stripe handles card details directly; we never see or store your card number.</li>
+  </ul>
+
+  <h2>What we don't do</h2>
+  <ul>
+   <li>We don't sell or rent your information.</li>
+   <li>We don't run ads or advertising trackers.</li>
+   <li>We don't send your details to lenders, agents, insurers or anyone else, and no one pays us to steer you.</li>
+   <li>We don't make judgments about neighborhoods or the people who live in them.</li>
+  </ul>
+
+  <h2>Emails</h2>
+  <p>If you ask us to email results, or make an account, we use your email for that and for important account messages, like a reminder before your pass ends. Product news is only sent if you opt in, and every such email has an unsubscribe link.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+   <li>Delete a house, a document's results or your whole project anytime in the portal.</li>
+   <li>Ask us what we have about you, or ask us to delete it, at ${contact}. We'll respond within 30 days.</li>
+   <li>Turn off automatic renewal anytime in your account, if you turned it on.</li>
+  </ul>
+
+  <h2>Security</h2>
+  <p>Connections to ${BRAND} are encrypted. We collect as little as we can, keep results instead of files, and hide account-like numbers before documents are read. No system is perfectly secure, so please don't upload anything you aren't comfortable sharing for this purpose.</p>
+
+  <h2>Children</h2>
+  <p>${BRAND} is for adults buying a home. We don't knowingly collect information from anyone under 18.</p>
+
+  <h2>Changes</h2>
+  <p>If we change how we handle your information, we'll update this page and the date at the top. If a change is significant and you have an account, we'll tell you by email first.</p>
+
+  <p class="k" style="margin-top:22px">${BRAND} is not a lender, mortgage broker or real estate brokerage. Every number is an estimate for planning; your lender sets your actual rate, costs and approval.</p>
+  </div>`;
+}

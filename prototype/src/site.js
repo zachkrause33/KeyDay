@@ -1,9 +1,10 @@
 // ================= Public website: free tools, guide, pricing, sign in =================
 // The website is free and saves nothing. The portal (one payment) saves everything, per project.
 let mode = 'site', route = '', routeArg = '';
-const PRICE = 79, PASS_MONTHS = 18, MAX_PROJECTS = 3;
+const MAX_PROJECTS = 1; // one purchase per account; prices and passes live in plans.js
+const FROM_PRICE = Math.min(...PASSES.map(p => p.price));
 const LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 14.5L10 8l7.5 6.5V24h-15z" fill="var(--acc)"/><circle cx="10" cy="17" r="2.3" fill="var(--card)"/><path d="M10 18.5v2.8" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><path d="M17.5 16.5h12v3h-1.8V23h-2.6v-3.5h-1.5V22h-2.6v-2.5h-3.5z" fill="var(--brass)"/></svg>';
-const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'guide', 'explainers', 'topic', 'glossary', 'pricing'];
+const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'guide', 'explainers', 'topic', 'glossary', 'pricing', 'privacy'];
 
 // ---------- Free-tool numbers: kept only for this browser tab, never saved to an account ----------
 const WKEY = 'keyday-free-v1';
@@ -52,7 +53,7 @@ function siteGo(r, opts) {
   const [a, b] = r.split('/');
   if (a === 'demo') { startDemo(); return; }
   if (a === 'signin') { mode = 'site'; route = route || ''; render(); signInDlg(); return; }
-  if (a === 'portal') { if (canPortal()) { go('home'); return; } siteGo(A.paid ? 'signin' : 'pricing'); return; }
+  if (a === 'portal') { if (canPortal()) { go('home'); return; } siteGo('signin'); return; }
   mode = 'site'; route = SITE_ROUTES.includes(a) ? a : ''; routeArg = b || '';
   try { history.replaceState(null, '', '#/' + (route + (routeArg ? '/' + routeArg : ''))); } catch (e) {}
   render(); if (!(opts && opts.keepScroll)) window.scrollTo(0, 0);
@@ -79,11 +80,11 @@ function drawSiteHead() {
 }
 const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>Keyday</span></div><p class="k" style="margin:0;max-width:420px">Everything between now and key day. Estimates are for planning only: your lender sets your actual rate, costs and approval. Keyday is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
   <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
-  <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button></div></div>
-  <p class="k" style="text-align:center;margin:18px 0 0">Prototype · No real accounts or payments</p></footer>`;
+  <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button></div></div>
+  <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
 
 function siteView() {
-  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage,
+  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage,
     topic: () => { const t = topicById(routeArg); return t ? topicDetail(t) : topicsView(); } }[route] || siteHome;
   return r() + siteFoot();
 }
@@ -114,11 +115,11 @@ function siteHome() {
 
   <section class="sec-block"><div class="sec-head"><span class="pill">Free</span><h2>Just starting out? Start here.</h2><p>Use these as often as you like. Nothing is saved, and nothing is asked of you.</p></div>${toolCards()}</section>
 
-  <section class="sec-block"><div class="sec-head"><span class="pill brass">Portal · $${PRICE} once</span><h2>Buying now? Keep it all in one place.</h2><p>The portal is where your purchase lives once you're really doing it. It saves everything and updates as you go.</p></div>
+  <section class="sec-block"><div class="sec-head"><span class="pill brass">Portal · first house free</span><h2>Buying now? Keep it all in one place.</h2><p>The portal is where your purchase lives once you're really doing it. Try it free on your first house; passes start at $${FROM_PRICE}.</p></div>
   <div class="portal-split"><div class="feat-grid">${PORTAL_FEATS.map(([ic, t, d]) => `<div class="feat"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>
   ${priceCard(true)}</div></section>
 
-  <section class="sec-block"><div class="sec-head"><h2>How Keyday works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Unlock when you\'re buying', 'One payment opens your portal. Your calculator numbers come with you.'], ['Keep it all until closing', 'Houses, offers, lenders, deadlines and documents, saved and organized, for ' + PASS_MONTHS + ' months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
+  <section class="sec-block"><div class="sec-head"><h2>How Keyday works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for 1, 3 or 12 months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
 
   <section class="sec-block"><button type="button" class="video" data-site="demo" aria-label="Watch how the portal works: start the guided tour"><span class="play" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span><b>See how the portal works</b><small>Short how-to videos are coming. For now, take the 1-minute guided tour with a sample buyer.</small></span></button></section>
 
@@ -127,19 +128,20 @@ function siteHome() {
   <section class="sec-block"><div class="sec-head"><h2>Questions</h2></div>${faqHTML(FAQ.slice(0, 5))}</section>`;
 }
 const FAQ = [['Is Keyday a lender or a real estate agent?', 'No. Keyday helps you understand and organize your purchase. Your lender sets your real rate, costs and approval, and your agent handles listings, showings and negotiating. Keyday helps you ask better questions and keep track of everything.'],
-  ['What do I get for free?', 'All the calculators and the full guide, as often as you like, with no account. They don\'t save anything; close the tab and the numbers are gone.'],
-  ['Why one payment instead of a subscription?', 'Most people buy a home once every several years. You shouldn\'t have to remember to cancel anything. One payment covers ' + PASS_MONTHS + ' months, which is longer than almost every search and closing.'],
-  ['What happens after ' + PASS_MONTHS + ' months?', 'Your file becomes read-only and you can download everything. If you\'re still searching, you can extend it.'],
-  ['Is my information safe?', 'The calculators never ask for documents, account numbers or logins, only totals you type. Documents you upload in the portal are read to fill in your tools; account and Social Security numbers are hidden before anything is analyzed. We never sell your data.'],
-  ['Can I get a refund?', 'Yes. If the portal isn\'t useful, ask within 30 days for a full refund.'],
+  ['What do I get for free?', 'All the calculators and the full guide, as often as you like, with no account. With a free account you can also run your first house through the portal, including a public records check, 3 document reads and 3 questions.'],
+  ['How do passes work?', 'Choose 1 month ($' + passById('m1').price + '), 3 months ($' + passById('m3').price + ') or 12 months ($' + passById('m12').price + '). Each is one payment. At checkout you choose whether it renews; it\'s off unless you turn it on, and we email you before it ends either way.'],
+  ['What are AI credits?', 'Reading a document, checking public records and answering questions use AI, so each pass includes AI credits: ' + PASSES.map(p => p.credits + ' with ' + p.label).join(', ') + '. A question uses ' + AI_COST.question + ', a document ' + AI_COST.document + ' and a records check ' + AI_COST.records + '. Calculations, cost sheets and exports never use credits, and anything you start always finishes.'],
+  ['What happens when my pass ends?', 'Your file becomes read-only and you can download everything. If you\'re still searching, you can buy another pass.'],
+  ['Is my information safe?', 'The calculators never ask for documents, account numbers or logins, only totals you type. Documents you upload are read to fill in your tools and are never stored; account and Social Security numbers are hidden before anything is analyzed. We never sell your data. See the privacy page for details.'],
+  ['Can I get a refund?', 'Try your first house free before you buy. If something goes wrong, like a double charge or a pass bought by mistake, ask us and we\'ll make it right.'],
   ['Can my partner or agent see it?', 'You can share a house summary or a cost sheet with anyone. Shared access for a co-buyer is on the way.']];
 const faqHTML = list => `<div class="faq">${list.map(([q, a]) => `<details class="qs"><summary>${q}</summary><p style="margin:6px 0 4px">${a}</p></details>`).join('')}</div>`;
 function priceCard(withTour) {
-  return `<div class="card price-card"><div class="k">Buyer Pass</div><div class="price">$${PRICE}<small> one time</small></div>
-  <p style="margin:2px 0 14px;color:var(--mute)">${PASS_MONTHS} months of access · up to ${MAX_PROJECTS} projects · 30-day refund</p>
-  ${canPortal() ? '<button type="button" class="btn pri" data-site="portal" style="width:100%">Open my portal</button>' : `<button type="button" class="btn pri" data-unlock="1" style="width:100%">Unlock my portal</button>`}
+  return `<div class="card price-card"><div class="k">First house free · then a pass</div><div class="price">from $${FROM_PRICE}<small> one payment</small></div>
+  <p style="margin:2px 0 14px;color:var(--mute)">${PASSES.map(p => `${p.label} $${p.price}`).join(' · ')}</p>
+  ${canPortal() ? '<button type="button" class="btn pri" data-site="portal" style="width:100%">Open my portal</button>' : `<button type="button" class="btn pri" data-site="signin" style="width:100%">Try it free on one house</button>`}
   ${withTour ? '<button type="button" class="btn" data-site="demo" style="width:100%;margin-top:8px">Tour a sample portal first</button>' : ''}
-  <p class="k" style="margin:12px 0 0">No subscription. Nothing renews.</p></div>`;
+  <p class="k" style="margin:12px 0 0">You choose at checkout whether a pass renews. It's off unless you turn it on.</p></div>`;
 }
 
 function toolsPage() {
@@ -298,17 +300,21 @@ function guideSteps() {
 
 // ---------- Pricing ----------
 const FREE_LIST = ['What can I afford? (income, debts, savings, retirement, equity)', 'Monthly payment estimator', 'Home equity and sale calculator', 'Step-by-step guide to all six stages', '11 plain-English explainers and a glossary', 'Questions to ask your agent, lender and inspector'];
-const PAID_LIST = ['Everything saved to your account, on any device', `Up to ${MAX_PROJECTS} separate projects, like buying and helping a parent`, 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
+const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;margin-top:3px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function pricingPage() {
-  return `${H1('Pricing', 'Free while you figure it out. One payment when you\'re really buying.', ' ')}
-  <div class="plans"><section class="card plan"><div class="k">Free</div><div class="price">$0</div><p class="k" style="margin:2px 0 14px">No account. Nothing saved.</p>
-   <ul class="checks">${FREE_LIST.map(x => `<li>${check}<span>${x}</span></li>`).join('')}</ul><button type="button" class="btn" data-site="afford" style="width:100%;margin-top:auto">Start with the calculator</button></section>
-  <section class="card plan best"><div class="row" style="justify-content:space-between"><div class="k">Buyer Pass</div><span class="pill brass">For when you're buying</span></div><div class="price">$${PRICE}<small> one time</small></div><p class="k" style="margin:2px 0 14px">${PASS_MONTHS} months of access · 30-day refund · nothing renews</p>
-   <ul class="checks"><li>${check}<span><b>Everything in Free, plus:</b></span></li>${PAID_LIST.map(x => `<li>${check}<span>${x}</span></li>`).join('')}</ul>
-   ${canPortal() ? '<button type="button" class="btn pri" data-site="portal" style="width:100%;margin-top:auto">Open my portal</button>' : '<button type="button" class="btn pri" data-unlock="1" style="width:100%;margin-top:auto">Unlock my portal</button>'}
-   <button type="button" class="btn" data-site="demo" style="width:100%;margin-top:8px">Tour a sample portal first</button></section></div>
-  <p class="k" style="margin:14px 0 0">Real estate agents: an edition for sharing Keyday with your clients is on the way.</p>
+  const passCard = p => `<section class="card plan${p.best ? ' best' : ''}"><div class="row" style="justify-content:space-between"><div class="k">${p.label}</div>${p.best ? '<span class="pill brass">Most buyers</span>' : ''}</div>
+   <div class="price">$${p.price}<small> one payment</small></div><p class="k" style="margin:2px 0 10px">${p.note} · ${p.credits.toLocaleString('en-US')} AI credits</p>
+   <ul class="checks" style="margin:0 0 10px"><li>${check}<span>Unlimited houses</span></li><li>${check}<span>Everything saved until it ends</span></li></ul><p class="k" style="margin:0 0 14px;font-size:13px">About ${Math.floor(p.credits / AI_COST.document)} document reads, or ${Math.floor(p.credits / AI_COST.records)} records checks, or ${p.credits.toLocaleString('en-US')} questions, in any mix.</p>
+   ${hasPass() ? '' : `<button type="button" class="btn${p.best ? ' pri' : ''}" data-unlock="${p.id}" style="width:100%;margin-top:auto">Choose ${p.label}</button>`}</section>`;
+  return `${H1('Pricing', 'Free while you figure it out. Try the portal free on one house. Choose a pass when you\'re really buying.', ' ')}
+  <div class="plans four"><section class="card plan"><div class="k">Free</div><div class="price">$0</div><p class="k" style="margin:2px 0 14px">Calculators and guide need no account. A free account adds your first house.</p>
+   <ul class="checks"><li>${check}<span>All calculators: afford, monthly payment, equity</span></li><li>${check}<span>The step-by-step guide, explainers and glossary</span></li><li>${check}<span><b>Free account:</b> one house in the portal with ${FREE_PLAN.records} public records check, ${FREE_PLAN.document} document reads and ${FREE_PLAN.question} questions</span></li></ul>
+   <button type="button" class="btn" data-site="${canPortal() ? 'portal' : 'signin'}" style="width:100%;margin-top:auto">${canPortal() ? 'Open my portal' : 'Make a free account'}</button></section>
+   ${PASSES.map(passCard).join('')}</div>
+  <section class="card" style="margin-top:16px"><h2 style="font-size:19px;margin:0 0 8px">Every pass includes</h2><ul class="checks two">${PAID_LIST.map(x => `<li>${check}<span>${x}</span></li>`).join('')}</ul>
+  <p class="k" style="margin:12px 0 0">Renewal is your choice at checkout and is off unless you turn it on. Either way, we email you a week before your pass ends. Calculations, cost sheets and exports never use AI credits, and anything you start always finishes.</p></section>
+  <p class="k" style="margin:14px 0 0">Real estate agents: an edition for sharing ${BRAND} with your clients is on the way.</p>
   <h2 class="sec" style="margin-top:28px">Questions</h2>${faqHTML(FAQ)}`;
 }
 
@@ -320,44 +326,61 @@ function sdlg(html) {
 }
 function sdlgClose() { const d = $('sdlg'); if (d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } } }
 const xBtn = '<button type="button" class="btn sm" data-sclose="1">Cancel</button>';
-function unlockDlg() {
-  sdlg(`<form id="pay-form"><span class="sample-tag" style="background:var(--soft);color:var(--acc)">Buyer Pass · $${PRICE} once</span><h3 style="font-size:22px;margin:8px 0 6px">Unlock your portal</h3>
-  <p style="margin:0 0 14px">Your portal is saved to your account, so you can pick up on any device.${hasFree() ? ' We\'ll bring in the numbers from your calculator.' : ''}</p>
-  <div class="stack">${fieldT('id', 'pay-email', A.email, 'Email', 'email', '', 'you@example.com')}
-  <div class="fd info"><span><b>Prototype</b>No account is created and no card is charged. On the real site, this step takes a card payment.</span></div></div>
-  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Pay $${PRICE} and open my portal</button></div></form>`);
+function unlockDlg(pick) {
+  const sel = passById(pick) || PASSES.find(p => p.best);
+  sdlg(`<form id="pay-form"><h3 style="font-size:22px;margin:0 0 6px">Choose your pass</h3>
+  <p style="margin:0 0 12px">One payment. Your free house and calculator numbers come with you.</p>
+  <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend class="vh">Pass length</legend>${PASSES.map(p => `<label class="linkrow" style="cursor:pointer"><span><input type="radio" name="pass" value="${p.id}"${p.id === sel.id ? ' checked' : ''}> <b>${p.label} · $${p.price}</b><small>${p.note} · ${p.credits.toLocaleString('en-US')} AI credits</small></span></label>`).join('')}</fieldset>
+  <div class="stack" style="margin-top:12px">${fieldT('id', 'pay-email', A.email, 'Email for your receipt', 'email', '', 'you@example.com')}
+  <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="pay-renew" style="margin-top:4px"><span><b>Renew automatically</b><small class="k" style="display:block">Off unless you check it. If on, we charge the same pass again when it ends; we email you a week before, and you can turn it off anytime in your account.</small></span></label>
+  <div class="fd info"><span><b>Prototype</b>No card is charged here. On the real site this step opens a secure Stripe checkout.</span></div></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue to payment</button></div></form>`);
 }
 function signInDlg(msg) {
-  sdlg(`<form id="signin-form"><h3 style="font-size:22px;margin:0 0 6px">Sign in</h3><p style="margin:0 0 14px">${msg || 'We\'ll email you a sign-in link. No password to remember.'}</p>
+  sdlg(`<form id="signin-form"><h3 style="font-size:22px;margin:0 0 6px">Sign in or make a free account</h3><p style="margin:0 0 14px">${msg || 'Free accounts save your work and include your first house in the portal.'}</p>
+  <button type="button" class="btn" data-google="1" style="width:100%;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 01-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0012 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 010-4.6V6.6H1.3a12 12 0 000 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 001.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Continue with Google</button>
+  <p class="k" style="text-align:center;margin:10px 0">or</p>
   ${fieldT('id', 'si-email', A.email, 'Email', 'email', '', 'you@example.com')}
-  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Sign in</button></div>
-  <p class="k" style="margin:12px 0 0">No portal yet? <button type="button" class="term" data-site="pricing">See pricing</button></p></form>`);
+  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue with email</button></div>
+  <p class="k" style="margin:12px 0 0">We'll email you a sign-in link. By continuing you agree to how we handle data on our <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+}
+function startAccount(email) {
+  A.email = email || A.email || 'you@example.com'; A.signedIn = true;
+  if (!A.projects.length) { newProject(''); if (hasFree()) applyFree(S); }
+  else S = loadProject(A.active);
+  saveAcct(); save(); sdlgClose(); go('home');
 }
 function newProject(name) {
   const id = uid('p'); A.projects.push({ id, name: name || 'New project' }); A.active = id; saveAcct();
   S = normalize(null); OB.pname = name || ''; return id;
 }
-function completePayment(email) {
-  A.email = email || A.email; A.paid = true; A.signedIn = true; A.paidOn = todayISO();
-  const fromFree = hasFree();
-  if (!A.projects.length) { newProject(''); if (fromFree) { applyFree(S); } }
+function completePayment(email, passId, autoRenew) {
+  A.email = email || A.email; A.signedIn = true; A.paid = true; A.paidOn = todayISO();
+  A.pass = { id: passById(passId) ? passId : 'm3', start: todayISO(), autoRenew: !!autoRenew };
+  A.ai = { credits: 0, free: (A.ai && A.ai.free) || {} };
+  if (!A.projects.length) { newProject(''); if (hasFree()) applyFree(S); }
   else S = loadProject(A.active);
   saveAcct(); save(); sdlgClose(); go('home');
 }
 function projectsDlg() {
   const cur = A.projects.find(p => p.id === A.active);
-  sdlg(`<h3 style="font-size:22px;margin:0 0 4px">Your projects</h3><p class="k" style="margin:0 0 12px">Each project is its own purchase, with its own houses, numbers and dates. Your pass includes up to ${MAX_PROJECTS}.</p>
+  sdlg(`<h3 style="font-size:22px;margin:0 0 4px">Your projects</h3><p class="k" style="margin:0 0 12px">Your account holds one purchase: its houses, numbers and dates.</p>
   <div class="stack" style="gap:8px">${A.projects.map(p => `<button type="button" class="linkrow proj-row${p.id === A.active ? ' on' : ''}" data-projopen="${p.id}"><span><b>${esc(p.name)}</b><small>${p.id === A.active ? 'Open now' : 'Switch to this project'}</small></span><span aria-hidden="true">${p.id === A.active ? '✓' : '›'}</span></button>`).join('')}</div>
   <form id="proj-rename" style="margin-top:14px">${fieldT('id', 'pr-name', cur ? cur.name : '', 'Rename this project', 'text')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn sm">Save name</button></div></form>
   ${A.projects.length < MAX_PROJECTS ? `<form id="proj-new" style="margin-top:6px;border-top:1px solid var(--line);padding-top:14px">${fieldT('id', 'pn-name', '', 'Start a new project', 'text', 'For example "Mom\'s condo" or "Beach house"', 'Project name')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn pri sm">Create project</button></div></form>` : `<p class="k" style="margin:14px 0 0">You're using all ${MAX_PROJECTS} projects on this pass.</p>`}
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn sm" data-sclose="1">Close</button></div>`);
 }
 const projName = () => { const p = A.projects.find(x => x.id === A.active); return p ? p.name : 'My home purchase'; };
-const passEnds = () => { const d = parseD(A.paidOn || todayISO()); d.setMonth(d.getMonth() + PASS_MONTHS); return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
+const passEnds = () => { const p = passActive(); return p ? fmtDate(p.end) : ''; };
 function accountHTML() {
+  const p = passActive();
   return `<section class="card" style="margin-top:4px"><h2 style="font-size:19px;margin-bottom:6px">Account</h2>
-  <div class="kv"><span>Signed in as</span><b>${esc(A.email || 'you')}</b></div><div class="kv"><span>Buyer Pass</span><b>Active until ${passEnds()}</b></div><div class="kv"><span>Project</span><b>${esc(projName())} · ${A.projects.length} of ${MAX_PROJECTS}</b></div>
-  <div class="row" style="margin-top:12px"><button type="button" class="btn" data-proj="1">Switch or add a project</button><button type="button" class="btn" data-site="">Go to the website</button><button type="button" class="btn" data-signout="1">Sign out</button></div></section>`;
+  <div class="kv"><span>Signed in as</span><b>${esc(A.email || 'you')}</b></div>
+  <div class="kv"><span>Plan</span><b>${p ? `${p.label} pass, active until ${fmtDate(p.end)}` : 'Free: one house'}</b></div>
+  ${p ? `<div class="kv"><span>Renews automatically</span><b>${p.autoRenew ? 'On' : 'Off'} <button type="button" class="term" data-renew="1">${p.autoRenew ? 'Turn off' : 'Turn on'}</button></b></div>` : ''}
+  <div style="margin-top:10px">${aiMeterHTML()}</div>
+  <div class="row" style="margin-top:12px">${p ? '' : '<button type="button" class="btn pri" data-unlock="1">Get a pass</button>'}<button type="button" class="btn" data-proj="1">Rename this purchase</button><button type="button" class="btn" data-site="">Go to the website</button><button type="button" class="btn" data-signout="1">Sign out</button></div>
+  <p class="k" style="margin:12px 0 0"><button type="button" class="linkbtn danger" data-deleteall="1">Delete my account and everything in it</button></p></section>`;
 }
 
 // ---------- Site events ----------
@@ -365,13 +388,19 @@ function siteClick(t, d) {
   if (d.site != null) { if (S.demo) { exitDemo(d.site); return true; } siteGo(d.site, { focus: true }); return true; }
   if (d.sclose) { sdlgClose(); return true; }
   if (d.jump) { const el = $(d.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
-  if (d.unlock) { if (S.demo) exitDemo('pricing'); unlockDlg(); return true; }
+  if (d.unlock) { if (S.demo) exitDemo('pricing'); unlockDlg(d.unlock); return true; }
+  if (d.google) { startAccount(A.email || 'google.user@gmail.com'); return true; }
+  if (d.renew) { A.pass.autoRenew = !A.pass.autoRenew; saveAcct(); rerender(); return true; }
   if (d.wset) { const [k, v] = d.wset.split(':'); W[k] = isNaN(+v) || v === '' ? v : +v; saveW(); rerender(); return true; }
   if (d.wpay) { W.price = +d.wpay; saveW(); siteGo('payment'); return true; }
   if (d.useequity) { W.own = 'yes'; W.ownPlan = 'sell'; saveW(); siteGo('afford'); return true; }
   if (d.exitdemo) { exitDemo(''); return true; }
   if (d.proj) { projectsDlg(); return true; }
   if (d.projopen) { if (d.projopen !== A.active) { save(); A.active = d.projopen; saveAcct(); S = loadProject(A.active); applyTextSize(); } sdlgClose(); go('home'); return true; }
+  if (d.deleteall) { confirmDlg('Delete everything?', 'This removes your houses, numbers, notes and document results from this browser and signs you out. It can\'t be undone.', 'Delete everything', () => {
+      A.projects.forEach(p => { try { localStorage.removeItem(projKey(p.id)); } catch (e) {} });
+      A = { email: '', paid: false, signedIn: false, paidOn: '', projects: [], active: '' }; saveAcct(); S = normalize(null); siteGo('');
+    }); return true; }
   if (d.signout) { save(); A.signedIn = false; saveAcct(); S = normalize(null); siteGo(''); return true; }
   if (mode === 'site') {
     if (d.topic != null) { siteGo(d.topic ? 'topic/' + d.topic : 'explainers', { focus: true }); return true; }
@@ -381,13 +410,8 @@ function siteClick(t, d) {
 }
 function siteSubmit(f) {
   if (f.id === 'pk-form') { makePacket(f); return true; }
-  if (f.id === 'pay-form') { completePayment($('pay-email').value.trim()); return true; }
-  if (f.id === 'signin-form') {
-    const em = $('si-email').value.trim();
-    if (A.paid) { A.email = em || A.email; A.signedIn = true; saveAcct(); S = A.active ? loadProject(A.active) : normalize(null); sdlgClose(); go('home'); }
-    else signInDlg('We couldn\'t find a portal for that email. The calculators and guide are free without one, or you can unlock a portal on the pricing page.');
-    return true;
-  }
+  if (f.id === 'pay-form') { const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
+  if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } startAccount(em); return true; }
   if (f.id === 'proj-rename') { const p = A.projects.find(x => x.id === A.active), v = $('pr-name').value.trim(); if (p && v) { p.name = v; saveAcct(); } sdlgClose(); render(); return true; }
   if (f.id === 'proj-new') { const v = $('pn-name').value.trim(); save(); newProject(v || 'New project'); save(); sdlgClose(); go('home'); return true; }
   return false;

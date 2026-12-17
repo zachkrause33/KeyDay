@@ -155,7 +155,9 @@ let A;
 try { A = JSON.parse(localStorage.getItem(ACCT)); } catch (e) { A = null; }
 A = { email: '', paid: false, signedIn: false, paidOn: '', projects: [], active: '', ...(A || {}) };
 const saveAcct = () => { try { localStorage.setItem(ACCT, JSON.stringify(A)); } catch (e) {} };
-const canPortal = () => !!(A.paid && A.signedIn);
+// Accounts saved before passes existed used paid/paidOn: carry them over as a 3-month pass.
+if (A.paid && !A.pass) { A.pass = { id: 'm3', start: A.paidOn || new Date().toISOString().slice(0, 10), autoRenew: false }; A.ai = A.ai || { credits: 0, free: {} }; saveAcct(); }
+const canPortal = () => !!A.signedIn; // a free account opens the portal; plans.js limits what it can do
 // Earlier prototype versions kept one plan under KEY. Keep it as the first project.
 if (!A.projects.length) {
   let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) { old = null; }

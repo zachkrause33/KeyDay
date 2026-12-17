@@ -5,7 +5,7 @@ function askView() {
   <div id="ai-off" class="card hidden"><b>The AI helper isn't available in this view.</b><p style="margin:6px 0 0;color:var(--mute)">Open this page on claude.ai to use it. Everything else in Keyday works without it.</p></div>
   <div id="ai-on" style="max-width:760px">
   <section class="card"><h2 style="font-size:20px;margin-bottom:10px">Ask a question</h2>
-   <div id="chat" class="stack" style="gap:10px;margin-bottom:12px"></div>
+   ${aiMeterHTML()}<div id="chat" class="stack" style="gap:10px;margin-bottom:12px"></div>
    <div class="row" id="starters" style="margin-bottom:10px">${['What does a buyer agreement need to say?', 'Is 5% down a bad idea?', 'What happens at closing?', 'Which of my houses costs least in year one?'].map(q => `<button type="button" class="btn sm" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
    <form id="ask-f" class="row" style="flex-wrap:nowrap"><label style="flex:1" class="in"><input type="text" id="ask-q" placeholder="Type your question" aria-label="Your question" autocomplete="off"></label><button class="btn pri" type="submit">Ask</button></form>
    <p class="k" style="margin:8px 0 0;font-size:12px">Keyday sees the numbers you've typed into it, so it can answer about your situation. Don't share account numbers, Social Security numbers or passwords. Answers can be wrong; check with your lender or agent.</p>
@@ -35,6 +35,7 @@ function drawChat() {
 }
 async function ask(q) {
   if (!sample || busy) return;
+  const ok = aiCheck('question'); if (!ok.ok) { aiBlocked(ok); return; }
   S.chat.push({ role: 'user', content: q }); save(); drawChat();
   const box = $('chat'), d = document.createElement('div'); d.className = 'msg a'; d.textContent = 'Thinking…'; box.appendChild(d);
   const history = S.chat.slice(-8, -1).map(m => (m.role === 'user' ? 'Buyer: ' : 'Keyday: ') + m.content).join('\n');
@@ -42,7 +43,7 @@ async function ask(q) {
   busy = new AbortController();
   try {
     const r = await sample(prompt, { signal: busy.signal, cache: false, onText: ({ text }) => { d.textContent = text; } });
-    d.textContent = r.text; S.chat.push({ role: 'assistant', content: r.text }); save();
+    d.textContent = r.text; S.chat.push({ role: 'assistant', content: r.text }); save(); aiSpend('question');
   } catch (e) {
     d.textContent = e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI helper needs your permission to run. Try again and allow it.' : 'Something went wrong. Try again.';
   } finally { busy = null; }

@@ -27,7 +27,7 @@ function drawNav() {
 }
 function go(v, opts) {
   opts = opts || {};
-  if (!S.demo && !canPortal()) { siteGo(A.paid ? 'signin' : 'pricing'); return; }
+  if (!S.demo && !canPortal()) { siteGo('signin'); return; }
   mode = 'portal';
   if (v === 'learn') v = S.lastLearn || 'roadmap';
   if (v === 'org') v = 'file';
@@ -46,7 +46,7 @@ function render() {
   if (mode === 'site') { $('view').innerHTML = siteView(); afterSite(); return; }
   if (!S.onboarded) { $('view').innerHTML = onboarding(); return; }
   const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
-  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><span class="row"><button type="button" class="btn sm" data-exitdemo="1">Back to the website</button><button type="button" class="btn sm pri" data-unlock="1">Get my own portal · $${PRICE}</button></span></div>` : '') + r();
+  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><span class="row"><button type="button" class="btn sm" data-exitdemo="1">Back to the website</button><button type="button" class="btn sm pri" data-site="signin">Try it free on your first house</button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
   if (view === 'ask') initAsk();
 }
@@ -212,7 +212,7 @@ document.addEventListener('click', e => {
   if (t.id === 'dlg-yes') { const f = pendingYes; closeDlg(); if (f) f(); return; }
   if (t.id === 'dlg-x') { closeDlg(); return; }
   if (d.tourgo) { tourStep += +d.tourgo; showStep(); return; }
-  if (d.tourend) { endTour(); if (d.tourend === 'own') exitDemo('pricing'); else if (d.tourend === 'site') exitDemo(''); else render(); return; }
+  if (d.tourend) { endTour(); if (d.tourend === 'own') exitDemo('signin'); else if (d.tourend === 'site') exitDemo(''); else render(); return; }
   if (d.tourstart) { startDemo(); return; }
   if (d.tour) { startTour(false); return; }
   if (siteClick(t, d)) return;
@@ -246,6 +246,7 @@ document.addEventListener('click', e => {
   if (d.hdocdel) { const h = S.houses.find(x => x.id === houseId); if (h) { h.docs = (h.docs || []).filter(x => x.id !== d.hdocdel); save(); rerender(); } return; }
   if (d.setapproved) { go('money'); setTimeout(() => { const i = document.querySelector('[data-n=approved]'); if (i) { i.closest('details') && (i.closest('details').open = true); i.focus(); } }, 60); return; }
   if (d.remove) { const h = S.houses.find(x => x.id === d.remove); confirmDlg(`Remove ${h ? h.address : 'this house'}?`, 'Its numbers, ratings, offer plan and repair list will be deleted. To keep it but hide it, set its status to Passed instead.', 'Remove house', () => { S.houses = S.houses.filter(x => x.id !== d.remove); save(); go('houses'); }); return; }
+  if (scoreClick(d)) return;
   if (d.rate) { const [hid, i, k] = d.rate.split(':'); const h = S.houses.find(x => x.id === hid); h.ratings = h.ratings || [0, 0]; h.ratings[+i] = h.ratings[+i] === +k ? 0 : +k; save(); rerender(); return; }
   if (d.rdel) { const h = S.houses.find(x => x.id === houseId); h.repairs = h.repairs.filter(r => r.id !== d.rdel); save(); liveUpdate('repairs'); return; }
   if (d.copyhouse) { closeDlg(); copyText(houseSummary(S.houses.find(h => h.id === d.copyhouse)), 'House summary'); return; }
@@ -280,12 +281,14 @@ document.addEventListener('submit', e => {
   const f = e.target;
   if (siteSubmit(f)) return;
   if (f.id === 'h-form') {
+    if (!houseAllowed()) { needPassDlg(); return; }
     const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
     const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
     if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
     S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
   }
+  if (f.id === 'must-form') { const v = $('must-new').value.trim().slice(0, 60); if (v) { scorePrefs().musts.push({ id: uid('m'), label: v }); save(); rerender(); setTimeout(() => { const i = $('must-new'); if (i) i.focus(); }, 30); } return; }
   if (f.id === 'rep-form') {
     const x = S.houses.find(y => y.id === houseId); const title = $('r-title').value.trim(); if (!x || !title) return;
     x.repairs.push({ id: uid('r'), title, level: $('r-level').value, cost: num($('r-cost').value), decision: '' }); save(); liveUpdate('repairs'); $('r-title').value = ''; $('r-cost').value = ''; $('r-title').focus();
@@ -301,7 +304,7 @@ function routeFromHash() {
   const h = location.hash.slice(1);
   if (h.startsWith('/')) { const r = h.slice(1); if (r === 'demo') { if (!S.demo) startDemo(); return; } if (mode !== 'site' || r !== route + (routeArg ? '/' + routeArg : '')) { if (S.demo) exitDemo(r); else siteGo(r); } return; }
   if (h && GROUP[h] && (canPortal() || S.demo)) { if (h !== view || mode !== 'portal') go(h); return; }
-  if (h && GROUP[h]) { siteGo(A.paid ? 'signin' : 'pricing'); return; }
+  if (h && GROUP[h]) { siteGo('signin'); return; }
   if (mode !== 'site') siteGo('');
 }
 window.addEventListener('hashchange', routeFromHash);
@@ -309,7 +312,7 @@ window.addEventListener('hashchange', routeFromHash);
 const start = location.hash.slice(1);
 if (start.startsWith('/')) { const r = start.slice(1); if (r === 'demo') startDemo(); else siteGo(r); }
 else if (GROUP[start] && canPortal()) { view = start; mode = 'portal'; render(); }
-else if (GROUP[start]) siteGo(A.paid ? 'signin' : 'pricing');
+else if (GROUP[start]) siteGo('signin');
 else siteGo('');
 window.KeydayDebug = { get A() { return A; }, get S() { return S; }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');

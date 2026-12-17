@@ -55,6 +55,7 @@ function maskNumbers(t) {
 function readerHTML() {
   return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Drop your documents</h2>
   <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. Keyday works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
+  ${aiMeterHTML()}
   <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop PDFs or photos here</b><small>Or tap to choose files</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
   <details style="margin-top:10px"><summary class="sum">Or paste the text instead</summary><textarea id="rd-text" style="margin-top:8px" placeholder="Paste the document's text here."></textarea><button type="button" class="btn" id="rd-paste" style="margin-top:8px">Read the pasted text</button></details>
   <p class="k" style="margin:12px 0 0;font-size:12.5px">Your file is opened in this browser. Only its text goes to Claude, with long numbers like account and loan numbers hidden first. Photos and scanned pages are sent as pictures, so cover account numbers before you upload them. Keyday keeps the results, not the file.</p>
@@ -110,8 +111,14 @@ async function readDocument(input) {
   const say = s => { if (st) st.textContent = s; };
   if (!sample) { say('The AI reader isn\'t available in this view. Open this page on claude.ai to use it.'); return; }
   const jobs = input.files ? input.files.map(f => ({ files: [f], name: f.name })) : [input];
+  const ok = aiCheck('document'); if (!ok.ok) { aiBlocked(ok, 'rd-out'); return; }
   readerBusy = true;
-  try { for (let i = 0; i < jobs.length; i++) await readOne(jobs[i], jobs.length > 1 ? `(${i + 1} of ${jobs.length}) ` : ''); }
+  try {
+    for (let i = 0; i < jobs.length; i++) {
+      if (i > 0) { const more = aiCheck('document'); if (!more.ok) { aiBlocked(more, 'rd-out'); break; } } // the file in progress always finishes; stop before the next one
+      await readOne(jobs[i], jobs.length > 1 ? `(${i + 1} of ${jobs.length}) ` : '');
+    }
+  }
   finally { readerBusy = false; }
 }
 async function readOne(input, tag) {
@@ -141,12 +148,13 @@ async function readOne(input, tag) {
     say(`Working out what ${input.files ? name : 'this'} is…`);
     const c = await classify(text, images), kind = c.kind;
     say(`Reading your ${kindName(kind).toLowerCase()}…`);
-    const prompt = RULES + `\n\nRead this ${kindName(kind)} for a home buyer. Reply with JSON only, no other text, in this shape: ${shapeFor(kind)}. ${KIND_TIPS[kind] || ''} At most 10 items, most important first. Use only what the document says; leave out anything it doesn't state, and use 0 or empty for unknown values. "[number hidden]" marks numbers removed for privacy; ignore them. Buyer context: ${S.profile.firstTime ? 'first-time buyer' : 'has bought before'}, ${S.nums.program} loan.\n\nDocument:\n${text}`;
+    const prompt = RULES + `\n\nRead this ${kindName(kind)} for a home buyer. Reply with JSON only, no other text, in this shape: ${shapeFor(kind)}. ${KIND_TIPS[kind] || ''} At most 10 items, most important first. Use only what the document says; leave out anything it doesn't state, and use 0 or empty for unknown values. Never include any person's name (buyers, sellers, agents, inspectors, loan officers or anyone else); say the role instead, like "the seller" or "the inspector". Company names are fine. "[number hidden]" marks numbers removed for privacy; ignore them. Buyer context: ${S.profile.firstTime ? 'first-time buyer' : 'has bought before'}, ${S.nums.program} loan.\n\nDocument:\n${text}`;
     const opts = { cache: false }; if (images.length) opts.images = images.slice(0, 8);
     const v = await sample.json(prompt, opts);
     const addr = (v.fields && v.fields.address) || c.address;
     const m = matchHouse(addr, kind);
     lastRead = { kind, name, v, note, address: addr, house: m.id || '', ask: !!m.ask, done: [] };
+    aiSpend('document');
     autoApply(lastRead);
     say(note.trim());
     logDone(lastRead);
@@ -161,7 +169,7 @@ function autoApply(r) {
   const { kind, v } = r, f = v.fields || {};
   const docId = kindDoc(kind);
   if (docId) { S.docs[docId] = 'have'; S.docs[docId + ':file'] = r.name; S.docs[docId + ':summary'] = String(v.summary || '').slice(0, 600); S.docs[docId + ':date'] = todayISO(); }
-  if (kind === 'listing') { const h = applyListing(r); r.house = h.id; r.done.push(r.created ? `Added ${h.address} to your houses` : `Updated ${h.address} from the listing`); }
+  if (kind === 'listing') { const h = applyListing(r); if (h) { r.house = h.id; r.done.push(r.created ? `Added ${h.address} to your houses` : `Updated ${h.address} from the listing`); } }
   else if (r.house) { recordHouseDoc(r.house, kind, r.name, v); r.done.push(`Saved to ${(S.houses.find(h => h.id === r.house) || {}).address || 'the house'}`); }
   if (kind === 'preapproval' && num0(f.approvedAmount)) { S.nums.approved = num0(f.approvedAmount); r.done.push(`Pre-approval set to ${money(S.nums.approved)} for every house`); }
   if (kind === 'le') {
@@ -187,6 +195,7 @@ function autoApply(r) {
 function applyListing(r) {
   const f = r.v.fields || {};
   let h = r.house ? S.houses.find(x => x.id === r.house) : null;
+  if (!h && !houseAllowed()) { r.house = ''; r.done.push(`Your free account holds one house. Get a pass to add ${f.address || r.address || 'this one'}`); return null; }
   if (!h) { h = { id: uid('h'), address: String(f.address || r.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); r.created = true; }
   if (num0(f.price)) h.price = num0(f.price); if (num0(f.tax)) { h.tax = num0(f.tax); h.taxSrc = 'listing'; } if (num0(f.hoa)) { h.hoa = num0(f.hoa); h.hoaSrc = 'listing'; }
   if (num0(f.beds)) h.beds = num0(f.beds); if (num0(f.baths)) h.baths = num0(f.baths); if (num0(f.sqft)) h.sqft = num0(f.sqft); if (num0(f.yearBuilt)) h.year = num0(f.yearBuilt);
