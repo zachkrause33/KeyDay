@@ -16,7 +16,7 @@ function moneyView() {
     <div class="grid2" style="margin-top:8px">
     ${f('takeHome', 'Take-home pay per month', '$', 'Adds your own budget as a limit', '6,400')}
     ${f('spending', 'Everyday spending per month, not housing', '$', 'Food, car, childcare, phone, fun', '3,000')}
-    ${f('rate', 'Interest rate', '%', 'Assumed; use your lender\'s quote')}
+    ${f('rate', 'Interest rate', '%', rateHint('n'))}
     ${f('taxRate', 'Property tax per year', '%', 'Of price; varies a lot by town')}
     ${f('insMo', 'Homeowners insurance', 'mo', 'Assumed; get quotes')}
     ${f('closing', 'Closing costs', '%', 'Of price, often 2–5%')}

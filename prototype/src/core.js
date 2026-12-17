@@ -131,20 +131,43 @@ function normalize(s) {
   out.houses = (s.houses || []).map(h => ({ status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {}, ...h }));
   return out;
 }
-const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true, profile: { firstTime: true, selling: false, cobuyer: true, state: 'PA', names: ['Jordan', 'Sam'] }, stage: 'search',
-  done: { 'ready-range': 1, 'ready-cash': 1, 'ready-credit': 1, 'ready-dpa': 1, 'ready-must': 1, 'pre-docs': 1, 'pre-apply': 1, 'pre-compare': 1, 'pre-pick': 1, 'pre-team': 1, 's-agent': 1 },
-  nums: { ...DEFAULT_NUMS, income: 120000, debts: 450, cash: 45000, score: 700, takeHome: 7600, spending: 3600, approved: 400000 },
+const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true, profile: { firstTime: true, selling: false, cobuyer: true, state: 'PA', names: ['Jordan', 'Sam'] }, stage: 'offer',
+  done: { 'ready-range': 1, 'ready-cash': 1, 'ready-credit': 1, 'ready-dpa': 1, 'ready-must': 1, 'pre-docs': 1, 'pre-apply': 1, 'pre-compare': 1, 'pre-pick': 1, 'pre-team': 1, 's-agent': 1, 's-agree': 1, 's-add': 1, 's-compare': 1, 'o-plan': 1, 'o-walk': 1 },
+  nums: { ...DEFAULT_NUMS, income: 138000, debts: 450, cash: 62000, score: 740, takeHome: 8200, spending: 3500, approved: 420000, downPct: 10 },
+  costBasis: 'l2',
+  scorePrefs: { top: ['space', 'condition', 'location'], musts: [{ id: 'm1', label: 'Main-floor laundry' }, { id: 'm2', label: 'Fenced yard for the dog' }, { id: 'm3', label: 'Under 30 minutes to work' }] },
   houses: [
-    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', research: { sample: true, date: '2026-12-06', tax: { annual: 5650, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1400, annualHigh: 2100, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { none: true }, location: [{ title: 'Rail line', what: 'A freight line runs about a quarter mile north; ask how often trains pass at night.' }] }, hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard.', status: 'favorite', ratings: [4, 5], tour: '2026-12-06', offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
+    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', dom: 24, mkt: { comp: 'normal' },
+      research: { sample: true, date: '2026-12-06', tax: { annual: 5650, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1400, annualHigh: 2100, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { none: true }, location: [{ title: 'Rail line', what: 'A freight line runs about a quarter mile north; ask how often trains pass at night.' }, { title: 'Park', what: 'A town park with a playground is a five-minute walk away.' }] },
+      hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard but fenced. Basement smelled a little musty.', status: 'offer', ratings: [4, 5], tour: '2026-12-06',
+      score: { space: 4, layout: 5, condition: 4, kitchen: 5, storage: 3, outdoor: 3, location: 5, street: 4, gut: 5 }, musts: { m1: true, m2: true, m3: true },
+      offer: { price: 355000, walkAway: 368000, earnest: 5000, credit: 6000, cont: { inspection: true, appraisal: true, financing: true }, closeDate: '2027-02-12' },
+      rounds: [{ who: 'you', status: 'sent', date: '2026-12-12', price: 355000, credit: 6000 }, { who: 'seller', status: 'counter', date: '2026-12-13', price: 362000, credit: 4000, notes: 'Seller wants to close by Feb 15.' }],
+      repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
+      ai: { date: '2026-12-09', pros: ['Kitchen and roof are both recent, so fewer big costs in the first years', 'Inside your pre-approval with room for a counteroffer'], cons: ['Past basement water: budget for a dehumidifier and keep an eye on the sump pump', 'Smaller yard than your other favorite'], ask: ['Has the sump pump ever failed during a storm?', 'How old is the water heater?', 'Any offers already on the table?'] },
       beds: 3, baths: 2, sqft: 1650, year: 1988, highlights: ['Updated kitchen with new appliances', 'Fenced backyard', 'Walk to the park'],
       docs: [{ id: 'f1', kind: 'listing', name: 'Listing screenshot.png', date: '2026-12-04', summary: 'A 3-bedroom, 2-bath colonial with an updated kitchen and a fenced yard.', items: [] },
-        { id: 'f2', kind: 'disclosure', name: 'Seller disclosure.pdf', date: '2026-12-08', summary: 'The seller reports water in the basement after heavy rain in 2019 and a sump pump added in 2020. Roof replaced in 2017.', items: [{ level: 'big', title: 'Past basement water', what: 'Water came in during heavy rain in 2019; a sump pump was added. Ask the inspector to check for moisture.' }, { level: 'info', title: 'Roof replaced in 2017', what: 'A newer roof should have years of life left.' }] }] },
-    { id: 'h2', address: '48 Example Court', price: 410000, tax: 7200, ins: 1700, hoa: 45, credit: 15000, transfer: 1, notes: 'Bigger yard, older furnace. HOA covers snow removal.', status: 'toured', ratings: [4, 3], tour: '2026-12-07', offer: {}, repairs: [], beds: 4, baths: 2.5, sqft: 2100, year: 1964, highlights: ['Large corner lot', 'Finished basement'],
-      docs: [{ id: 'f3', kind: 'listing', name: 'Listing.pdf', date: '2026-12-05', summary: 'A 4-bedroom split-level on a corner lot with a finished basement.', items: [] }] }],
+        { id: 'f2', kind: 'disclosure', name: 'Seller disclosure.pdf', date: '2026-12-08', summary: 'The seller reports water in the basement after heavy rain in 2019 and a sump pump added in 2020. Roof replaced in 2017.', items: [{ level: 'big', title: 'Past basement water', what: 'Water came in during heavy rain in 2019; a sump pump was added. Ask the inspector to check for moisture.' }, { level: 'info', title: 'Roof replaced in 2017', what: 'A newer roof should have years of life left.' }] },
+        { id: 'f5', kind: 'other', name: 'Insurance quote.pdf', date: '2026-12-10', summary: 'A homeowners quote of $1,500 a year with a $1,000 deductible and $380,000 of dwelling coverage.', items: [] }] },
+    { id: 'h2', address: '48 Example Court', price: 410000, tax: 7200, ins: 1700, hoa: 45, floodZone: 'X', credit: 0, transfer: 1, dom: 63, mkt: { cut: 10000, comp: 'slow' }, notes: 'Bigger yard, older furnace. HOA covers snow removal. Laundry is in the basement.', status: 'toured', ratings: [4, 3], tour: '2026-12-07',
+      research: { sample: true, date: '2026-12-07', tax: { annual: 7200, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1500, annualHigh: 2300, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { monthly: 45, what: 'Snow removal and common areas' }, location: [{ title: 'Busy road', what: 'The corner lot faces a road that carries school traffic in the morning.' }] },
+      score: { space: 5, layout: 3, condition: 2, kitchen: 3, storage: 5, outdoor: 5, location: 3, street: 2, gut: 3 }, musts: { m1: false, m2: true, m3: true },
+      offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'ok', hvac: 'concern', light: 'ok' }, beds: 4, baths: 2.5, sqft: 2100, year: 1964, highlights: ['Large corner lot', 'Finished basement', 'Price reduced $10,000'],
+      docs: [{ id: 'f3', kind: 'listing', name: 'Listing.pdf', date: '2026-12-05', summary: 'A 4-bedroom split-level on a corner lot with a finished basement. The price was cut by $10,000 after 45 days.', items: [{ level: 'big', title: 'Original furnace', what: 'The listing says the furnace is original to a 1994 update; budget for a replacement.' }] }] },
+    { id: 'h3', address: '7 Demo Road', price: 389000, tax: 6100, taxSrc: 'listing', hoa: 0, credit: 0, transfer: 1, dom: 3, mkt: { comp: 'hot' }, notes: 'Just listed. Open house Saturday; agent expects several offers.', status: 'considering', ratings: [0, 0],
+      research: { sample: true, date: '2026-12-15', tax: { annual: 6100, year: 2026, source: 'Listing', url: '' }, insurance: { annualLow: 1450, annualHigh: 2150, basis: 'State averages for similar homes' }, flood: { zone: 'AE' }, hoa: { none: true }, location: [{ title: 'Flood zone', what: 'The back of the lot is in a high-risk flood zone, so a lender will require flood insurance.' }] },
+      floodZone: 'AE', flood: 1100, score: { space: 4, kitchen: 4, location: 4 }, musts: { m1: true },
+      offer: {}, repairs: [], beds: 3, baths: 2.5, sqft: 1820, year: 2004, highlights: ['Main-floor laundry', 'Two-car garage', 'Backs onto a creek'],
+      docs: [{ id: 'f4', kind: 'listing', name: 'Listing link', date: '2026-12-15', summary: 'A 3-bedroom townhouse-style single with a two-car garage, listed three days ago.', items: [{ level: 'big', title: 'High-risk flood zone', what: 'Part of the lot is in flood zone AE. Flood insurance will be required; get a quote before you offer.' }] }] },
+    { id: 'h4', address: '230 Placeholder Ave', price: 349000, tax: 5900, hoa: 0, credit: 0, transfer: 1, notes: 'Backs onto a four-lane road; too loud in the yard. Passed.', status: 'passed', ratings: [2, 2], tour: '2026-11-30', score: { street: 1, gut: 2 }, offer: {}, repairs: [], beds: 3, baths: 1.5, sqft: 1400, year: 1972, docs: [] }],
   lenders: [
-    { id: 'l1', name: 'Sample Bank', program: 'conventional', rate: 6.875, apr: 7.02, origination: 1850, lenderCredit: 0, cashToClose: 31400, monthly: 2640, five: 168900, fivePrincipal: 21800, lock: '', notes: 'Quoted with no points.' },
-    { id: 'l2', name: 'Example Credit Union', program: 'conventional', rate: 6.75, apr: 6.98, origination: 3100, lenderCredit: 0, cashToClose: 32650, monthly: 2610, five: 167200, fivePrincipal: 22300, lock: '', notes: '0.5 point included in Section A.' }],
-  team: { agent: { name: 'Pat Example', company: 'Sample Realty', phone: '', email: '' }, lender: { name: 'Riley Sample', company: 'Sample Bank', phone: '', email: '' } },
+    { id: 'l1', name: 'Sample Bank', program: 'conventional', rate: 6.875, apr: 7.02, origination: 1850, lenderCredit: 0, cashToClose: 49400, monthly: 2840, five: 178900, fivePrincipal: 21800, lock: '', notes: 'Quoted with no points.' },
+    { id: 'l2', name: 'Example Credit Union', program: 'conventional', rate: 6.75, apr: 6.98, origination: 3100, lenderCredit: 0, cashToClose: 50650, monthly: 2810, five: 177200, fivePrincipal: 22300, lock: '', notes: '0.5 point included in Section A. Will lock for 45 days at no cost.' }],
+  team: { agent: { name: 'Pat Example', company: 'Sample Realty', phone: '', email: '' }, lender: { name: 'Riley Sample', company: 'Example Credit Union', phone: '', email: '' }, inspector: { name: 'Casey Demo', company: 'Demo Home Inspections', phone: '', email: '' }, insurance: { name: 'Morgan Sample', company: 'Sample Insurance Agency', phone: '', email: '' } },
+  chat: [{ role: 'user', content: 'The seller countered at $362,000 with a $4,000 credit. What does that do to our monthly payment and cash?' },
+    { role: 'assistant', content: 'Compared with your offer of $355,000 with a $6,000 credit, their counter adds about $45 a month and about $2,700 to your cash to close, since the price is higher and the credit is smaller. It is still inside your $420,000 pre-approval and under your $368,000 walk-away price. Before you answer, ask your agent what similar homes have sold for, and whether the seller would trade a little price for the closing date they want.' },
+    { role: 'user', content: 'Is the flood zone at 7 Demo Road a big deal?' },
+    { role: 'assistant', content: 'It changes the cost. Zone AE is high-risk, so your lender will require flood insurance; Keyday is using a $1,100 a year planning number, about $92 a month on top of the payment. A real quote could be higher or lower, so get one before you offer, and ask the seller for any elevation certificate or past flood claims.' }],
   docs: { preapproval: 'have', le: 'have', agreement: 'have' } });
 
 // ---------------- Account and projects ----------------
@@ -218,11 +241,13 @@ function houseCostAt(h, o) {
   let r = houseCost1(hh, avail);
   if (o.downPct === -1) return r;
   if (d == null || d === '' || (d <= 0 && o.downPct == null)) return r;
-  for (let i = 0; i < 2; i++) {
-    const need = d / 100 * priceUsed(hh) + r.closingCosts + r.prepaids - r.sellerCredit;
-    r = houseCost1(hh, Math.min(avail, Math.max(0, need)));
-  }
-  r.short = r.downRate < d / 100 - 0.002;
+  // Find the least cash that reaches the planned down payment. Down payment rises with cash, but the seller-credit
+  // limit steps up at 10% and 25% down, so a straight formula can land on the wrong side of a step; halving is safe.
+  const goal = d / 100;
+  if (r.downRate <= goal + 1e-6) { r.short = r.downRate < goal - 0.002; return r; }
+  let lo = 0, hi = avail;
+  for (let i = 0; i < 40 && hi - lo > 1; i++) { const mid = (lo + hi) / 2; if (houseCost1(hh, mid).downRate >= goal + 1e-9) hi = mid; else lo = mid; }
+  r = houseCost1(hh, hi); r.short = false;
   return r;
 }
 // Every per-house input, with where it came from. A number the buyer typed or a document stated always wins;

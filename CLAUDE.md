@@ -14,13 +14,15 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 - **Insurance** works like a lender's: state average adjusted for the house until the buyer drops in a real quote, then the quote wins.
 - **Launch nationwide:** calculators and public records checks in every state (state rules table in `prototype/src/statedata.js`).
 - **Free first house:** a free account (email now, Google soon) gets one house with 1 public records check, 3 document reads and 3 questions (pros and cons counts as a question). A second house needs a pass. One project per account.
-- **Passes (locked for now, all in `prototype/src/plans.js`):** 1 month $20 with 250 AI credits; 3 months $40 with 600; 12 months $80 with 1,500. One payment each.
+- **Passes (locked for now, all in `prototype/src/plans.js`):** 1 month $20 with 250 AI credits; 3 months $40 with 600; 12 months $60 with 1,500. One payment each.
 - **Auto-renew** is a choice at checkout, unchecked by default, and can be turned off any time from the account page. Email a reminder a week before a pass ends either way.
 - **AI credits:** question 1, pros and cons 1, document read 4, records check 8. Calculations, cost sheets and exports use none. Anything already started always finishes, even past the limit; the meter turns to a "running low" notice at 80%. Roughly cost-based: a document is about 6.5 cents of AI, a records check about 17.5 cents, a question about 1.6 cents.
 - **Refunds** by request for mistakes and double charges only.
 - **Scorecard categories:** space and bedrooms, layout and flow, condition, kitchen and baths, storage and basement, yard and outdoor space, location and commute, street and traffic, gut feel; 1 to 5 stars each, up to 3 "matters most" (count double), plus the buyer's own yes/no must-haves.
 - **Google sign-in** is a priority: we want to know who used a free tool and asked for their results by email, so they can hear about the product later (opt-in only).
 - **Public launch** after: the final name and domain, Google sign-in, Stripe live, and confidence in the built-out product.
+- **Guide, don't just collect:** the portal turns numbers into plain-language meaning and options. Offer options are never a recommendation: each shows the price, payment, cash to close and fit with the buyer's budget, when it's worth considering, the trade-off, and questions for the agent.
+- **Live rates:** calculators start from today's average rate for the loan type (`api/rates.js`), labeled with its date and source and a "where this comes from" explainer, until the buyer types their own rate or picks a lender's quote.
 - **Privacy:** never store uploaded files; keep only the results, with people's names stripped. Never ask for bank statements or pay stubs: income and savings are typed-in totals. Hide account-like numbers before anything goes to the AI.
 - **Not a brokerage:** no negotiating for the buyer, no contract drafting, no neighborhood or demographic judgments (fair housing). Every number is labeled an estimate; the lender's word is final.
 - **Business:** sole proprietor to start. Stripe as an individual. Pennsylvania sales tax license and Stripe Tax for PA before the first paid sale. Vercel Pro before public launch (Hobby is non-commercial only).
@@ -34,6 +36,8 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 5. FEMA flood zone lookup; Loan Estimate decoder by section; insurance quote as a document type; insurance adjusted by house risks; "what changed" with the dollar impact; Verified / Estimated / Unconfirmed labels.
 6. Terms of use page; set `CONTACT_EMAIL` in `prototype/src/privacy.js` once there is a brand email; update the privacy page when accounts, email, Google sign-in and Stripe go live.
 7. Move every hard-coded "Keyday" into `BRAND` (`plans.js`) before the rename.
+8. Before public launch, confirm the terms for showing Optimal Blue's rate index commercially (it is published on FRED but copyrighted by Optimal Blue). If it isn't allowed, switch `api/rates.js` to Freddie Mac's weekly survey only (already fetched as the backup).
+9. Home price context: FHFA House Price Index by state and metro (free, quarterly) to show how prices have moved where the buyer is looking, with the date and source, in the same style as the rate explainer.
 
 ## Built (Dec 17, 2026)
 
@@ -43,6 +47,14 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 - Document reader prompt says to use roles, never people's names.
 - Per-house scorecard (`scorecard.js`): stars per category, matters-most, must-haves; shows on the house card, compare table and pros and cons.
 - "Continue with Google" button on sign-in is a placeholder that uses the email path until Supabase is set up.
+
+## Built (Dec 17, 2026, second pass)
+
+- Prices: 12 months is $60.
+- `options.js`: "Offer options to consider" at the top of each house's Offer tab (accept the counter, meet in the middle, asking price, below asking, seller pays closing costs, the price that fits the budget, rising to beat other offers), shaped by days on market, price drops and what the agent says about interest; "Start my offer plan from this" fills the offer form. "What this means for you" on each house's Summary (budget fit, cash left as months of payments, pre-approval, when mortgage insurance ends, what 0.25% on the rate costs) plus "Ways to make it work" with the dollar effect of each. "Needs your attention" on the portal home.
+- `rates.js` + `api/rates.js`: today's average 30-year rate by loan type from Optimal Blue's daily index on FRED, Freddie Mac's weekly survey as backup, cached 6 hours. Falls back to a labeled 7.25% planning guess.
+- Sample buyer is now at stage 4 with a counteroffer in progress, four houses (one hot, one slow with a price cut, one passed), scorecards, an AI pros and cons review, records checks, three documents, two Loan Estimates, a four-person team and an Ask conversation.
+- Fixed `houseCostAt` in `core.js`: with a seller credit and a planned down payment it could settle on the wrong down payment, because the credit limit steps up at 10% and 25% down. It now searches for the exact cash needed.
 
 ## Agreed but not built yet
 
@@ -59,6 +71,8 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 | `prototype/keystone-calc.js` | The calculation engine: loan programs, mortgage insurance, cash to close, seller credit caps, affordability, rule checks |
 | `prototype/src/plans.js` | Passes, prices, AI credits, free-house allowance, AI meter |
 | `prototype/src/privacy.js` | Privacy page |
+| `prototype/src/options.js` | Offer options, "What this means for you", home attention card |
+| `prototype/src/rates.js` | Today's rate in every calculator, and its explainer |
 | `prototype/src/scorecard.js` | Per-house scorecard |
 | `prototype/src/statedata.js` | State table: tax rate, insurance average, transfer tax and who pays, mortgage recording tax, reassessment on sale |
 | `lib/address.js` | Reads an address out of a Zillow, Redfin, Realtor.com or Trulia link |
@@ -66,6 +80,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 | `api/ai.js` | Claude API for document reading, pros and cons, questions |
 | `api/research.js` | Claude with web search for public records per house |
 | `api/status.js` | Which features are switched on |
+| `api/rates.js` | Today's average mortgage rates from FRED (no key needed) |
 | `test/` | Address reader, state table, server functions, and an independent Python recheck of the engine's math |
 
 ## Commands

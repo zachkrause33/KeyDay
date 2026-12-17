@@ -188,7 +188,7 @@ function affordPage() {
     ${W.ownPlan === 'keep' ? wf('homePay', 'Its monthly mortgage payment', 'mo', 'Counted as a debt because you\'ll keep paying it', '1,600') : `<details><summary class="sum">Selling costs (${W.commission}% agent pay, ${W.transfer}% transfer tax)</summary><div class="grid2 tight" style="margin-top:8px">${wf('commission', 'Agent pay', '%', 'Negotiable; often 5–6% total', '5.5')}${wf('transfer', 'Seller\'s transfer tax', '%', 'Varies by state and town', '1')}${wf('sellOther', 'Other selling costs', '$', 'Repairs, title, attorney', '3,000')}</div></details>
     <div class="eqbox" id="w-eq"></div>`}</div>` : '<p class="k" style="margin:0">Skip this if you rent or live with family.</p>'}</section>
   <section class="card"><div class="stepn">4</div><h2 class="tool-h">The loan</h2><div class="stack">${progSelect()}
-    <div class="grid2 tight">${wf('rate', 'Interest rate', '%', 'Assumed; your lender quotes the real one', '7.25')}${scoreSelect()}</div>
+    <div class="grid2 tight">${wf('rate', 'Interest rate', '%', rateHint('w'), '7.25')}${scoreSelect()}</div>
     <details><summary class="sum">More assumptions</summary><div class="grid2 tight" style="margin-top:8px">${wf('taxRate', 'Property tax per year', '%', 'Of price; varies a lot by town', '1.25')}${wf('insMo', 'Homeowners insurance', 'mo', 'Get quotes for real numbers', '150')}${wf('closing', 'Closing costs', '%', 'Of price, often 2–5%', '3')}
     <label class="f chk"><input type="checkbox" data-w="firstTime" data-u="b" class="cb"${W.firstTime ? ' checked' : ''}>A buyer is a first-time buyer</label></div></details></div></section>
   </div>
@@ -235,7 +235,7 @@ function paymentPage() {
   <div class="g2 tool-grid"><section class="card"><div class="stack">
    ${wStateField()}
    ${wf('price', 'Home price', '$', '', '400,000')}
-   <div class="grid2 tight">${wf('downPct', 'Down payment', '%', 'Percent of the price', '10')}${wf('rate', 'Interest rate', '%', 'Assumed; your lender quotes the real one', '7.25')}</div>
+   <div class="grid2 tight">${wf('downPct', 'Down payment', '%', 'Percent of the price', '10')}${wf('rate', 'Interest rate', '%', rateHint('w'), '7.25')}</div>
    <div class="f"><span style="font-weight:600;font-size:14px">Loan length</span>${wseg('term', [[30, '30 years'], [15, '15 years']])}</div>
    ${progSelect()}
    <div class="grid2 tight">${wf('taxRate', 'Property tax per year', '%', 'Of price. Listings show the real tax bill.', '1.25')}${wf('insYear', 'Homeowners insurance per year', '$', 'Get quotes for real numbers', '1,800')}${wf('hoa', 'HOA or condo dues', 'mo', 'If any', '0')}${scoreSelect()}</div>

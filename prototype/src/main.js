@@ -134,6 +134,7 @@ function home() {
    <p class="k" style="margin:14px 0 0">${s.tasks.length - open.length} of ${s.tasks.length} steps done in ${esc(s.name.toLowerCase())}. <button type="button" class="term" data-go="roadmap">See all steps and what to expect</button></p>`
     : `<h2 style="font-size:clamp(22px,3vw,28px);margin:6px 0 14px">You've finished ${esc(s.name.toLowerCase())}</h2><button type="button" class="btn pri" data-advance="1">${cur < 5 ? 'Go to ' + STAGES[cur + 1].name : 'Done'}</button>`}
   </section>
+  ${attentionHTML()}
   ${next.length ? `<section class="card" style="margin-top:18px"><div class="k" style="margin-bottom:4px">Coming up</div>${next.map(d => { const n = daysFrom(d.when); return `<div class="kv"><span>${esc(d.label)}</span><b class="${n < 0 ? 'late' : n <= 3 ? 'soon' : ''}">${nice(d.when)} · ${rel(n)}</b></div>`; }).join('')}</section>` : ''}
   <section class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div class="k">Your home file</div><button type="button" class="term" data-go="file">See everything</button></div>
    <div class="tiles" style="margin-top:10px">${tiles.map(k => { const [v, sub] = tileVal(k); return `<button type="button" class="tile" data-go="${k}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k === 'houses' ? 'houses' : items[k][1]]}</svg><b>${esc(v)}</b><small>${esc(sub)}</small></button>`; }).join('')}</div></section>`;
@@ -145,10 +146,10 @@ function setField(t) {
   const n = () => num(val);
   const h = () => S.houses.find(x => x.id === houseId);
   if (d.wstate != null) { wSetState(val); return 'later'; }
-  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); saveW(); return 'site'; }
+  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.w === 'rate') W.rateSrc = 'user'; if (d.w === 'program') rateForProgram('w'); saveW(); return 'site'; }
   if (d.addstate != null) { if (val) addBuyState(val); return 'later'; }
   if (d.hstate != null) { const x = S.houses.find(y => y.id === d.hstate); if (x) x.state = val; return 'later'; }
-  if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); return 'money'; }
+  if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.n === 'rate') S.nums.rateSrc = 'user'; if (d.n === 'program') rateForProgram('n'); return 'money'; }
   if (d.h != null) { const x = h(); if (!x) return; if (['zillow', 'mls', 'link2'].includes(d.h)) { x[d.h] = val.trim(); return 'links'; } x[d.h] = ['notes', 'status', 'tour'].includes(d.h) ? val : n(); return ['notes', 'status', 'tour'].includes(d.h) ? null : 'house'; }
   if (d.fee != null) { S.fees = (S.fees || DEFAULT_FEES).map(f => ({ ...f })); const f = S.fees.find(x => x.id === d.fee); if (f) f.amount = n() || 0; return 'house'; }
   if (d.basis != null) { S.costBasis = val; return 'later'; }
@@ -159,6 +160,7 @@ function setField(t) {
   if (d.ospn != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer.sellerPays = x.offer.sellerPays || {}; x.offer.sellerPays[d.ospn] = n(); return 'house'; }
   if (d.ot != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer[d.ot] = val; return null; }
   if (d.cvp != null) { cvpAmount = n(); return 'later'; }
+  if (d.mkt != null) { const x = h(); if (!x) return; x.mkt = x.mkt || {}; x.mkt[d.mkt] = d.u === 't' ? val : n(); return 'opts'; }
   if (d.c != null) { S.contract[d.c] = val; return 'later'; }
   if (d.t != null) { const [r, f] = d.t.split(':'); S.team[r] = S.team[r] || {}; S.team[r][f] = cb ? t.checked : val; return null; }
   if (d.dw != null) { S.docs[d.dw + ':where'] = val; return null; }
@@ -183,6 +185,7 @@ function liveUpdate(kind) {
     if ($('h-scen')) $('h-scen').innerHTML = scenariosHTML(x);
     const sh = $('h-sheet'); if (sh && !sh.contains(document.activeElement)) { const open = sh.querySelector('details') && sh.querySelector('details').open; sh.innerHTML = costSheetHTML(x); if (open) sh.querySelector('details').open = true; }
     if ($('o-sum')) { const c = houseCost(x); $('o-sum').innerHTML = offerSum(x, c); drawOfferWarn(x); drawFindings($('h-flags'), c.findings, 'h'); const cv = $('cvp'); if (cv && !cv.contains(document.activeElement)) cv.outerHTML = cvpHTML(x); } }
+  if (kind === 'opts' || kind === 'house') { const x = S.houses.find(y => y.id === houseId); if (x) { const ol = $('opt-list'); if (ol) ol.innerHTML = optListHTML(x); const g = $('h-guide'); if (g && !g.contains(document.activeElement)) g.outerHTML = houseGuideHTML(x); } }
   if (kind === 'repairs') { const x = S.houses.find(y => y.id === houseId); if (x) $('rep-list').innerHTML = repairsHTML(x); }
 }
 document.addEventListener('input', e => {
@@ -211,6 +214,8 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (t.id === 'dlg-yes') { const f = pendingYes; closeDlg(); if (f) f(); return; }
   if (t.id === 'dlg-x') { closeDlg(); return; }
+  if (rateClick(d)) return;
+  if (d.useopt) { const [hid, id] = d.useopt.split(':'); useOption(hid, id); return; }
   if (d.tourgo) { tourStep += +d.tourgo; showStep(); return; }
   if (d.tourend) { endTour(); if (d.tourend === 'own') exitDemo('signin'); else if (d.tourend === 'site') exitDemo(''); else render(); return; }
   if (d.tourstart) { startDemo(); return; }
@@ -235,6 +240,7 @@ document.addEventListener('click', e => {
   if (d.advance) { const i = stageIdx(S.stage); if (i < 5) { S.stage = STAGES[i + 1].id; S.viewStage = null; save(); rerender(); } return; }
   if (d.back) { const i = stageIdx(S.stage); if (i > 0) { S.stage = STAGES[i - 1].id; S.viewStage = null; save(); render(); } return; }
   if (d.house) { go('houses', { house: d.house }); return; }
+  if (d.houseoffer) { go('houses', { house: d.houseoffer }); houseTab = 'offer'; render(); window.scrollTo(0, 0); return; }
   if (d.hfilter) { houseFilter = d.hfilter; render(); return; }
   if (d.hview) { hView = d.hview; render(); return; }
   if (t.id === 'a-look') { runLookup(); return; }
@@ -314,7 +320,8 @@ if (start.startsWith('/')) { const r = start.slice(1); if (r === 'demo') startDe
 else if (GROUP[start] && canPortal()) { view = start; mode = 'portal'; render(); }
 else if (GROUP[start]) siteGo('signin');
 else siteGo('');
-window.KeydayDebug = { get A() { return A; }, get S() { return S; }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
+loadRates();
+window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; } }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">Keyday website</button>'; foot.appendChild(w); }
 applyTextSize();

@@ -6,7 +6,7 @@ const BRAND = 'Keyday'; // working name; new code should use BRAND instead of ty
 const PASSES = [
   { id: 'm1', months: 1, price: 20, credits: 250, label: '1 month', note: 'Try it on a few houses' },
   { id: 'm3', months: 3, price: 40, credits: 600, label: '3 months', note: 'A typical search and closing', best: true },
-  { id: 'm12', months: 12, price: 80, credits: 1500, label: '12 months', note: 'Starting early or taking your time' }
+  { id: 'm12', months: 12, price: 60, credits: 1500, label: '12 months', note: 'Starting early or taking your time' }
 ];
 // The free first house: enough to see how it works on a real house.
 const FREE_PLAN = { houses: 1, records: 1, document: 3, question: 3 };

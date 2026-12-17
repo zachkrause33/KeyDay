@@ -340,6 +340,37 @@ ul.pc small{color:var(--mute);font-size:12.5px}
 @media (max-width:1060px){.plans.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.plans.four{grid-template-columns:1fr}}
 .plans.four{align-items:stretch}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:10px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--field);display:flex;flex-direction:column;gap:8px}
+.opt.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.opt h3{font-size:17px;margin:0;line-height:1.3}
+.opt p{margin:0;font-size:14px;line-height:1.5}
+.opt p b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:1px}
+.opt .btn{align-self:flex-start;margin-top:auto}
+.optnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.optnums span{display:block;font-size:12px;color:var(--mute)}
+.optnums b{font-size:16px}
+.fitpills{display:flex;flex-wrap:wrap;gap:6px}
+.fit{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px}
+.fit.ok{background:var(--soft);color:var(--acc)}
+.fit.warn{background:var(--warnsoft);color:var(--warn)}
+.fit.bad{background:var(--stopsoft);color:var(--stop)}
+.agentqs{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--brasssoft)}
+.agentqs ul{margin:6px 0 0;padding-left:20px}
+.agentqs li{margin:3px 0}
+.guide{display:grid;gap:10px}
+.gline{display:flex;gap:10px;align-items:flex-start}
+.gline i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--mute)}
+.gline.ok i{background:var(--acc)}.gline.warn i{background:var(--brass)}.gline.stop i{background:var(--stop)}
+.gline b{display:block}.gline span{color:var(--mute);font-size:14.5px}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.way{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.way span{color:var(--mute)}
+.way .term{align-self:flex-start;margin-top:2px}
+.ratechip{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.ratebig{display:flex;flex-direction:column;margin-bottom:8px}.ratebig b{font-size:40px;line-height:1.1}
+ul.plain{margin:4px 0 0;padding-left:20px}ul.plain li{margin:4px 0}
 
 </style>
 
@@ -909,7 +940,7 @@ const BRAND = 'Keyday'; // working name; new code should use BRAND instead of ty
 const PASSES = [
   { id: 'm1', months: 1, price: 20, credits: 250, label: '1 month', note: 'Try it on a few houses' },
   { id: 'm3', months: 3, price: 40, credits: 600, label: '3 months', note: 'A typical search and closing', best: true },
-  { id: 'm12', months: 12, price: 80, credits: 1500, label: '12 months', note: 'Starting early or taking your time' }
+  { id: 'm12', months: 12, price: 60, credits: 1500, label: '12 months', note: 'Starting early or taking your time' }
 ];
 // The free first house: enough to see how it works on a real house.
 const FREE_PLAN = { houses: 1, records: 1, document: 3, question: 3 };
@@ -1156,20 +1187,43 @@ function normalize(s) {
   out.houses = (s.houses || []).map(h => ({ status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {}, ...h }));
   return out;
 }
-const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true, profile: { firstTime: true, selling: false, cobuyer: true, state: 'PA', names: ['Jordan', 'Sam'] }, stage: 'search',
-  done: { 'ready-range': 1, 'ready-cash': 1, 'ready-credit': 1, 'ready-dpa': 1, 'ready-must': 1, 'pre-docs': 1, 'pre-apply': 1, 'pre-compare': 1, 'pre-pick': 1, 'pre-team': 1, 's-agent': 1 },
-  nums: { ...DEFAULT_NUMS, income: 120000, debts: 450, cash: 45000, score: 700, takeHome: 7600, spending: 3600, approved: 400000 },
+const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true, profile: { firstTime: true, selling: false, cobuyer: true, state: 'PA', names: ['Jordan', 'Sam'] }, stage: 'offer',
+  done: { 'ready-range': 1, 'ready-cash': 1, 'ready-credit': 1, 'ready-dpa': 1, 'ready-must': 1, 'pre-docs': 1, 'pre-apply': 1, 'pre-compare': 1, 'pre-pick': 1, 'pre-team': 1, 's-agent': 1, 's-agree': 1, 's-add': 1, 's-compare': 1, 'o-plan': 1, 'o-walk': 1 },
+  nums: { ...DEFAULT_NUMS, income: 138000, debts: 450, cash: 62000, score: 740, takeHome: 8200, spending: 3500, approved: 420000, downPct: 10 },
+  costBasis: 'l2',
+  scorePrefs: { top: ['space', 'condition', 'location'], musts: [{ id: 'm1', label: 'Main-floor laundry' }, { id: 'm2', label: 'Fenced yard for the dog' }, { id: 'm3', label: 'Under 30 minutes to work' }] },
   houses: [
-    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', research: { sample: true, date: '2026-12-06', tax: { annual: 5650, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1400, annualHigh: 2100, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { none: true }, location: [{ title: 'Rail line', what: 'A freight line runs about a quarter mile north; ask how often trains pass at night.' }] }, hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard.', status: 'favorite', ratings: [4, 5], tour: '2026-12-06', offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
+    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', dom: 24, mkt: { comp: 'normal' },
+      research: { sample: true, date: '2026-12-06', tax: { annual: 5650, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1400, annualHigh: 2100, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { none: true }, location: [{ title: 'Rail line', what: 'A freight line runs about a quarter mile north; ask how often trains pass at night.' }, { title: 'Park', what: 'A town park with a playground is a five-minute walk away.' }] },
+      hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard but fenced. Basement smelled a little musty.', status: 'offer', ratings: [4, 5], tour: '2026-12-06',
+      score: { space: 4, layout: 5, condition: 4, kitchen: 5, storage: 3, outdoor: 3, location: 5, street: 4, gut: 5 }, musts: { m1: true, m2: true, m3: true },
+      offer: { price: 355000, walkAway: 368000, earnest: 5000, credit: 6000, cont: { inspection: true, appraisal: true, financing: true }, closeDate: '2027-02-12' },
+      rounds: [{ who: 'you', status: 'sent', date: '2026-12-12', price: 355000, credit: 6000 }, { who: 'seller', status: 'counter', date: '2026-12-13', price: 362000, credit: 4000, notes: 'Seller wants to close by Feb 15.' }],
+      repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'concern', hvac: 'ok', light: 'ok' },
+      ai: { date: '2026-12-09', pros: ['Kitchen and roof are both recent, so fewer big costs in the first years', 'Inside your pre-approval with room for a counteroffer'], cons: ['Past basement water: budget for a dehumidifier and keep an eye on the sump pump', 'Smaller yard than your other favorite'], ask: ['Has the sump pump ever failed during a storm?', 'How old is the water heater?', 'Any offers already on the table?'] },
       beds: 3, baths: 2, sqft: 1650, year: 1988, highlights: ['Updated kitchen with new appliances', 'Fenced backyard', 'Walk to the park'],
       docs: [{ id: 'f1', kind: 'listing', name: 'Listing screenshot.png', date: '2026-12-04', summary: 'A 3-bedroom, 2-bath colonial with an updated kitchen and a fenced yard.', items: [] },
-        { id: 'f2', kind: 'disclosure', name: 'Seller disclosure.pdf', date: '2026-12-08', summary: 'The seller reports water in the basement after heavy rain in 2019 and a sump pump added in 2020. Roof replaced in 2017.', items: [{ level: 'big', title: 'Past basement water', what: 'Water came in during heavy rain in 2019; a sump pump was added. Ask the inspector to check for moisture.' }, { level: 'info', title: 'Roof replaced in 2017', what: 'A newer roof should have years of life left.' }] }] },
-    { id: 'h2', address: '48 Example Court', price: 410000, tax: 7200, ins: 1700, hoa: 45, credit: 15000, transfer: 1, notes: 'Bigger yard, older furnace. HOA covers snow removal.', status: 'toured', ratings: [4, 3], tour: '2026-12-07', offer: {}, repairs: [], beds: 4, baths: 2.5, sqft: 2100, year: 1964, highlights: ['Large corner lot', 'Finished basement'],
-      docs: [{ id: 'f3', kind: 'listing', name: 'Listing.pdf', date: '2026-12-05', summary: 'A 4-bedroom split-level on a corner lot with a finished basement.', items: [] }] }],
+        { id: 'f2', kind: 'disclosure', name: 'Seller disclosure.pdf', date: '2026-12-08', summary: 'The seller reports water in the basement after heavy rain in 2019 and a sump pump added in 2020. Roof replaced in 2017.', items: [{ level: 'big', title: 'Past basement water', what: 'Water came in during heavy rain in 2019; a sump pump was added. Ask the inspector to check for moisture.' }, { level: 'info', title: 'Roof replaced in 2017', what: 'A newer roof should have years of life left.' }] },
+        { id: 'f5', kind: 'other', name: 'Insurance quote.pdf', date: '2026-12-10', summary: 'A homeowners quote of $1,500 a year with a $1,000 deductible and $380,000 of dwelling coverage.', items: [] }] },
+    { id: 'h2', address: '48 Example Court', price: 410000, tax: 7200, ins: 1700, hoa: 45, floodZone: 'X', credit: 0, transfer: 1, dom: 63, mkt: { cut: 10000, comp: 'slow' }, notes: 'Bigger yard, older furnace. HOA covers snow removal. Laundry is in the basement.', status: 'toured', ratings: [4, 3], tour: '2026-12-07',
+      research: { sample: true, date: '2026-12-07', tax: { annual: 7200, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1500, annualHigh: 2300, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { monthly: 45, what: 'Snow removal and common areas' }, location: [{ title: 'Busy road', what: 'The corner lot faces a road that carries school traffic in the morning.' }] },
+      score: { space: 5, layout: 3, condition: 2, kitchen: 3, storage: 5, outdoor: 5, location: 3, street: 2, gut: 3 }, musts: { m1: false, m2: true, m3: true },
+      offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'ok', hvac: 'concern', light: 'ok' }, beds: 4, baths: 2.5, sqft: 2100, year: 1964, highlights: ['Large corner lot', 'Finished basement', 'Price reduced $10,000'],
+      docs: [{ id: 'f3', kind: 'listing', name: 'Listing.pdf', date: '2026-12-05', summary: 'A 4-bedroom split-level on a corner lot with a finished basement. The price was cut by $10,000 after 45 days.', items: [{ level: 'big', title: 'Original furnace', what: 'The listing says the furnace is original to a 1994 update; budget for a replacement.' }] }] },
+    { id: 'h3', address: '7 Demo Road', price: 389000, tax: 6100, taxSrc: 'listing', hoa: 0, credit: 0, transfer: 1, dom: 3, mkt: { comp: 'hot' }, notes: 'Just listed. Open house Saturday; agent expects several offers.', status: 'considering', ratings: [0, 0],
+      research: { sample: true, date: '2026-12-15', tax: { annual: 6100, year: 2026, source: 'Listing', url: '' }, insurance: { annualLow: 1450, annualHigh: 2150, basis: 'State averages for similar homes' }, flood: { zone: 'AE' }, hoa: { none: true }, location: [{ title: 'Flood zone', what: 'The back of the lot is in a high-risk flood zone, so a lender will require flood insurance.' }] },
+      floodZone: 'AE', flood: 1100, score: { space: 4, kitchen: 4, location: 4 }, musts: { m1: true },
+      offer: {}, repairs: [], beds: 3, baths: 2.5, sqft: 1820, year: 2004, highlights: ['Main-floor laundry', 'Two-car garage', 'Backs onto a creek'],
+      docs: [{ id: 'f4', kind: 'listing', name: 'Listing link', date: '2026-12-15', summary: 'A 3-bedroom townhouse-style single with a two-car garage, listed three days ago.', items: [{ level: 'big', title: 'High-risk flood zone', what: 'Part of the lot is in flood zone AE. Flood insurance will be required; get a quote before you offer.' }] }] },
+    { id: 'h4', address: '230 Placeholder Ave', price: 349000, tax: 5900, hoa: 0, credit: 0, transfer: 1, notes: 'Backs onto a four-lane road; too loud in the yard. Passed.', status: 'passed', ratings: [2, 2], tour: '2026-11-30', score: { street: 1, gut: 2 }, offer: {}, repairs: [], beds: 3, baths: 1.5, sqft: 1400, year: 1972, docs: [] }],
   lenders: [
-    { id: 'l1', name: 'Sample Bank', program: 'conventional', rate: 6.875, apr: 7.02, origination: 1850, lenderCredit: 0, cashToClose: 31400, monthly: 2640, five: 168900, fivePrincipal: 21800, lock: '', notes: 'Quoted with no points.' },
-    { id: 'l2', name: 'Example Credit Union', program: 'conventional', rate: 6.75, apr: 6.98, origination: 3100, lenderCredit: 0, cashToClose: 32650, monthly: 2610, five: 167200, fivePrincipal: 22300, lock: '', notes: '0.5 point included in Section A.' }],
-  team: { agent: { name: 'Pat Example', company: 'Sample Realty', phone: '', email: '' }, lender: { name: 'Riley Sample', company: 'Sample Bank', phone: '', email: '' } },
+    { id: 'l1', name: 'Sample Bank', program: 'conventional', rate: 6.875, apr: 7.02, origination: 1850, lenderCredit: 0, cashToClose: 49400, monthly: 2840, five: 178900, fivePrincipal: 21800, lock: '', notes: 'Quoted with no points.' },
+    { id: 'l2', name: 'Example Credit Union', program: 'conventional', rate: 6.75, apr: 6.98, origination: 3100, lenderCredit: 0, cashToClose: 50650, monthly: 2810, five: 177200, fivePrincipal: 22300, lock: '', notes: '0.5 point included in Section A. Will lock for 45 days at no cost.' }],
+  team: { agent: { name: 'Pat Example', company: 'Sample Realty', phone: '', email: '' }, lender: { name: 'Riley Sample', company: 'Example Credit Union', phone: '', email: '' }, inspector: { name: 'Casey Demo', company: 'Demo Home Inspections', phone: '', email: '' }, insurance: { name: 'Morgan Sample', company: 'Sample Insurance Agency', phone: '', email: '' } },
+  chat: [{ role: 'user', content: 'The seller countered at $362,000 with a $4,000 credit. What does that do to our monthly payment and cash?' },
+    { role: 'assistant', content: 'Compared with your offer of $355,000 with a $6,000 credit, their counter adds about $45 a month and about $2,700 to your cash to close, since the price is higher and the credit is smaller. It is still inside your $420,000 pre-approval and under your $368,000 walk-away price. Before you answer, ask your agent what similar homes have sold for, and whether the seller would trade a little price for the closing date they want.' },
+    { role: 'user', content: 'Is the flood zone at 7 Demo Road a big deal?' },
+    { role: 'assistant', content: 'It changes the cost. Zone AE is high-risk, so your lender will require flood insurance; Keyday is using a $1,100 a year planning number, about $92 a month on top of the payment. A real quote could be higher or lower, so get one before you offer, and ask the seller for any elevation certificate or past flood claims.' }],
   docs: { preapproval: 'have', le: 'have', agreement: 'have' } });
 
 // ---------------- Account and projects ----------------
@@ -1243,11 +1297,13 @@ function houseCostAt(h, o) {
   let r = houseCost1(hh, avail);
   if (o.downPct === -1) return r;
   if (d == null || d === '' || (d <= 0 && o.downPct == null)) return r;
-  for (let i = 0; i < 2; i++) {
-    const need = d / 100 * priceUsed(hh) + r.closingCosts + r.prepaids - r.sellerCredit;
-    r = houseCost1(hh, Math.min(avail, Math.max(0, need)));
-  }
-  r.short = r.downRate < d / 100 - 0.002;
+  // Find the least cash that reaches the planned down payment. Down payment rises with cash, but the seller-credit
+  // limit steps up at 10% and 25% down, so a straight formula can land on the wrong side of a step; halving is safe.
+  const goal = d / 100;
+  if (r.downRate <= goal + 1e-6) { r.short = r.downRate < goal - 0.002; return r; }
+  let lo = 0, hi = avail;
+  for (let i = 0; i < 40 && hi - lo > 1; i++) { const mid = (lo + hi) / 2; if (houseCost1(hh, mid).downRate >= goal + 1e-9) hi = mid; else lo = mid; }
+  r = houseCost1(hh, hi); r.short = false;
   return r;
 }
 // Every per-house input, with where it came from. A number the buyer typed or a document stated always wins;
@@ -1490,7 +1546,7 @@ function moneyView() {
     <div class="grid2" style="margin-top:8px">
     ${f('takeHome', 'Take-home pay per month', '$', 'Adds your own budget as a limit', '6,400')}
     ${f('spending', 'Everyday spending per month, not housing', '$', 'Food, car, childcare, phone, fun', '3,000')}
-    ${f('rate', 'Interest rate', '%', 'Assumed; use your lender\'s quote')}
+    ${f('rate', 'Interest rate', '%', rateHint('n'))}
     ${f('taxRate', 'Property tax per year', '%', 'Of price; varies a lot by town')}
     ${f('insMo', 'Homeowners insurance', 'mo', 'Assumed; get quotes')}
     ${f('closing', 'Closing costs', '%', 'Of price, often 2–5%')}
@@ -1720,6 +1776,7 @@ function houseDetail(h) {
     <details style="margin-top:12px"><summary class="sum">More details</summary><div class="grid2 tight" style="margin-top:8px">${hf(h, 'transfer', T('transfer', 'Transfer tax') + ' you pay', '%', 'Varies by state and town')}${hf(h, 'beds', 'Bedrooms', 'n')}${hf(h, 'baths', 'Bathrooms', 'n')}${hf(h, 'sqft', 'Square feet', 'n')}${hf(h, 'year', 'Year built', 'n')}</div></details>
     <p style="margin:16px 0 0"><button type="button" class="term" data-htab="costs">See every line of the cost →</button></p></section>
    <section class="card sticky" id="h-out" aria-live="polite">${houseOut(h)}</section></div>
+   <div style="margin-top:18px">${houseGuideHTML(h)}</div>
    <div style="margin-top:18px">${prosConsCard(h)}</div>
    <div style="margin-top:18px">${researchCardHTML(h)}</div>
    <p style="margin:18px 0 0"><button type="button" class="linkbtn danger" data-remove="${h.id}">Remove this house</button></p>`;
@@ -1728,7 +1785,7 @@ function houseDetail(h) {
     <label class="f" style="margin-top:8px">Notes, pros and cons<textarea data-h="notes" style="min-height:120px">${esc(h.notes || '')}</textarea></label>
     <label class="f" style="margin-top:12px;max-width:240px">Date you toured<span class="in"><input type="date" data-h="tour" value="${esc(h.tour || '')}"></span></label></section>
     <div>${showingHTML(h, true)}</div></div>`;
-  if (houseTab === 'offer') body = offerTabHTML(h);
+  if (houseTab === 'offer') body = offerOptionsHTML(h) + offerTabHTML(h);
   if (houseTab === 'docs') { readerHouse = h.id; body = docsTabHTML(h); }
   if (houseTab === 'repairs') body = `<div style="max-width:860px"><section class="card"><h2 style="font-size:19px">Repair list</h2><p class="k" style="margin:2px 0 8px">After the inspection, decide for each item: ask the seller to fix it, ask for a credit, ask for a lower price, or handle it yourself.</p>
     <div id="rep-list">${repairsHTML(h)}</div>
@@ -2847,6 +2904,257 @@ function saveRound() {
   roundForm = false; save(); rerender();
 }
 
+// ---------------- Options to consider: offers, and ways to make a house work ----------------
+// Keyday never recommends an offer. It lays out options from the buyer's own numbers and what they know about
+// the house, with the trade-offs, so they can take them to their agent. The agent knows recent sales; we know the math.
+function comfortPay() {
+  const lo = comfortable(); if (!lo) return null;
+  const caps = [lo.lenderPayment, lo.budgetPayment].filter(x => x > 0);
+  return caps.length ? Math.min(...caps) : null;
+}
+const round1k = x => Math.round(x / 1000) * 1000;
+const round500 = x => Math.round(x / 500) * 500;
+// Down payment percentage the buyer's plan gives at the asking price; options keep it fixed so they compare fairly.
+function planDownPct(h) { const b = houseCostAt(h, { price: h.price || priceUsed(h), credit: 0 }); return Math.round(b.downRate * 1000) / 10; }
+// Highest price (to the $1,000) where the all-in payment fits a target, at a fixed down payment percentage.
+function priceForPayment(h, target, dp) {
+  let lo = 0, hi = (h.price || priceUsed(h)) * 1.5;
+  const at = p => houseCostAt(h, { price: p, credit: 0, downPct: dp }).monthly.total;
+  if (at(hi) <= target) return round1k(hi);
+  for (let i = 0; i < 32 && hi - lo > 200; i++) { const mid = (lo + hi) / 2; if (at(mid) <= target) lo = mid; else hi = mid; }
+  return Math.floor(lo / 1000) * 1000;
+}
+// What the buyer (or the lookup) knows about the market for this house. Shapes which options show, never a number we push.
+function mktOf(h) { const m = h.mkt || {}; return { dom: m.dom != null ? m.dom : h.dom != null ? h.dom : null, cut: m.cut || 0, comp: m.comp || '' }; }
+function offerOptions(h) {
+  const L = h.price || 0; if (!L) return { opts: [], dp: 0 };
+  const dp = planDownPct(h), m = mktOf(h), o = h.offer || {};
+  const hot = m.comp === 'hot' || (m.dom != null && m.dom <= 7 && m.comp !== 'slow' && !m.cut);
+  const slow = m.comp === 'slow' || (m.dom != null && m.dom >= 45) || m.cut > 0;
+  const base = houseCostAt(h, { price: L, credit: 0, downPct: dp }), cpay = comfortPay();
+  const mk = x => ({ ...x, c: houseCostAt(h, { price: x.metricPrice || x.price, credit: x.credit || 0, downPct: dp }) });
+  const opts = [], rs = h.rounds || [], last = rs[rs.length - 1], mine = [...rs].reverse().find(r => r.who === 'you');
+  const keep = { ...((h.offer || {}).cont || { inspection: true, appraisal: true, financing: true }) };
+  if (last && last.who === 'seller' && last.status === 'counter' && mine) {
+    const ac = mk({ id: 'counter', title: `Accept their counter: ${money(last.price)}${last.credit ? ' with ' + money(last.credit) + ' credit' : ''}`, price: last.price, credit: last.credit || 0, cont: keep,
+      when: 'The counter fits your numbers and the house is the one you want. Ending the back-and-forth now avoids losing it to another buyer.',
+      trade: `Compared with your last offer, about ${money(0)} more a month and ${money(0)} more cash to close.${o.walkAway ? ` It's ${last.price <= o.walkAway ? money(o.walkAway - last.price) + ' under' : money(last.price - o.walkAway) + ' over'} your walk-away price.` : ''}` });
+    const was = houseCostAt(h, { price: mine.price, credit: mine.credit || 0, downPct: dp });
+    ac.trade = ac.trade.replace(money(0), money(Math.max(0, ac.c.monthly.total - was.monthly.total))).replace(money(0), money(Math.max(0, ac.c.cashToClose - was.cashToClose)));
+    opts.push(ac);
+    const midP = round500((last.price + mine.price) / 2), midC = round500(((last.credit || 0) + (mine.credit || 0)) / 2);
+    if (midP !== last.price || midC !== (last.credit || 0)) opts.push(mk({ id: 'middle', title: `Meet in the middle: ${money(midP)}${midC ? ' with ' + money(midC) + ' credit' : ''}`, price: midP, credit: midC, cont: keep,
+      when: 'You want to show good faith but think there\'s still room. Splitting the difference is the most common counter.',
+      trade: 'Another round takes a day or two, and the seller may hold firm. Ask your agent whether anything else matters more to the seller, like the closing date.' }));
+  }
+  opts.push(mk({ id: 'list', title: 'Asking price, keep every protection', price: L, credit: 0, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
+    when: hot ? 'Interest looks strong. A clean offer at asking keeps you in the running without giving up your ways out.' : 'You want this one, and recent sales nearby (ask your agent) support the price.',
+    trade: 'You pay full price, but you keep the inspection, appraisal and financing protections, so you can still walk away if something big turns up.' }));
+  if (!hot) {
+    const off = m.cut > 0 || (m.dom != null && m.dom >= 90) ? 0.06 : slow ? 0.04 : 0.03, price = round1k(L * (1 - off));
+    const why = [m.dom != null && m.dom >= 30 ? `it has been listed ${m.dom} days` : '', m.cut > 0 ? `the price already dropped ${money(m.cut)}` : ''].filter(Boolean);
+    opts.push(mk({ id: 'below', title: `About ${Math.round(off * 100)}% below asking`, price, credit: 0, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
+      when: why.length ? `The seller may be ready to talk: ${why.join(' and ')}.` : 'There\'s no sign of a rush. Starting a little lower leaves room to meet in the middle.',
+      trade: `Saves about ${money(base.monthly.total - houseCostAt(h, { price, credit: 0, downPct: dp }).monthly.total)}/month. The seller may counter or say no, and if another buyer offers more you could lose the house.` }));
+  }
+  const want = round500(Math.min(base.sellerCreditCap, base.closingCosts + base.prepaids));
+  if (want >= 1000) opts.push(mk({ id: 'credit', title: `Asking price, seller pays ${money(want)} of your closing costs`, price: L, credit: want, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
+    when: 'Cash is your tight spot more than the monthly payment. This keeps more money in your account after closing.',
+    trade: `The seller nets ${money(want)} less, which feels the same to them as a lower price, but your payment doesn't drop. Your loan lets the seller pay up to ${money(base.sellerCreditCap)} here. Some buyers offer above asking by the same amount so the seller nets the same; that only works if the house appraises at the higher price.` }));
+  if (cpay && base.monthly.total > cpay + 1) {
+    const p = priceForPayment(h, cpay, dp);
+    if (p >= L * 0.8 && !opts.some(x => Math.abs(x.price - p) < 2500)) opts.push(mk({ id: 'comfort', title: 'The price where the payment fits your budget', price: p, credit: 0, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
+      when: `At asking, the payment is ${money(base.monthly.total - cpay)}/month over your comfortable ${money(cpay)}. At ${money(p)} it fits.`,
+      trade: p < L * 0.95 ? `That's ${pct((L - p) / L)} below asking. Unless the house has been sitting, the seller may not engage, so look at the other ways to close the gap on the Summary tab.` : 'Close enough to asking that it could be a realistic opening number.' }));
+  }
+  if (hot) {
+    const left = usableCash() - base.cashToClose - (S.nums.buffer || 0);
+    let top = round1k(L * 1.03); if (o.walkAway) top = Math.min(top, o.walkAway); if (S.nums.approved) top = Math.min(top, S.nums.approved);
+    if (top > L + 999) opts.push(mk({ id: 'compete', title: `Asking price, rising to beat other offers up to ${money(top)}`, price: L, esc: top, metricPrice: top, credit: 0, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
+      when: 'Several buyers are likely. An escalation clause raises your price automatically, in small steps, up to a cap you choose.',
+      trade: `The numbers shown are at the cap. If the house appraises below your final price, your lender goes by the lower value and you cover the gap in cash. ${left > 2000 ? `You'd have about ${money(left)} above your cushion for that.` : 'You have little cash above your cushion for that, so keeping the appraisal protection matters.'}` }));
+  }
+  return { opts, dp, base, cpay };
+}
+function optFit(h, x, cpay) {
+  const c = x.c, left = usableCash() - c.cashToClose, months = c.monthly.total ? left / c.monthly.total : 0, ap = Number(S.nums.approved) || 0, price = x.metricPrice || x.price;
+  const out = [];
+  if (cpay) out.push(c.monthly.total <= cpay + 1 ? ['ok', 'Fits your comfortable payment'] : ['bad', `${money(c.monthly.total - cpay)}/mo over your comfortable payment`]);
+  if (ap) out.push(price <= ap ? ['ok', 'Within your pre-approval'] : ['bad', `${money(price - ap)} over your pre-approval`]);
+  if (x.credit && c.sellerCredit < x.credit - 1) out.push(['bad', `Only ${money(c.sellerCredit)} of the credit can count`]);
+  out.push(left < 0 ? ['bad', `${money(-left)} short of cash`] : months < 2 ? ['warn', `${money(left)} left after closing, under 2 months of payments`] : ['ok', `${money(left)} left after closing (${Math.floor(months)} months of payments)`]);
+  if (c.findings.some(f => f.level === 'stop')) out.push(['bad', 'Breaks a loan rule; see the Summary tab']);
+  return out;
+}
+function agentQuestions(h, opts) {
+  const qs = ['What have similar homes nearby sold for in the last few months?', 'How many showings and offers has it had so far?', 'Does the seller need a quick closing, or time to move out?'];
+  const m = mktOf(h); if (m.cut || (m.dom != null && m.dom >= 30)) qs.push('Why hasn\'t it sold yet, and has the seller said anything about the price?');
+  if (opts.some(o => o.id === 'credit')) qs.push('Would the seller consider paying some of our closing costs?');
+  (h.docs || []).flatMap(d => d.items || []).filter(i => i.level === 'big' || i.level === 'safety').slice(0, 2).forEach(i => qs.push(`The documents mention "${i.title.toLowerCase()}". What do we know about it before we offer?`));
+  return qs;
+}
+function offerOptionsHTML(h) {
+  const m = mktOf(h);
+  return `<section class="card" id="opts" style="margin-bottom:18px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="font-size:21px;margin-bottom:2px">Offer options to consider</h2>
+   <p class="k" style="margin:0;max-width:720px">Built from your numbers and this house. These aren't recommendations: your agent knows recent sales and the seller's situation, so take the ones that fit you to them.</p></div></div>
+   <div class="grid3 tight" style="margin:14px 0 6px">${fieldN('data-mkt', 'dom', m.dom, 'Days on the market', 'n', h.dom != null && !(h.mkt || {}).dom ? 'From the listing lookup' : 'From the listing or your agent')}${fieldN('data-mkt', 'cut', m.cut || '', 'Price drops so far', '$', 'Total, if any')}
+   <label class="f"><span>What your agent says about interest</span><select data-mkt="comp" data-u="t">${[['', 'Not sure yet'], ['hot', 'Other offers likely'], ['normal', 'Normal'], ['slow', 'Not much interest']].map(([v, l]) => `<option value="${v}"${m.comp === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+   <div id="opt-list">${optListHTML(h)}</div></section>`;
+}
+function optListHTML(h) {
+  const { opts, dp, cpay } = offerOptions(h);
+  if (!opts.length) return '<p class="k">Add the asking price to see options.</p>';
+  const cur = h.offer || {};
+  return `<div class="opts">${opts.map((x, i) => { const c = x.c, on = cur.price === x.price && (Number(cur.credit) || 0) === (x.credit || 0) && (cur.escMax || 0) === (x.esc || 0);
+    return `<article class="opt${on ? ' on' : ''}"><div class="k">Option ${i + 1}</div><h3>${esc(x.title)}</h3>
+    <div class="optnums"><div><span>${x.esc ? 'Starts at' : 'Offer'}</span><b>${money(x.price)}</b></div><div><span>Monthly${x.esc ? ' at cap' : ''}</span><b>${money(c.monthly.total)}</b></div><div><span>Cash to close</span><b>${money(c.cashToClose)}</b></div></div>
+    <div class="fitpills">${optFit(h, x, cpay).map(([l, t]) => `<span class="fit ${l}">${esc(t)}</span>`).join('')}</div>
+    <p><b>Worth considering when</b> ${esc(x.when)}</p><p><b>Trade-off</b> ${esc(x.trade)}</p>
+    <button type="button" class="btn sm${on ? '' : ' pri'}" data-useopt="${h.id}:${x.id}"${on ? ' disabled' : ''}>${on ? 'In your offer plan' : 'Start my offer plan from this'}</button></article>`; }).join('')}</div>
+  <p class="k" style="margin:10px 0 0">Every option keeps your down payment at ${dp}% and uses ${rateUsed().toFixed(2)}% for the rate. Estimates only; your lender's numbers are final.</p>
+  <div class="agentqs"><b>Questions to ask your agent before you offer</b><ul>${agentQuestions(h, opts).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>`;
+}
+function useOption(hid, id) {
+  const h = S.houses.find(x => x.id === hid); if (!h) return;
+  const x = offerOptions(h).opts.find(o => o.id === id); if (!x) return;
+  h.offer = { ...(h.offer || {}), price: x.price, credit: x.credit || 0, escMax: x.esc || null, escStep: x.esc ? (h.offer || {}).escStep || 1000 : null, cont: { ...((h.offer || {}).cont || {}), ...x.cont } };
+  if (['considering', 'toured'].includes(h.status)) h.status = 'favorite';
+  save(); render(); setTimeout(() => { const f = document.querySelector('[data-o="price"]'); if (f) f.scrollIntoView({ block: 'center' }); }, 60);
+}
+
+// ---------------- What this means for you (Summary tab) ----------------
+// Turns the numbers into plain sentences and, when something is tight, the ways to fix it with the dollar effect of each.
+function pmiYears(c, price) {
+  if (!c.monthly.pmi || !c.loan) return null;
+  const r = rateUsed() / 1200, pay = c.monthly.principalInterest;
+  for (let mth = 1; mth <= 360; mth++) if (C.balanceAfter(r, mth, pay, c.loan) <= price * 0.8) return Math.ceil(mth / 12);
+  return null;
+}
+function houseGuideHTML(h) {
+  if (!priceUsed(h)) return '';
+  const c = houseCost(h), price = priceUsed(h), cpay = comfortPay(), left = usableCash() - c.cashToClose, months = c.monthly.total ? left / c.monthly.total : 0;
+  const ap = Number(S.nums.approved) || 0, N = S.nums, lines = [], ways = [];
+  if (cpay) lines.push(c.monthly.total <= cpay + 1 ? ['ok', `The payment fits your budget`, `About ${money(c.monthly.total)}/month, ${money(cpay - c.monthly.total)} under the most you said is comfortable.`]
+    : ['warn', `The payment is ${money(c.monthly.total - cpay)}/month over your comfortable number`, `About ${money(c.monthly.total)}/month against ${money(cpay)}. Ways to close the gap are below.`]);
+  else lines.push(['info', `About ${money(c.monthly.total)}/month, all in`, 'Add your income and cash in Money to see how this fits your budget.']);
+  lines.push(left < 0 ? ['stop', `You're about ${money(-left)} short of cash to close`, 'See the ways to lower your cash to close below.']
+    : months < 2 ? ['warn', `${money(left)} left after closing`, `That's under 2 months of payments. Many lenders like to see at least that much left (reserves), and it's your cushion for the first surprise repair.`]
+    : ['ok', `${money(left)} left after closing`, `About ${Math.floor(months)} months of payments in reserve.`]);
+  if (ap) lines.push(price <= ap ? ['ok', 'Within your pre-approval', `${money(ap - price)} of room under ${money(ap)}.`] : ['stop', `${money(price - ap)} over your pre-approval`, 'Your lender would need to approve a higher amount, or the price has to come down.']);
+  if (c.monthly.pmi > 0.5) {
+    const y = pmiYears(c, price), fha = N.program === 'fha', usda = N.program === 'usda';
+    lines.push(['info', `Mortgage insurance adds ${money(c.monthly.pmi)}/month`, fha ? (c.downRate < 0.1 ? 'On FHA with under 10% down it stays for the life of the loan unless you refinance later.' : 'On FHA with 10% or more down it comes off after 11 years.') : usda ? 'USDA\'s yearly fee stays for the life of the loan.' : `It can come off once you owe 80% of the price${y ? `, about year ${y} on the normal schedule` : ''}, or sooner with extra payments or a higher appraisal.`]);
+  }
+  const step = C.pmt((rateUsed() + 0.25) / 1200, 360, c.loan) - c.monthly.principalInterest;
+  lines.push(['info', `Each 0.25% on your rate is about ${money(step)}/month here`, `Using ${rateUsed().toFixed(2)}%. Comparing two or three lenders' Loan Estimates is the easiest way to save.`]);
+  // Ways to fix what's tight
+  const dp = planDownPct(h);
+  if (cpay && c.monthly.total > cpay + 1) {
+    const p = priceForPayment(h, cpay, dp); if (p > 0) ways.push(['A lower price', `At ${money(p)} (${pct((price - p) / price)} below) the payment fits.`, 'offer']);
+    let need = null; for (let d = Math.ceil(c.downRate * 100) + 1; d <= 40; d++) { const x = houseCostAt(h, { downPct: d }); if (x.short) break; if (x.monthly.total <= cpay + 1) { need = [d, x]; break; } }
+    if (need) ways.push(['More down', `Putting ${need[0]}% down takes about ${money(need[1].cashToClose - c.cashToClose)} more cash and leaves ${money(usableCash() - need[1].cashToClose)} after closing.`, '']);
+    else ways.push(['More down', 'Your cash doesn\'t stretch far enough to get there with a bigger down payment alone.', '']);
+    const pts = c.loan * 0.01; ways.push(['Buy down the rate', `About ${money(pts)} (1 point) often lowers the rate around 0.25%, saving about ${money(step)}/month. A seller credit can pay for it.`, 'offer']);
+    if (comfortable()) ways.push(['Houses closer to your range', `Your comfortable price is about ${money(round1k(comfortable().price))} at today's numbers.`, '']);
+  }
+  if (left < 0 || months < 2) {
+    const cap = c.sellerCreditCap - c.sellerCredit; if (cap > 500) ways.push(['Seller help with closing costs', `Your loan allows up to ${money(cap)} more from the seller toward your costs.`, 'offer']);
+    ways.push(['Down payment assistance', 'Many states and counties offer grants or second loans for first-time buyers.', 'topic:downpayment']);
+    if (c.downRate * 100 > minDownPct() + 0.5) ways.push(['A smaller down payment', `Your loan type allows as little as ${minDownPct()}% down; that keeps more cash in the bank but raises the payment.`, 'money']);
+    ways.push(['Ask lenders about credits', 'A slightly higher rate can come with a lender credit toward closing costs.', 'lenders']);
+  }
+  ways.splice(6);
+  const act = t => !t ? '' : t === 'offer' ? `<button type="button" class="term" data-htab="offer">Offer options</button>` : t.startsWith('topic:') ? `<button type="button" class="term" data-topic="${t.slice(6)}">Learn more</button>` : `<button type="button" class="term" data-go="${t}">Open ${t === 'money' ? 'Money' : 'Lenders'}</button>`;
+  return `<section class="card" id="h-guide"><h2 style="font-size:19px;margin-bottom:2px">What this means for you</h2><p class="k" style="margin:0 0 12px">Your numbers and this house, in plain words.</p>
+   <div class="guide">${lines.map(([l, t, d]) => `<div class="gline ${l}"><i aria-hidden="true"></i><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('')}</div>
+   ${ways.length ? `<h3 style="font-size:16px;margin:16px 0 6px">Ways to make it work</h3><div class="ways">${ways.map(([t, d, a]) => `<div class="way"><b>${esc(t)}</b><span>${esc(d)}</span>${act(a)}</div>`).join('')}</div>` : ''}
+   <p style="margin:14px 0 0"><button type="button" class="btn sm" data-htab="offer">See offer options for this house →</button></p></section>`;
+}
+
+// ---------------- Home: what needs a decision now ----------------
+function attentionHTML() {
+  const items = [];
+  S.houses.filter(h => h.status !== 'passed').forEach(h => {
+    const rs = h.rounds || [], last = rs[rs.length - 1];
+    if (last && last.who === 'seller' && last.status === 'counter') items.push(['warn', `The seller countered on ${h.address}`, `${money(last.price)}${last.credit ? ' with a ' + money(last.credit) + ' credit' : ''}. See what it does to your payment and cash, and your options, before you answer.`, h.id, 'Review the counter']);
+    else if (mktOf(h).comp === 'hot' && !rs.length) items.push(['info', `${h.address} may get several offers`, 'See the offer options, including one that rises to beat other offers up to a cap you choose.', h.id, 'See offer options']);
+  });
+  const t = todayRate(S.nums.program);
+  const rate = t ? `<button type="button" class="ratechip" data-rateinfo="n">Today's average ${PROG_NAME[S.nums.program] || ''} rate: <b>${t.rate.toFixed(2)}%</b>${t.weekAgo != null ? ` · ${t.rate > t.weekAgo ? 'up' : t.rate < t.weekAgo ? 'down' : 'flat'} this week` : ''} ⓘ</button>` : '';
+  if (!items.length && !rate) return '';
+  return `<section class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div class="k">Needs your attention</div>${rate}</div>
+   ${items.map(([l, t2, d, hid, btn]) => `<div class="gline ${l}" style="margin-top:12px"><i aria-hidden="true"></i><div style="flex:1"><b>${esc(t2)}</b><span>${esc(d)}</span></div><button type="button" class="btn sm" data-houseoffer="${hid}">${btn}</button></div>`).join('')}</section>`;
+}
+
+// ---------------- Today's mortgage rates ----------------
+// The calculators start from today's average rate for the chosen loan type (api/rates.js, public data via FRED),
+// until the buyer types their own rate or picks a lender's quote. Without live data, a planning guess is used and labeled.
+const RATE_GUESS = 7.25;
+let MKT = null, mktTried = false;
+const RATE_KEY = { conventional: 'conventional', fha: 'fha', va: 'va', usda: 'usda' };
+const PROG_NAME = { conventional: 'conventional', fha: 'FHA', va: 'VA', usda: 'USDA' };
+function todayRate(program) { const p = MKT && MKT.programs; return p ? p[RATE_KEY[program] || 'conventional'] || p.conventional || null : null; }
+const shortDate = s => { const d = parseD(s); return d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
+async function loadRates() {
+  if (mktTried) return; mktTried = true;
+  if (!ON_SITE) return;
+  try { const r = await fetch('/api/rates'); if (!r.ok) return; MKT = await r.json(); } catch (e) { return; }
+  applyTodayRates(true);
+}
+// Put today's average in every rate the buyer hasn't set themselves.
+function applyTodayRates(redraw) {
+  let changed = false;
+  const tw = todayRate(W.program);
+  if (tw && W.rateSrc !== 'user') { W.rate = r2(tw.rate); W.rateSrc = 'today'; saveW(); changed = true; }
+  const tn = todayRate(S.nums.program);
+  if (tn && !S.demo && S.onboarded && S.nums.rateSrc !== 'user') { S.nums.rate = r2(tn.rate); S.nums.rateSrc = 'today'; save(); changed = true; }
+  if (S.demo && tn && S.nums.rateSrc !== 'user') { S.nums.rate = r2(tn.rate); S.nums.rateSrc = 'today'; changed = true; }
+  const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (redraw && changed && !busy && !(document.querySelector('dialog[open]'))) render();
+}
+// When the loan type changes, follow it with that type's average (unless the buyer typed a rate).
+function rateForProgram(where) {
+  const t = todayRate(where === 'w' ? W.program : S.nums.program); if (!t) return;
+  if (where === 'w' && W.rateSrc !== 'user') { W.rate = r2(t.rate); W.rateSrc = 'today'; saveW(); const el = document.querySelector('[data-w="rate"]'); if (el) el.value = W.rate; }
+  if (where === 'n' && S.nums.rateSrc !== 'user') { S.nums.rate = r2(t.rate); S.nums.rateSrc = 'today'; const el = document.querySelector('[data-n="rate"]'); if (el) el.value = S.nums.rate; }
+}
+// The small line under every rate field: where the number came from, with a button that explains.
+function rateHint(where) {
+  const prog = where === 'w' ? W.program : S.nums.program, src = where === 'w' ? W.rateSrc : S.nums.rateSrc, t = todayRate(prog);
+  const what = t ? (src === 'user' ? `Your rate. Today's ${PROG_NAME[prog]} average: ${t.rate.toFixed(2)}%` : `Today's ${PROG_NAME[prog]} average (${shortDate(t.date)})`) : (src === 'user' ? 'Your rate' : 'A planning guess, not today\'s rate');
+  return `${what} · <button type="button" class="term" data-rateinfo="${where}">Where this comes from</button>`;
+}
+// A one-line rate badge for result panels.
+function rateBadge(where) {
+  const prog = where === 'w' ? W.program : S.nums.program, rate = where === 'w' ? W.rate : rateUsed(), t = todayRate(prog);
+  return `<button type="button" class="ratechip" data-rateinfo="${where}"><b>${Number(rate || 0).toFixed(2)}%</b> ${t && Math.abs(rate - t.rate) < 0.006 ? 'today\'s average' : 'rate used'} ⓘ</button>`;
+}
+function rateInfoDlg(where) {
+  const prog = where === 'w' ? W.program : S.nums.program, mine = where === 'w' ? W.rate : S.nums.rate, src = where === 'w' ? W.rateSrc : S.nums.rateSrc;
+  const t = todayRate(prog), wk = MKT && MKT.weekly, base = t ? t.rate : Number(mine) || RATE_GUESS;
+  const pay = r => C.pmt(r / 1200, 360, 300000), step = pay(base + 0.25) - pay(base);
+  const mv = (now, then) => then == null ? '' : `${now > then ? 'up' : now < then ? 'down' : 'no change'}${now !== then ? ' ' + Math.abs(now - then).toFixed(2) + ' points' : ''} (from ${then.toFixed(2)}%)`;
+  const live = t ? `<div class="ratebig"><span class="k">30-year fixed, ${PROG_NAME[prog]} · rates locked ${shortDate(t.date)}</span><b>${t.rate.toFixed(2)}%</b></div>
+    <div class="kv"><span>A week earlier</span><b>${mv(t.rate, t.weekAgo) || '—'}</b></div>
+    <div class="kv"><span>A month earlier</span><b>${mv(t.rate, t.monthAgo) || '—'}</b></div>
+    <div class="kv"><span>Range over the last 30 days</span><b>${t.low30.toFixed(2)}% to ${t.high30.toFixed(2)}%</b></div>
+    ${wk ? `<div class="kv"><span>Freddie Mac weekly survey (${shortDate(wk.date)})</span><b>${wk.rate.toFixed(2)}%</b></div>` : ''}
+    <h3 style="font-size:16px;margin:16px 0 4px">Where it comes from</h3>
+    <p style="margin:0">The average rate on loans that buyers actually locked with lenders that business day, from the Optimal Blue Mortgage Market Indices, published the next business day on <a href="${esc(MKT.source.dailyUrl)}" target="_blank" rel="noopener">FRED</a> (Federal Reserve Bank of St. Louis). We check it several times a day. The weekly number is Freddie Mac's survey, the one you hear on the news.</p>`
+    : `<div class="ratebig"><span class="k">Planning guess</span><b>${RATE_GUESS.toFixed(2)}%</b></div><p style="margin:8px 0 0">Today's average rate isn't available right now${ON_SITE ? '' : ' in this preview'}. On the live site this fills in every day from public data, so the estimates start from what lenders are actually charging.</p>`;
+  sdlg(`<h2 style="font-size:22px;margin-bottom:10px">Today's mortgage rate</h2>${live}
+    <h3 style="font-size:16px;margin:16px 0 4px">Your rate could be different</h3>
+    <ul class="plain"><li><b>Credit score:</b> lower scores usually pay more.</li><li><b>Down payment:</b> less than 20% down can mean a higher rate or mortgage insurance.</li><li><b>Points:</b> paying points at closing buys a lower rate; lender credits do the opposite.</li><li><b>Loan type and house:</b> FHA, VA, condos, second homes and jumbo loans all price differently.</li><li><b>Timing:</b> rates move every day. Yours is set only when you lock it with a lender.</li></ul>
+    <p style="margin:12px 0 0">On a $300,000 loan, every 0.25% changes the monthly payment by about <b>${money(step)}</b>. Your lender's Loan Estimate shows your real rate; put it in Lenders and every house updates.</p>
+    ${src === 'user' && t ? `<p class="k" style="margin:10px 0 0">You're using your own rate (${Number(mine).toFixed(2)}%).</p>` : ''}
+    <div class="row" style="justify-content:flex-end;margin-top:14px">${src === 'user' && t ? `<button type="button" class="btn" data-ratetoday="${where}">Use today's average</button>` : ''}<button type="button" class="btn sm" data-sclose="1">Close</button></div>`);
+}
+function rateClick(d) {
+  if (d.rateinfo) { rateInfoDlg(d.rateinfo); return true; }
+  if (d.ratetoday) { if (d.ratetoday === 'w') W.rateSrc = ''; else S.nums.rateSrc = ''; applyTodayRates(false); sdlgClose(); render(); return true; }
+  return false;
+}
+
 // ================= Privacy page =================
 // Written to match what the site actually does. Update it whenever data handling changes.
 const PRIVACY_UPDATED = 'December 17, 2026';
@@ -3106,7 +3414,7 @@ function affordPage() {
     ${W.ownPlan === 'keep' ? wf('homePay', 'Its monthly mortgage payment', 'mo', 'Counted as a debt because you\'ll keep paying it', '1,600') : `<details><summary class="sum">Selling costs (${W.commission}% agent pay, ${W.transfer}% transfer tax)</summary><div class="grid2 tight" style="margin-top:8px">${wf('commission', 'Agent pay', '%', 'Negotiable; often 5–6% total', '5.5')}${wf('transfer', 'Seller\'s transfer tax', '%', 'Varies by state and town', '1')}${wf('sellOther', 'Other selling costs', '$', 'Repairs, title, attorney', '3,000')}</div></details>
     <div class="eqbox" id="w-eq"></div>`}</div>` : '<p class="k" style="margin:0">Skip this if you rent or live with family.</p>'}</section>
   <section class="card"><div class="stepn">4</div><h2 class="tool-h">The loan</h2><div class="stack">${progSelect()}
-    <div class="grid2 tight">${wf('rate', 'Interest rate', '%', 'Assumed; your lender quotes the real one', '7.25')}${scoreSelect()}</div>
+    <div class="grid2 tight">${wf('rate', 'Interest rate', '%', rateHint('w'), '7.25')}${scoreSelect()}</div>
     <details><summary class="sum">More assumptions</summary><div class="grid2 tight" style="margin-top:8px">${wf('taxRate', 'Property tax per year', '%', 'Of price; varies a lot by town', '1.25')}${wf('insMo', 'Homeowners insurance', 'mo', 'Get quotes for real numbers', '150')}${wf('closing', 'Closing costs', '%', 'Of price, often 2–5%', '3')}
     <label class="f chk"><input type="checkbox" data-w="firstTime" data-u="b" class="cb"${W.firstTime ? ' checked' : ''}>A buyer is a first-time buyer</label></div></details></div></section>
   </div>
@@ -3153,7 +3461,7 @@ function paymentPage() {
   <div class="g2 tool-grid"><section class="card"><div class="stack">
    ${wStateField()}
    ${wf('price', 'Home price', '$', '', '400,000')}
-   <div class="grid2 tight">${wf('downPct', 'Down payment', '%', 'Percent of the price', '10')}${wf('rate', 'Interest rate', '%', 'Assumed; your lender quotes the real one', '7.25')}</div>
+   <div class="grid2 tight">${wf('downPct', 'Down payment', '%', 'Percent of the price', '10')}${wf('rate', 'Interest rate', '%', rateHint('w'), '7.25')}</div>
    <div class="f"><span style="font-weight:600;font-size:14px">Loan length</span>${wseg('term', [[30, '30 years'], [15, '15 years']])}</div>
    ${progSelect()}
    <div class="grid2 tight">${wf('taxRate', 'Property tax per year', '%', 'Of price. Listings show the real tax bill.', '1.25')}${wf('insYear', 'Homeowners insurance per year', '$', 'Get quotes for real numbers', '1,800')}${wf('hoa', 'HOA or condo dues', 'mo', 'If any', '0')}${scoreSelect()}</div>
@@ -3471,6 +3779,7 @@ function home() {
    <p class="k" style="margin:14px 0 0">${s.tasks.length - open.length} of ${s.tasks.length} steps done in ${esc(s.name.toLowerCase())}. <button type="button" class="term" data-go="roadmap">See all steps and what to expect</button></p>`
     : `<h2 style="font-size:clamp(22px,3vw,28px);margin:6px 0 14px">You've finished ${esc(s.name.toLowerCase())}</h2><button type="button" class="btn pri" data-advance="1">${cur < 5 ? 'Go to ' + STAGES[cur + 1].name : 'Done'}</button>`}
   </section>
+  ${attentionHTML()}
   ${next.length ? `<section class="card" style="margin-top:18px"><div class="k" style="margin-bottom:4px">Coming up</div>${next.map(d => { const n = daysFrom(d.when); return `<div class="kv"><span>${esc(d.label)}</span><b class="${n < 0 ? 'late' : n <= 3 ? 'soon' : ''}">${nice(d.when)} · ${rel(n)}</b></div>`; }).join('')}</section>` : ''}
   <section class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div class="k">Your home file</div><button type="button" class="term" data-go="file">See everything</button></div>
    <div class="tiles" style="margin-top:10px">${tiles.map(k => { const [v, sub] = tileVal(k); return `<button type="button" class="tile" data-go="${k}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k === 'houses' ? 'houses' : items[k][1]]}</svg><b>${esc(v)}</b><small>${esc(sub)}</small></button>`; }).join('')}</div></section>`;
@@ -3482,10 +3791,10 @@ function setField(t) {
   const n = () => num(val);
   const h = () => S.houses.find(x => x.id === houseId);
   if (d.wstate != null) { wSetState(val); return 'later'; }
-  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); saveW(); return 'site'; }
+  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.w === 'rate') W.rateSrc = 'user'; if (d.w === 'program') rateForProgram('w'); saveW(); return 'site'; }
   if (d.addstate != null) { if (val) addBuyState(val); return 'later'; }
   if (d.hstate != null) { const x = S.houses.find(y => y.id === d.hstate); if (x) x.state = val; return 'later'; }
-  if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); return 'money'; }
+  if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.n === 'rate') S.nums.rateSrc = 'user'; if (d.n === 'program') rateForProgram('n'); return 'money'; }
   if (d.h != null) { const x = h(); if (!x) return; if (['zillow', 'mls', 'link2'].includes(d.h)) { x[d.h] = val.trim(); return 'links'; } x[d.h] = ['notes', 'status', 'tour'].includes(d.h) ? val : n(); return ['notes', 'status', 'tour'].includes(d.h) ? null : 'house'; }
   if (d.fee != null) { S.fees = (S.fees || DEFAULT_FEES).map(f => ({ ...f })); const f = S.fees.find(x => x.id === d.fee); if (f) f.amount = n() || 0; return 'house'; }
   if (d.basis != null) { S.costBasis = val; return 'later'; }
@@ -3496,6 +3805,7 @@ function setField(t) {
   if (d.ospn != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer.sellerPays = x.offer.sellerPays || {}; x.offer.sellerPays[d.ospn] = n(); return 'house'; }
   if (d.ot != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer[d.ot] = val; return null; }
   if (d.cvp != null) { cvpAmount = n(); return 'later'; }
+  if (d.mkt != null) { const x = h(); if (!x) return; x.mkt = x.mkt || {}; x.mkt[d.mkt] = d.u === 't' ? val : n(); return 'opts'; }
   if (d.c != null) { S.contract[d.c] = val; return 'later'; }
   if (d.t != null) { const [r, f] = d.t.split(':'); S.team[r] = S.team[r] || {}; S.team[r][f] = cb ? t.checked : val; return null; }
   if (d.dw != null) { S.docs[d.dw + ':where'] = val; return null; }
@@ -3520,6 +3830,7 @@ function liveUpdate(kind) {
     if ($('h-scen')) $('h-scen').innerHTML = scenariosHTML(x);
     const sh = $('h-sheet'); if (sh && !sh.contains(document.activeElement)) { const open = sh.querySelector('details') && sh.querySelector('details').open; sh.innerHTML = costSheetHTML(x); if (open) sh.querySelector('details').open = true; }
     if ($('o-sum')) { const c = houseCost(x); $('o-sum').innerHTML = offerSum(x, c); drawOfferWarn(x); drawFindings($('h-flags'), c.findings, 'h'); const cv = $('cvp'); if (cv && !cv.contains(document.activeElement)) cv.outerHTML = cvpHTML(x); } }
+  if (kind === 'opts' || kind === 'house') { const x = S.houses.find(y => y.id === houseId); if (x) { const ol = $('opt-list'); if (ol) ol.innerHTML = optListHTML(x); const g = $('h-guide'); if (g && !g.contains(document.activeElement)) g.outerHTML = houseGuideHTML(x); } }
   if (kind === 'repairs') { const x = S.houses.find(y => y.id === houseId); if (x) $('rep-list').innerHTML = repairsHTML(x); }
 }
 document.addEventListener('input', e => {
@@ -3548,6 +3859,8 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (t.id === 'dlg-yes') { const f = pendingYes; closeDlg(); if (f) f(); return; }
   if (t.id === 'dlg-x') { closeDlg(); return; }
+  if (rateClick(d)) return;
+  if (d.useopt) { const [hid, id] = d.useopt.split(':'); useOption(hid, id); return; }
   if (d.tourgo) { tourStep += +d.tourgo; showStep(); return; }
   if (d.tourend) { endTour(); if (d.tourend === 'own') exitDemo('signin'); else if (d.tourend === 'site') exitDemo(''); else render(); return; }
   if (d.tourstart) { startDemo(); return; }
@@ -3572,6 +3885,7 @@ document.addEventListener('click', e => {
   if (d.advance) { const i = stageIdx(S.stage); if (i < 5) { S.stage = STAGES[i + 1].id; S.viewStage = null; save(); rerender(); } return; }
   if (d.back) { const i = stageIdx(S.stage); if (i > 0) { S.stage = STAGES[i - 1].id; S.viewStage = null; save(); render(); } return; }
   if (d.house) { go('houses', { house: d.house }); return; }
+  if (d.houseoffer) { go('houses', { house: d.houseoffer }); houseTab = 'offer'; render(); window.scrollTo(0, 0); return; }
   if (d.hfilter) { houseFilter = d.hfilter; render(); return; }
   if (d.hview) { hView = d.hview; render(); return; }
   if (t.id === 'a-look') { runLookup(); return; }
@@ -3651,7 +3965,8 @@ if (start.startsWith('/')) { const r = start.slice(1); if (r === 'demo') startDe
 else if (GROUP[start] && canPortal()) { view = start; mode = 'portal'; render(); }
 else if (GROUP[start]) siteGo('signin');
 else siteGo('');
-window.KeydayDebug = { get A() { return A; }, get S() { return S; }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
+loadRates();
+window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; } }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">Keyday website</button>'; foot.appendChild(w); }
 applyTextSize();
