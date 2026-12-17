@@ -28,6 +28,28 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 4. FEMA flood zone lookup; Loan Estimate decoder by section; insurance adjusted by house risks; "what changed" with the dollar impact; confidence tier and date on key numbers; per-house scorecard from the buyer's own ratings.
 5. Stripe Checkout in test mode for passes; the portal unlocks on a successful payment.
 
+## Out of date in the current site (fix early)
+
+- Pricing page, unlock dialog and FAQ still say $79, 18 months, up to 3 projects and a 30-day refund (`prototype/src/site.js`, `PASS_MONTHS`, `MAX_PROJECTS`). Decided instead: free first house, one project per account, passes of 1/3/12 months (prices TBD), refunds by request for mistakes and double charges only. Use placeholder prices until Zach sets them.
+- The brand name "Keyday" is hard-coded about 70 times. Move it into one constant before the rename.
+- Accounts and projects are simulated in the browser (`ACCT` in `prototype/src/core.js`); they become Supabase.
+- Address lookups have only a per-visitor daily cap; add a monthly cap that fits the RentCast plan (each lookup uses 2 RentCast requests; the free plan has 50 a month).
+
+## Agreed but not built yet
+
+- Free accounts with saved work; "email me these results" on every free tool; opt-in mailing list.
+- Free-house gating and AI allowances (free house: about 1 records check, 3 documents, 3 questions; paid: generous monthly cap that never stops a task midway, with a notice near the limit).
+- Reading insurance quotes and binders as a document type; the quote replaces the estimate.
+- Strip people's names from stored document results.
+- FEMA flood zone lookup (free NFHL map service) instead of web search.
+- Loan Estimate decoder by section (A origination, B can't shop, C can shop) kept apart from taxes and prepaids.
+- Insurance adjusted for house risks found in inspections or disclosures (old roof, knob-and-tube wiring, flood zone).
+- "What changed" messages with the dollar impact; Verified / Estimated / Unconfirmed labels with the date checked and a one-line "how we got this".
+- Per-house scorecard from the buyer's own ratings and notes (categories TBD).
+- Read-only share link for an agent or lender; optional cash reserves check.
+- Tagline "Know the numbers before you make the offer."
+- Stripe Checkout (test mode first), Stripe Tax for PA, terms of use and privacy policy pages.
+
 ## How the code is laid out
 
 | Path | What it is |
