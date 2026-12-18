@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/rates-refresh.js
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - run: |
           git config user.name "market-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -199,7 +199,7 @@ function attentionHTML() {
     else if (mktOf(h).comp === 'hot' && !rs.length && !S.houses.some(x => x.deal && !dealProgress(x).walked)) items.push(['info', `${h.address} may get several offers`, 'See the offer options, including one that rises to beat other offers up to a cap you choose.', h.id, 'See offer options']);
   });
   const t = todayRate(S.nums.program);
-  const rate = t ? `<button type="button" class="ratechip" data-rateinfo="n">Today's average ${PROG_NAME[S.nums.program] || ''} rate: <b>${t.rate.toFixed(2)}%</b>${t.weekAgo != null ? ` · ${t.rate > t.weekAgo ? 'up' : t.rate < t.weekAgo ? 'down' : 'flat'} this week` : ''} ⓘ</button>` : '';
+  const rate = t ? `<button type="button" class="ratechip" data-rateinfo="n">${rateWord()} average ${rateWeekly() ? '30-year' : PROG_NAME[S.nums.program] || ''} rate: <b>${t.rate.toFixed(2)}%</b>${t.weekAgo != null ? ` · ${t.rate > t.weekAgo ? 'up' : t.rate < t.weekAgo ? 'down' : 'flat'} this week` : ''} ⓘ</button>` : '';
   if (!items.length && !rate) return '';
   return `<section class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div class="k">Needs your attention</div>${rate}</div>
    ${items.map(([l, t2, d, hid, btn]) => `<div class="gline ${l}" style="margin-top:12px"><i aria-hidden="true"></i><div style="flex:1"><b>${esc(t2)}</b><span>${esc(d)}</span></div><button type="button" class="btn sm" data-houseoffer="${hid}">${btn}</button></div>`).join('')}</section>`;
