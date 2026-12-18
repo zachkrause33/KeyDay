@@ -46,7 +46,7 @@ function render() {
   if (mode === 'site') { $('view').innerHTML = siteView(); afterSite(); return; }
   if (!S.onboarded) { $('view').innerHTML = onboarding(); return; }
   const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
-  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><label class="demostage">See step <select data-demostage="1" aria-label="See the sample at a different step">${STAGES.map((x, i) => `<option value="${x.id}"${x.id === S.stage ? ' selected' : ''}>${i + 1}. ${x.name}</option>`).join('')}</select></label><span class="row"><button type="button" class="btn sm" data-exitdemo="1">Back to the website</button><button type="button" class="btn sm pri" data-site="signin">Try it free on your first house</button></span></div>` : '') + r();
+  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><label class="demostage">See step <select data-demostage="1" aria-label="See the sample at a different step">${STAGES.map((x, i) => `<option value="${x.id}"${x.id === S.stage ? ' selected' : ''}>${i + 1}. ${x.name}</option>`).join('')}</select></label><span class="row"><button type="button" class="btn sm" data-exitdemo="1"><span class="wide-only">Back to the website</span><span class="narrow-only">Exit</span></button><button type="button" class="btn sm pri" data-site="signin"><span class="wide-only">Try it free on your first house</span><span class="narrow-only">Try it free</span></button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
   if (view === 'ask') initAsk();
 }
@@ -171,7 +171,7 @@ function setField(t) {
   if (d.fy != null) { if (t.checked) S.firstyear[d.fy] = 1; else delete S.firstyear[d.fy]; return 'later'; }
   if (d.agree != null) { if (t.checked) S.agreeCheck[d.agree] = 1; else delete S.agreeCheck[d.agree]; return 'later'; }
   if (d.prof != null) { S.profile[d.prof] = val; if (d.prof === 'state') applyStateAssumptions(); return 'later'; }
-  if (d.dldone != null) { S.contract.items[+d.dldone].done = t.checked; return 'later'; }
+  if (d.dldone != null) { const it = S.contract.items[+d.dldone]; it.done = t.checked; const dh = it.cont && S.houses.find(x => x.id === S.contract.houseId && x.deal); if (dh) { const cur = (dh.deal.st[it.cont] || {}).s; if (t.checked && !['ok', 'resolved', 'waived'].includes(cur)) dh.deal.st[it.cont] = { s: 'ok', date: todayISO() }; if (!t.checked && ['ok', 'resolved', 'waived'].includes(cur)) dh.deal.st[it.cont] = { s: 'pending' }; } return 'later'; }
   if (d.dldate != null) { S.contract.items[+d.dldate].date = val; return 'later'; }
   if (d.dllabel != null) { S.contract.items[+d.dllabel].label = val; return null; }
   if (d.rdec != null) { const x = h(); const r = x && x.repairs.find(y => y.id === d.rdec); if (r) r.decision = val; return 'repairs'; }
@@ -187,7 +187,7 @@ function liveUpdate(kind) {
     if ($('h-scen')) $('h-scen').innerHTML = scenariosHTML(x);
     const sh = $('h-sheet'); if (sh && !sh.contains(document.activeElement)) { const open = sh.querySelector('details') && sh.querySelector('details').open; sh.innerHTML = costSheetHTML(x); if (open) sh.querySelector('details').open = true; }
     if ($('o-sum')) { const c = houseCost(x); $('o-sum').innerHTML = offerSum(x, c); drawOfferWarn(x); drawFindings($('h-flags'), c.findings, 'h'); const cv = $('cvp'); if (cv && !cv.contains(document.activeElement)) cv.outerHTML = cvpHTML(x); } }
-  if (kind === 'opts' || kind === 'house') { const x = S.houses.find(y => y.id === houseId); if (x) { const ol = $('opt-list'); if (ol) ol.innerHTML = optListHTML(x); const g = $('h-guide'); if (g && !g.contains(document.activeElement)) g.outerHTML = houseGuideHTML(x); } }
+  if (kind === 'opts' || kind === 'house') { const x = S.houses.find(y => y.id === houseId); if (x) { const ol = $('opt-list'); if (ol) ol.innerHTML = optListHTML(x); const rd = $('rounds'); if (rd && !x.deal && ['plan', 'sent', 'answer'].includes(offerStage(x)) && !rd.contains(document.activeElement) && !$('round-form')) rd.innerHTML = roundsHTML(x); const g = $('h-guide'); if (g && !g.contains(document.activeElement)) g.outerHTML = houseGuideHTML(x); } }
   if (kind === 'repairs') { const x = S.houses.find(y => y.id === houseId); if (x) $('rep-list').innerHTML = repairsHTML(x); }
 }
 document.addEventListener('input', e => {

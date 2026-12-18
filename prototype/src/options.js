@@ -35,14 +35,14 @@ function offerOptions(h) {
   const keep = { ...((h.offer || {}).cont || { inspection: true, appraisal: true, financing: true }) };
   if (last && last.who === 'seller' && last.status === 'counter' && mine) {
     const ac = mk({ id: 'counter', title: `Accept their counter: ${money(last.price)}${last.credit ? ' with ' + money(last.credit) + ' credit' : ''}`, price: last.price, credit: last.credit || 0, cont: keep,
-      when: 'The counter fits your numbers and the house is the one you want. Ending the back-and-forth now avoids losing it to another buyer.',
+      when: 'The counter fits your numbers and the house is the one you want. Ending the back-and-forth now removes the chance another offer comes in first.',
       trade: `Compared with your last offer, about ${money(0)} more a month and ${money(0)} more cash to close.${o.walkAway ? ` It's ${last.price <= o.walkAway ? money(o.walkAway - last.price) + ' under' : money(last.price - o.walkAway) + ' over'} your walk-away price.` : ''}` });
     const was = houseCostAt(h, { price: mine.price, credit: mine.credit || 0, downPct: dp });
     ac.trade = ac.trade.replace(money(0), money(Math.max(0, ac.c.monthly.total - was.monthly.total))).replace(money(0), money(Math.max(0, ac.c.cashToClose - was.cashToClose)));
     opts.push(ac);
     const midP = round500((last.price + mine.price) / 2), midC = round500(((last.credit || 0) + (mine.credit || 0)) / 2);
     if (midP !== last.price || midC !== (last.credit || 0)) opts.push(mk({ id: 'middle', title: `Meet in the middle: ${money(midP)}${midC ? ' with ' + money(midC) + ' credit' : ''}`, price: midP, credit: midC, cont: keep,
-      when: 'You want to show good faith but think there\'s still room. Splitting the difference is the most common counter.',
+      when: 'You want to show good faith but think there\'s still room. Many buyers counter somewhere between the two prices; ask your agent what\'s typical here.',
       trade: 'Another round takes a day or two, and the seller may hold firm. Ask your agent whether anything else matters more to the seller, like the closing date.' }));
   }
   opts.push(mk({ id: 'list', title: 'Asking price, keep every protection', price: L, credit: 0, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
@@ -56,7 +56,7 @@ function offerOptions(h) {
       when: why.length ? `The seller may be ready to talk: ${why.join(' and ')}.` : 'There\'s no sign of a rush. Starting a little lower leaves room to meet in the middle.',
       trade: `Saves about ${money(base.monthly.total - houseCostAt(h, { price, credit: 0, downPct: dp }).monthly.total)}/month. The seller may counter or say no, and if another buyer offers more you could lose the house.` }));
   }
-  const want = round500(Math.min(base.sellerCreditCap, base.closingCosts + base.prepaids));
+  const want = Math.floor(Math.min(base.sellerCreditCap, base.closingCosts + base.prepaids) / 500) * 500;
   if (want >= 1000) opts.push(mk({ id: 'credit', title: `Asking price, seller pays ${money(want)} of your closing costs`, price: L, credit: want, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
     when: 'Cash is your tight spot more than the monthly payment. This keeps more money in your account after closing.',
     trade: `The seller nets ${money(want)} less, which feels the same to them as a lower price, but your payment doesn't drop. Your loan lets the seller pay up to ${money(base.sellerCreditCap)} here. Some buyers offer above asking by the same amount so the seller nets the same; that only works if the house appraises at the higher price.` }));
@@ -72,6 +72,19 @@ function offerOptions(h) {
     if (top > L + 999) opts.push(mk({ id: 'compete', title: `Asking price, rising to beat other offers up to ${money(top)}`, price: L, esc: top, metricPrice: top, credit: 0, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
       when: 'Several buyers are likely. An escalation clause raises your price automatically, in small steps, up to a cap you choose.',
       trade: `The numbers shown are at the cap. If the house appraises below your final price, your lender goes by the lower value and you cover the gap in cash. ${left > 2000 ? `You'd have about ${money(left)} above your cushion for that.` : 'You have little cash above your cushion for that, so keeping the appraisal protection matters.'}` }));
+  }
+  // Once the seller has countered, only show numbers between your last offer and their counter.
+  const theirs = [...rs].reverse().find(r => r.who === 'seller' && r.status === 'counter');
+  if (theirs && mine) {
+    const lo = Math.min(mine.price, theirs.price), hi = Math.max(mine.price, theirs.price);
+    for (let i = opts.length - 1; i >= 0; i--) { const x = opts[i]; if (['counter', 'middle'].includes(x.id)) continue; if (x.esc || x.price < lo || x.price > hi) opts.splice(i, 1); }
+    if (last && last.who === 'seller' && last.status === 'counter') {
+      opts.push(mk({ id: 'hold', title: `Stand firm at your offer: ${money(mine.price)}${mine.credit ? ' with ' + money(mine.credit) + ' credit' : ''}`, price: mine.price, credit: mine.credit || 0, cont: keep,
+        when: 'You believe your offer is fair, for example if recent sales support it or the house has been sitting.', trade: 'The seller may say no or take another offer. Ask your agent how firm they think the seller is.' }));
+      const cap = theirs.price * (base.sellerCreditCap / L), more = Math.floor(Math.min(cap, base.closingCosts + base.prepaids) / 500) * 500;
+      if (more > (theirs.credit || 0) + 1000) opts.push(mk({ id: 'ctrade', title: `Their price, with ${money(more)} toward your closing costs`, price: theirs.price, credit: more, cont: keep,
+        when: 'The price is acceptable but your cash is tight. Some sellers would rather give a credit than lower the price.', trade: `The seller nets ${money(more - (theirs.credit || 0))} less than their counter. Your payment is the same as accepting their price.` }));
+    }
   }
   return { opts, dp, base, cpay };
 }
@@ -183,7 +196,7 @@ function attentionHTML() {
       return; }
     if (last && last.status === 'accepted') { items.push(['warn', `Your offer on ${h.address} was accepted`, 'Confirm the contract dates and protections so the deadlines start counting.', h.id, 'Set up my deal']); return; }
     if (last && last.who === 'seller' && last.status === 'counter') items.push(['warn', `The seller countered on ${h.address}`, `${money(last.price)}${last.credit ? ' with a ' + money(last.credit) + ' credit' : ''}. See what it does to your payment and cash, and your options, before you answer.`, h.id, 'Review the counter']);
-    else if (mktOf(h).comp === 'hot' && !rs.length) items.push(['info', `${h.address} may get several offers`, 'See the offer options, including one that rises to beat other offers up to a cap you choose.', h.id, 'See offer options']);
+    else if (mktOf(h).comp === 'hot' && !rs.length && !S.houses.some(x => x.deal && !dealProgress(x).walked)) items.push(['info', `${h.address} may get several offers`, 'See the offer options, including one that rises to beat other offers up to a cap you choose.', h.id, 'See offer options']);
   });
   const t = todayRate(S.nums.program);
   const rate = t ? `<button type="button" class="ratechip" data-rateinfo="n">Today's average ${PROG_NAME[S.nums.program] || ''} rate: <b>${t.rate.toFixed(2)}%</b>${t.weekAgo != null ? ` · ${t.rate > t.weekAgo ? 'up' : t.rate < t.weekAgo ? 'down' : 'flat'} this week` : ''} ⓘ</button>` : '';

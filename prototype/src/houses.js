@@ -57,7 +57,11 @@ function houseDetail(h) {
     <label class="f" style="margin-top:8px">Notes, pros and cons<textarea data-h="notes" style="min-height:120px">${esc(h.notes || '')}</textarea></label>
     <label class="f" style="margin-top:12px;max-width:240px">Date you toured<span class="in"><input type="date" data-h="tour" value="${esc(h.tour || '')}"></span></label></section>
     <div>${showingHTML(h, true)}</div></div>`;
-  if (houseTab === 'offer') { const st = offerStage(h); body = offerStepperHTML(h) + (['plan', 'sent', 'answer'].includes(st) ? offerOptionsHTML(h) : '') + offerTabHTML(h); }
+  if (houseTab === 'offer') {
+    const st = offerStage(h), live = ['sent', 'answer'].includes(st), n = live ? offerOptions(h).opts.length : 0;
+    body = offerStepperHTML(h) + (live ? `<section class="card decide" id="rounds" style="margin-bottom:18px">${roundsHTML(h)}</section>` : '')
+      + (st === 'plan' ? offerOptionsHTML(h) : live && n ? `<details class="optfold"><summary>Help me think it through (${n} option${n > 1 ? 's' : ''})</summary>${offerOptionsHTML(h)}</details>` : '') + offerTabHTML(h, live);
+  }
   if (houseTab === 'docs') { readerHouse = h.id; body = docsTabHTML(h); }
   if (houseTab === 'repairs') body = `<div style="max-width:860px"><section class="card"><h2 style="font-size:19px">Repair list</h2><p class="k" style="margin:2px 0 8px">After the inspection, decide for each item: ask the seller to fix it, ask for a credit, ask for a lower price, or handle it yourself.</p>
     <div id="rep-list">${repairsHTML(h)}</div>

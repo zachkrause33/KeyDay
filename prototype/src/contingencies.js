@@ -1,6 +1,7 @@
 // ---------------- Contingencies: what each protection is, how states differ, and the deal after "accepted" ----------------
 // Plain-language explanations only. The buyer's agent or attorney writes the contract; the state's standard form sets the real days.
 const CONT_LIB = {
+  earnest: { name: 'Earnest money deposit', what: 'Your deposit is due to the escrow holder a few days after signing. Paying late can put you in default. Confirm the wiring or check instructions by phone with the escrow holder first.', fixed: true },
   attorney: { name: 'Attorney review', what: 'A short window right after signing when either side\'s attorney can approve the contract, ask for changes, or cancel it.', fixed: true },
   option: { name: 'Option period', what: 'You pay the seller a small option fee for the right to cancel for any reason during this window. Buyers use it for inspections and repair requests. Cancel inside it and your earnest money comes back; the option fee doesn\'t.', fixed: true, negotiated: true },
   duediligence: { name: 'Due diligence period', what: 'You can cancel for any reason before this period ends and get your earnest money back. Get the inspection, appraisal and loan approval done inside it; after it ends, most of those ways out are gone.', fixed: true, negotiated: true },
@@ -67,40 +68,43 @@ let dealPanel = {};   // which step's help is open: { [houseId]: stepId }
 function startDealForm(h) {
   const o = h.offer || {}, list = contsFor(h).filter(x => x.id !== 'insurance' || x.kept);
   return `<form id="deal-form" class="stack" style="gap:10px" data-h="${h.id}"><div class="fd info"><span><b>Congratulations, your offer was accepted</b>Confirm what's in the signed contract and ${BRAND} will track every deadline and walk you through each step.</span></div>
-   <div class="grid2 tight">${fieldT('id', 'df-signed', todayISO(), 'Date everyone signed', 'date')}${fieldT('id', 'df-close', o.closeDate || '', 'Closing date', 'date')}</div>
+   <div class="grid2 tight">${fieldT('id', 'df-signed', todayISO(), 'Date everyone signed', 'date')}${fieldT('id', 'df-close', o.closeDate || '', 'Closing date (from the contract)', 'date')}</div>
    <div class="k">Protections in the signed contract</div>
-   ${list.filter(x => x.id !== 'title').map(x => `<label class="f chk" style="margin:0"><input type="checkbox" class="cb" name="dfc" value="${x.id}"${x.kept ? ' checked' : ''}${x.fixed ? ' disabled' : ''}>${CONT_LIB[x.id].name} · <input type="text" inputmode="numeric" class="mini" name="dfd-${x.id}" value="${x.days || ''}" aria-label="days"> ${x.business ? 'business days' : 'days'}</label>`).join('')}
-   <div class="row"><button type="submit" class="btn pri">Start tracking my deal</button></div></form>`;
+   ${list.filter(x => x.id !== 'title').map(x => `<label class="f chk" style="margin:0"><input type="checkbox" class="cb" name="dfc" value="${x.id}"${x.kept ? ' checked' : ''}${x.fixed ? ' disabled' : ''}>${CONT_LIB[x.id].name} · <input type="text" inputmode="numeric" class="dmini" name="dfd-${x.id}" value="${x.days || ''}" aria-label="days"> ${x.business ? 'business days' : 'days'}</label>`).join('')}
+   <div class="row"><button type="submit" class="btn pri">Start tracking my deal</button></div><p class="k" style="margin:0;font-size:13px">Use the dates in your signed contract. You can change any of them later in Deadlines.</p></form>`;
 }
 function saveDealForm(f) {
   const h = S.houses.find(x => x.id === f.dataset.h); if (!h) return;
   const signed = $('df-signed').value || todayISO(), closing = $('df-close').value || '';
   const kept = new Set([...f.querySelectorAll('input[name=dfc]:checked')].map(i => i.value));
-  const conts = contsFor(h).filter(x => x.fixed || kept.has(x.id)).map(x => ({ id: x.id, days: num((f.querySelector(`[name="dfd-${x.id}"]`) || {}).value) || x.days || 0, business: x.business }));
+  const conts = [{ id: 'earnest', days: 3 }].concat(contsFor(h).filter(x => x.fixed || kept.has(x.id)).map(x => ({ id: x.id, days: num((f.querySelector(`[name="dfd-${x.id}"]`) || {}).value) || x.days || 0, business: x.business })));
   h.deal = { signed, closing, conts, st: {}, asks: [] };
   h.status = 'contract'; if (closing) h.offer.closeDate = closing;
   S.contract = { ...S.contract, houseId: h.id, signed, closing };
   S.contract.items = contractTemplate();
   if (stageIdx(S.stage) < stageIdx('contract')) S.stage = 'contract';
+  ['o-plan', 'o-cont', 'o-walk', 'c-dates'].forEach(k => { S.done[k] = 1; });
   save(); rerender();
 }
 // Where the deal stands, for the stepper and the home page.
 function dealProgress(h) {
   const d = h.deal; if (!d) return null;
-  const steps = d.conts.filter(c => c.id !== 'title').map(c => ({ ...c, st: (d.st[c.id] || {}).s || 'pending', due: dealDue(d, c) }));
+  const steps = d.conts.filter(c => c.id !== 'title').map((c, i) => ({ ...c, i, st: (d.st[c.id] || {}).s || 'pending', due: dealDue(d, c) })).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.i - b.i);
   const open = steps.filter(s => !['ok', 'resolved', 'waived'].includes(s.st));
   return { steps, open, walked: steps.some(s => s.st === 'walked'), clear: !open.length };
 }
 const STEP_LABEL = { pending: 'Waiting', ok: 'Done', issue: 'Needs a decision', resolved: 'Resolved', waived: 'Waived', walked: 'Cancelled', asked: 'Waiting on seller' };
 function dealHTML(h) {
   const d = h.deal, p = dealProgress(h), c = houseCost(h), price = priceUsed(h);
-  if (p.walked) return `<h2 style="font-size:20px;margin-bottom:8px">Your deal</h2><div class="fd warn"><span><b>You cancelled this contract</b>Make sure your agent sent the written notice before the deadline, and ask when your earnest money will be returned.</span></div>`;
+  if (p.walked) return `<h2 style="font-size:20px;margin-bottom:8px">Your deal</h2><div class="fd warn"><span><b>You cancelled this contract</b>Make sure your agent or attorney sent the written notice before the deadline, and ask when your earnest money will be returned. This house is now marked Passed.</span></div><div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn pri" data-go="houses">See my other houses</button><button type="button" class="btn" data-dundo="${h.id}">I marked this by mistake</button></div>`;
   const head = `<h2 style="font-size:20px;margin-bottom:2px">Your deal</h2><p class="k" style="margin:0 0 12px">Signed ${nice(d.signed)}${d.closing ? ` · closing ${nice(d.closing)} (${rel(daysFrom(d.closing))})` : ''} · ${money(price)}${(h.offer || {}).credit ? ` with ${money(h.offer.credit)} credit` : ''}</p>`;
   const nextOpen = p.open[0];
   const steps = p.steps.map(s => {
     const L = CONT_LIB[s.id], late = s.due && daysFrom(s.due) < 0 && !['ok', 'resolved', 'waived'].includes(s.st), isNext = nextOpen && nextOpen.id === s.id;
     const status = `<span class="dstat ${s.st}${late ? ' late' : ''}">${late ? 'Past deadline' : STEP_LABEL[s.st]}</span>`;
-    const body = isNext || s.st === 'issue' || s.st === 'asked' ? stepBody(h, s) : '';
+    const done = ['ok', 'resolved', 'waived'].includes(s.st);
+    const open = isNext || s.st === 'issue' || s.st === 'asked' || dealPanel[h.id + ':open'] === s.id;
+    const body = open ? stepBody(h, s) : done ? stepRecap(h, s) + `<button type="button" class="term" data-dstep="${h.id}:${s.id}:pending" style="margin-top:4px">Change this answer</button>` : `<button type="button" class="term" data-dopen="${h.id}:${s.id}" style="margin-top:4px">Update this step</button>`;
     return `<div class="dstep${isNext ? ' now' : ''} ${s.st}"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${L.name}</b><small>${s.due ? `Deadline ${nice(s.due)} · ${rel(daysFrom(s.due))}` : 'No deadline set'}</small></div>${status}</div>${body}</div>`;
   }).join('');
   const done = p.clear ? `<div class="fd info" style="margin-top:12px"><span><b>Every protection is handled</b>Next: insurance in place, final walkthrough, and closing${d.closing ? ' on ' + nice(d.closing) : ''}. Read your Closing Disclosure the day it arrives.</span></div><button type="button" class="btn pri" data-go="deadlines" style="margin-top:8px">Open my closing checklist</button>` : '';
@@ -110,31 +114,38 @@ function dealHTML(h) {
 function stepBody(h, s) {
   const L = CONT_LIB[s.id], st = (h.deal.st[s.id] || {}), id = `${h.id}:${s.id}`;
   const btns = (...b) => `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${b.join('')}</div>`;
-  const b = (k, label, pri) => `<button type="button" class="btn sm${pri ? ' pri' : ''}" data-dstep="${id}:${k}">${label}</button>`;
+  const b = (k, label) => `<button type="button" class="btn sm" data-dstep="${id}:${k}">${label}</button>`;
+  const cancelNote = `<p class="k" style="margin:6px 0 0;font-size:13px">To cancel, your agent or attorney must send written notice before ${nice(s.due)}.</p>`;
   const why = `<details class="dwhy"><summary>What is this?</summary><p>${esc(L.what)}</p></details>`;
   if (s.id === 'inspection' || s.id === 'option' || s.id === 'duediligence') {
     if (st.s === 'issue' || st.s === 'asked') return why + inspectionPanel(h, s);
-    return why + `<p class="dhint">${s.id === 'inspection' ? 'Book the inspection right away; inspectors fill up and the clock is running.' : 'Book the inspection now, and if you\'re financing, make sure the appraisal and loan approval can happen inside this window.'}</p>` + btns(b('ok', 'Inspection done, nothing big', true), b('issue', 'The inspection found problems'), b('walk', 'I want to cancel'));
+    const fl = houseState(h) === 'FL' ? '<p class="dhint">With Florida\'s AS IS contract the seller doesn\'t have to agree to any repairs; your protection is the right to cancel during the inspection period.</p>' : '';
+    return why + fl + (st.booked ? `<p class="dhint">✓ Inspection booked. When the report is in:</p>` + btns(b('ok', 'Results are in: nothing big'), b('issue', 'Results are in: found problems'), b('walk', 'I want to cancel')) + cancelNote
+      : `<p class="dhint">${s.id === 'inspection' ? 'Book the inspection right away; inspectors fill up and the clock is running.' : 'Book the inspection now, and if you\'re financing, make sure the appraisal and loan approval can happen inside this window.'}</p>` + btns(b('booked', 'I booked the inspection'), b('ok', 'Results are in: nothing big'), b('issue', 'Results are in: found problems')));
   }
   if (s.id === 'appraisal') {
     if (st.s === 'issue') return why + appraisalPanel(h, s);
-    return why + `<p class="dhint">Your lender orders this. Ask them for the appraisal report as soon as it\'s in.</p>` + btns(b('ok', 'Appraised at or above the price', true), b('issue', 'It came in low'));
+    return why + `<p class="dhint">Your lender orders this. Ask them for the appraisal report as soon as it\'s in.</p>` + btns(b('ok', 'Appraised at or above the price'), b('issue', 'It came in low'));
   }
   if (s.id === 'financing') {
-    if (st.s === 'issue') return why + `<div class="fd warn" style="margin-top:8px"><span><b>Before the deadline</b>${esc(L.issue)} Don't open new credit or change jobs until closing. If it can't be fixed in time, your agent can send written notice to cancel and protect your earnest money.</span></div>` + btns(b('ok', 'Fixed: loan approved', true), b('walk', 'Cancel the contract'));
-    return why + `<p class="dhint">Send your lender anything they ask for the same day. You're done when you have a written loan commitment.</p>` + btns(b('ok', 'I have my loan commitment', true), b('issue', 'There\'s a problem with my loan'));
+    if (st.s === 'issue') return why + `<div class="fd warn" style="margin-top:8px"><span><b>Before the deadline</b>${esc(L.issue)} Don't open new credit or change jobs until closing. If it can't be fixed in time, your agent can send written notice to cancel and protect your earnest money.</span></div>` + btns(b('ok', 'Fixed: loan approved'), b('walk', 'Cancel the contract')) + cancelNote;
+    return why + `<p class="dhint">Send your lender anything they ask for the same day. You're done when you have a written loan commitment.</p>` + btns(b('ok', 'I have my loan commitment'), b('issue', 'There\'s a problem with my loan'));
   }
-  if (s.id === 'attorney') return why + btns(b('ok', 'Review done, contract stands', true), b('issue', 'An attorney asked for changes'), b('walk', 'An attorney cancelled it'));
-  if (st.s === 'issue') return why + `<p class="dhint">Talk to your agent before ${nice(s.due)}. Until then you can usually ask for changes or cancel and keep your earnest money.</p>` + btns(b('resolved', 'Sorted out', true), b('walk', 'Cancel the contract'));
-  return why + btns(b('ok', 'Done, no problems', true), b('issue', 'There\'s a problem'), ...(CONT_LIB[s.id].fixed ? [] : [b('waived', 'Not needed')]));
+  if (s.id === 'earnest') return why + btns(b('ok', 'Deposit sent'));
+  if (s.id === 'attorney') return why + btns(b('ok', 'Review done, contract stands'), b('issue', 'An attorney asked for changes'), b('walk', 'An attorney cancelled it'));
+  if (st.s === 'issue') return why + `<p class="dhint">Talk to your agent before ${nice(s.due)}. Until then you can usually ask for changes or cancel and keep your earnest money.</p>` + btns(b('resolved', 'Sorted out'), b('walk', 'Cancel the contract')) + cancelNote;
+  return why + btns(b('ok', 'Done, no problems'), b('issue', 'There\'s a problem'), ...(CONT_LIB[s.id].fixed ? [] : [b('waived', 'Not needed')]));
 }
 // After the inspection: what to ask for, with the effect of each choice, then the seller's answer.
 function inspectionPanel(h, s) {
   const reps = h.repairs || [], total = reps.reduce((a, r) => a + (r.cost || 0), 0), big = reps.filter(r => r.level === 'safety' || r.level === 'big');
   const c = houseCost(h), id = h.id, asks = h.deal.asks || [], last = asks[asks.length - 1], room = Math.max(0, c.sellerCreditCap - c.sellerCredit);
-  const ask = Math.round((big.reduce((a, r) => a + (r.cost || 0), 0) || total) / 500) * 500;
+  const picked = reps.filter(r => r.decision === 'credit' || r.decision === 'price').reduce((a, r) => a + (r.cost || 0), 0), fixN = reps.filter(r => r.decision === 'repair').length;
+  const ask = Math.round((picked || big.reduce((a, r) => a + (r.cost || 0), 0) || total) / 500) * 500;
   let out = `<div class="dpanel">`;
-  if (!reps.length) out += `<p class="dhint">Add what the inspector found in the <button type="button" class="term" data-htab="repairs">Repairs</button> tab (or drop the report in Documents and let AI sort it). Then your options appear here with dollar amounts.</p>`;
+  if (!reps.length) out += `<p class="dhint">Add what the inspector found in the <button type="button" class="term" data-htab="repairs">Repairs</button> tab, or drop the report in Documents and let AI sort it. Then you'll see what a credit, a lower price or repairs would mean in dollars.</p>
+   <div class="dopts"><div class="dopt"><b>Accept the house as it is</b><span>Nothing changes; you budget for the repairs yourself.</span><button type="button" class="btn sm" data-dstep="${id}:${s.id}:resolved">Accept as is</button></div>
+   <div class="dopt"><b>Cancel the contract</b><span>Before ${nice(s.due)}, your earnest money normally comes back.</span><button type="button" class="btn sm" data-dstep="${id}:${s.id}:walk">I want to cancel</button></div></div>`;
   else out += `<p class="dhint">${reps.length} item${reps.length > 1 ? 's' : ''} on your repair list, about <b>${money(total)}</b>${big.length ? `, ${big.length} safety or big-ticket` : ''}. Options to consider with your agent before ${nice(s.due)}:</p>`;
   if (last && last.status === 'sent') {
     out += `<div class="fd info"><span><b>You asked for ${askText(last)}</b>Sent ${nice(last.date)}. What did the seller say?</span></div>
@@ -150,33 +161,38 @@ function inspectionPanel(h, s) {
     out += `<div class="dopts">
      ${credit >= 500 ? opt('credit', `A ${money(credit)} credit at closing`, `Cash to close drops to about ${money(withCredit.cashToClose)}. Your payment stays the same.`, credit < ask ? `Your loan only lets the seller pay ${money(room)} more toward your costs.` : 'You choose your own contractors after closing.') : ''}
      ${opt('price', `${money(ask)} off the price`, `Payment drops to about ${money(lower.monthly.total)}/month; cash to close about ${money(lower.cashToClose)}.`, 'Lowers your property tax basis in many places too.')}
-     ${opt('repairs', `Seller fixes ${big.length || reps.length} item${(big.length || reps.length) > 1 ? 's' : ''} before closing`, 'No change to your numbers.', 'Ask for licensed contractors and receipts; check the work at the final walkthrough.')}
+     ${opt('repairs', `Seller fixes ${fixN || big.length || reps.length} item${(fixN || big.length || reps.length) > 1 ? 's' : ''} before closing`, 'No change to your numbers.', 'Ask for licensed contractors and receipts; check the work at the final walkthrough.')}
      <div class="dopt"><b>Accept the house as it is</b><span>Nothing changes; you budget for the repairs yourself.</span><button type="button" class="btn sm" data-dstep="${id}:${s.id}:resolved">Accept as is</button></div>
-     <div class="dopt"><b>Cancel the contract</b><span>Before ${nice(s.due)}, your earnest money normally comes back.</span><button type="button" class="btn sm" data-dstep="${id}:${s.id}:walk">I want to cancel</button></div></div>`;
+     <div class="dopt"><b>Cancel the contract</b><span>Before ${nice(s.due)}, your earnest money normally comes back. Your agent or attorney must send written notice before the deadline.</span><button type="button" class="btn sm" data-dstep="${id}:${s.id}:walk">I want to cancel</button></div></div>`;
   }
+  out += `<form class="dopt" id="dask-form" data-h="${id}" style="margin-top:8px"><b>${reps.length ? 'Ask for a different amount' : 'Record what you asked for'}</b><div class="row" style="gap:6px;align-items:flex-end;flex-wrap:wrap">${fieldN('id', 'da-amt', '', 'Amount', '$')}<label class="f"><span>As</span><select id="da-kind"><option value="credit">A credit</option><option value="price">Off the price</option></select></label><button type="submit" class="btn sm">I asked for this</button></div></form>`;
   return out + '</div>';
 }
 const askText = a => a.kind === 'credit' ? `a ${money(a.amount)} credit` : a.kind === 'price' ? `${money(a.amount)} off the price` : 'repairs before closing';
 function appraisalPanel(h, s) {
   const st = h.deal.st.appraisal || {}, P = priceUsed(h), V = st.value || 0, id = h.id, c = houseCost(h), dp = c.downRate;
-  if (!V || V >= P) return `<div class="dpanel"><form class="row" id="dval-form" data-h="${id}" style="gap:6px;align-items:flex-end">${fieldN('id', 'dv-val', V || '', 'Appraised value', '$')}<button type="submit" class="btn sm pri">See my options</button></form></div>`;
+  if (!V || V >= P || st.newval) return `<div class="dpanel"><form class="row" id="dval-form" data-h="${id}" style="gap:6px;align-items:flex-end">${fieldN('id', 'dv-val', V || '', 'Appraised value', '$')}<button type="submit" class="btn sm pri">See my options</button></form></div>`;
   const gap = P - V, mid = Math.round((P + V) / 2 / 500) * 500, extra = Math.round(gap * (1 - dp)), left = usableCash() - c.cashToClose - extra;
   const at = p => houseCostAt(h, { price: p });
   const opt = (k, title, eff, note) => `<div class="dopt"><b>${title}</b><span>${eff}</span>${note ? `<small>${note}</small>` : ''}<button type="button" class="btn sm" data-dappr="${id}:${k}">${k === 'walk' ? 'I want to cancel' : 'This is what we agreed'}</button></div>`;
-  return `<div class="dpanel"><p class="dhint">Appraised at <b>${money(V)}</b>, ${money(gap)} under your price. Your lender lends based on the lower number. Options to consider with your agent:</p><div class="dopts">
+  return `<div class="dpanel"><form class="row" id="dval-form" data-h="${id}" style="gap:6px;align-items:flex-end;margin-bottom:8px">${fieldN('id', 'dv-val', V, 'Appraised value', '$')}<button type="submit" class="btn sm">Update</button></form><p class="dhint">Appraised at <b>${money(V)}</b>, ${money(gap)} under your price. Your lender lends based on the lower number. Options to consider with your agent:</p><div class="dopts">
    ${opt('lower', `Seller lowers the price to ${money(V)}`, `About ${money(at(V).monthly.total)}/month, ${money(at(V).cashToClose)} to close.`, 'Many sellers agree, because the next buyer\'s appraisal would likely say the same.')}
    ${opt('split', `Meet in the middle at ${money(mid)}`, `You'd bring about ${money(Math.round((mid - V) * (1 - dp)))} more cash than at ${money(V)}.`, '')}
    ${opt('cover', 'You cover the gap in cash', `About ${money(extra)} more at closing. ${left >= 0 ? `You'd have about ${money(left)} left after.` : `That's ${money(-left)} more than you have.`}`, (h.offer || {}).gap ? `You offered to cover up to ${money(h.offer.gap)}.` : '')}
-   <div class="dopt"><b>Challenge the appraisal</b><span>Your lender can request a reconsideration of value if your agent finds better comparable sales or errors.</span><small>It works sometimes, and it takes time; watch your deadline.</small></div>
+   <div class="dopt"><b>Challenge the appraisal</b><span>Your lender can request a reconsideration of value if your agent finds better comparable sales or errors.</span><small>It works sometimes, and it takes time; watch your deadline.</small>${st.recon ? `<small><b>Reconsideration requested.</b> When it's back, enter the new value above.</small>` : `<button type="button" class="btn sm" data-dappr="${id}:recon">We asked for a reconsideration</button>`}</div>
    ${opt('walk', 'Cancel the contract', `With your appraisal protection, before ${nice(s.due)}, your earnest money normally comes back.`, '')}</div></div>`;
 }
 function dealClick(d) {
   if (d.dstep) { const [hid, sid, k] = d.dstep.split(':'), h = S.houses.find(x => x.id === hid); if (!h || !h.deal) return true;
     if (k === 'walk' && !confirm('Mark this contract as cancelled? Do this only after your agent has sent the written notice.')) return true;
+    if (k === 'booked') { h.deal.st[sid] = { ...(h.deal.st[sid] || {}), booked: todayISO() }; save(); rerender(); return true; }
     h.deal.st[sid] = { ...(h.deal.st[sid] || {}), s: k === 'walk' ? 'walked' : k, date: todayISO() };
+    if (k === 'pending' && h.status === 'passed') h.status = 'contract';
     if (k === 'walk') h.status = 'passed';
-    const item = (S.contract.items || []).find(it => it.cont === sid); if (item && ['ok', 'resolved', 'waived'].includes(k)) item.done = true;
+    const item = (S.contract.items || []).find(it => it.cont === sid); if (item) item.done = ['ok', 'resolved', 'waived'].includes(k);
     save(); rerender(); return true; }
+  if (d.dopen) { const [hid, sid] = d.dopen.split(':'); dealPanel[hid + ':open'] = sid; rerender(); return true; }
+  if (d.dundo) { const h = S.houses.find(x => x.id === d.dundo); if (h && h.deal) { Object.keys(h.deal.st).forEach(k => { if (h.deal.st[k].s === 'walked') h.deal.st[k].s = 'issue'; }); h.status = 'contract'; save(); rerender(); } return true; }
   if (d.dask) { const [hid, kind, amt] = d.dask.split(':'), h = S.houses.find(x => x.id === hid); if (!h) return true;
     h.deal.asks.push({ kind, amount: +amt, status: 'sent', date: todayISO() }); const sid = h.deal.conts.find(c => ['inspection', 'option', 'duediligence'].includes(c.id)).id; h.deal.st[sid] = { ...(h.deal.st[sid] || {}), s: 'asked' }; save(); rerender(); return true; }
   if (d.dans) { const [hid, a] = d.dans.split(':'), h = S.houses.find(x => x.id === hid); if (!h) return true;
@@ -187,6 +203,7 @@ function dealClick(d) {
     save(); rerender(); return true; }
   if (d.dappr) { const [hid, k] = d.dappr.split(':'), h = S.houses.find(x => x.id === hid); if (!h) return true;
     const st = h.deal.st.appraisal, P = priceUsed(h), V = st.value;
+    if (k === 'recon') { st.recon = true; save(); rerender(); return true; }
     if (k === 'walk') { if (!confirm('Mark this contract as cancelled? Do this only after your agent has sent the written notice.')) return true; st.s = 'walked'; h.status = 'passed'; }
     else { if (k === 'lower') h.offer.price = V; if (k === 'split') h.offer.price = Math.round((P + V) / 2 / 500) * 500; st.s = 'resolved'; st.outcome = k; }
     save(); rerender(); return true; }
@@ -196,7 +213,8 @@ function applyAsk(h, kind, amt) { if (kind === 'credit') h.offer.credit = (Numbe
 function dealSubmit(f) {
   if (f.id === 'deal-form') { saveDealForm(f); return true; }
   if (f.id === 'dcounter-form') { const hid = f.dataset.h, h = S.houses.find(x => x.id === hid), last = h.deal.asks[h.deal.asks.length - 1]; last.status = 'counter'; last.counter = num($('dc-amt').value) || 0; dealPanel[hid] = ''; const sid = h.deal.conts.find(c => ['inspection', 'option', 'duediligence'].includes(c.id)).id; h.deal.st[sid] = { s: 'issue' }; save(); rerender(); return true; }
-  if (f.id === 'dval-form') { const h = S.houses.find(x => x.id === f.dataset.h), v = num($('dv-val').value); if (h && v) { h.deal.st.appraisal = { s: v >= priceUsed(h) ? 'ok' : 'issue', value: v, date: todayISO() }; save(); rerender(); } return true; }
+  if (f.id === 'dask-form') { const hid = f.dataset.h, h = S.houses.find(x => x.id === hid), amt = num($('da-amt').value); if (!h || !amt) return true; h.deal.asks.push({ kind: $('da-kind').value, amount: amt, status: 'sent', date: todayISO() }); const sid = h.deal.conts.find(c => ['inspection', 'option', 'duediligence'].includes(c.id)).id; h.deal.st[sid] = { ...(h.deal.st[sid] || {}), s: 'asked' }; save(); rerender(); return true; }
+  if (f.id === 'dval-form') { const h = S.houses.find(x => x.id === f.dataset.h), v = num($('dv-val').value); if (h && v) { h.deal.st.appraisal = { ...(h.deal.st.appraisal || {}), s: v >= priceUsed(h) ? 'ok' : 'issue', value: v, date: todayISO(), newval: false }; save(); rerender(); } return true; }
   return false;
 }
 // The deadlines list built from the signed contract's protections.
@@ -216,7 +234,7 @@ function offerStage(h) {
 function offerStepperHTML(h) {
   const stg = offerStage(h), p = h.deal ? dealProgress(h) : null;
   const steps = [['plan', 'Plan'], ['sent', 'Offer sent'], ['answer', 'Seller\'s answer'], ['contract', 'Under contract'], ['clear', 'Clear to close']];
-  const at = { plan: 0, sent: 1, answer: 2, accepted: 3, contract: 3, clear: 4, ended: 3 }[stg];
+  const at = { plan: 0, sent: 1, answer: 2, accepted: 3, contract: 3, clear: 5, ended: 3 }[stg];
   const sub = p && !p.clear ? `${p.steps.length - p.open.length} of ${p.steps.length} protections handled` : '';
   return `<ol class="ostep" aria-label="Where this offer stands">${steps.map(([k, l], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><span>${i < at ? '✓' : i + 1}</span>${l}${i === at && sub ? `<small>${sub}</small>` : ''}</li>`).join('')}</ol>`;
 }
@@ -228,4 +246,14 @@ function contractSummaryHTML(h) {
   return `<div class="card" style="margin-bottom:18px"><h2 style="font-size:20px;margin-bottom:8px">Your contract</h2>
    ${kv('Price', money(priceUsed(h)))}${o.credit ? kv('Seller credit', money(o.credit) + (c.sellerCredit < o.credit - 1 ? ` (${money(c.sellerCredit)} can count)` : '')) : ''}${o.earnest ? kv('Earnest money', money(o.earnest)) : ''}${kv('Monthly payment', money(c.monthly.total))}${kv('Cash to close', money(c.cashToClose))}${d.closing ? kv('Closing', nice(d.closing)) : ''}
    <div class="k" style="margin:10px 0 4px">Protections in the contract</div><p style="margin:0;font-size:14.5px">${d.conts.map(x => `${CONT_LIB[x.id].name}${x.days ? ` (${x.days} ${x.business ? 'business ' : ''}days)` : ''}`).join(' · ')}</p></div>`;
+}
+
+// One line under a finished step saying what happened.
+function stepRecap(h, s) {
+  const st = h.deal.st[s.id] || {}, asks = h.deal.asks || [];
+  let t = '';
+  if (['inspection', 'option', 'duediligence'].includes(s.id) && asks.length) { const a = asks[asks.length - 1]; t = `You asked for ${askText(a)}${a.counter ? `; the seller offered ${money(a.counter)}` : ''}${a.status === 'agreed' ? '; agreed' : a.status === 'refused' ? '; they said no' : ''}.`; }
+  else if (s.id === 'appraisal' && st.value) t = `Appraised at ${money(st.value)}${st.outcome === 'lower' ? '; the price came down to match' : st.outcome === 'split' ? '; you met in the middle' : st.outcome === 'cover' ? '; you\'re covering the gap in cash' : ''}.`;
+  else if (st.s === 'resolved' && s.id === 'inspection') t = 'Accepted as is.';
+  return t ? `<p class="k" style="margin:6px 0 0;font-size:13.5px">${esc(t)}</p>` : '';
 }
