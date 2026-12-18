@@ -36,7 +36,7 @@ function trendLines(a, place) {
   if (p && p.change1y != null) out.push(['Home values', `${p.change1y >= 0 ? 'Rose' : 'Fell'} ${Math.abs(p.change1y)}% over the past year in ${pPlace}${p.change5y != null ? `, and ${p.change5y >= 0 ? 'rose' : 'fell'} ${Math.abs(p.change5y)}% over five years` : ''}.`, `FHFA House Price Index, ${a.prices.county ? yearOf(p.date) : monthName(p.date)}`]);
   if (L && L.days) { const ch = L.days.yearAgo != null ? Math.round(L.days.value - L.days.yearAgo) : null; out.push(['Time to sell', `Listings in ${lPlace} took a median ${Math.round(L.days.value)} days${ch ? `, ${Math.abs(ch)} days ${ch > 0 ? 'longer' : 'faster'} than a year earlier` : ''}.`, `Redfin, ${monthName(L.days.date)}`]); }
   if (L && L.cutShare != null) out.push(['Price cuts', `About ${Math.round(L.cutShare)}% of listings cut their price that month${L.cutShareYearAgo != null ? `, compared with ${Math.round(L.cutShareYearAgo)}% a year earlier` : ''}.`, 'Redfin']);
-  if (L && L.price && L.price.value) out.push(['Asking prices', `The median asking price was ${money(L.price.value)}${L.price.yearAgo ? `, ${updown(Math.round((L.price.value / L.price.yearAgo - 1) * 1000) / 10)} from a year earlier` : ''}.`, 'Redfin']);
+  if (L && L.price && L.price.value) out.push(['Asking prices', `New listings asked a median ${money(L.price.value)}${L.price.yearAgo ? `, ${updown(Math.round((L.price.value / L.price.yearAgo - 1) * 1000) / 10)} from a year earlier` : ''}.`, 'Redfin']);
   if (L && L.sale && L.sale.value) out.push(['Sale prices', `Homes sold for a median ${money(L.sale.value)}${L.sale.yearAgo ? `, ${updown(Math.round((L.sale.value / L.sale.yearAgo - 1) * 1000) / 10)} from a year earlier` : ''}.`, 'Redfin']);
   return out;
 }
