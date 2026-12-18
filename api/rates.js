@@ -24,8 +24,12 @@ function summarize(rows) {
   return { rate: r3(last.value), date: last.date, weekAgo: wk ? r3(wk.value) : null, monthAgo: mo ? r3(mo.value) : null,
     low30: r3(Math.min(...vals)), high30: r3(Math.max(...vals)) };
 }
+let lastErr = '';
 async function series(id, start) {
-  const r = await fetch(csvUrl(id, start), { headers: { 'user-agent': 'home-buying-planner/1.0' } });
+  try { return await series0(id, start); } catch (e) { lastErr = `${id}: ${e.name === 'TimeoutError' ? 'timeout' : e.message}`.slice(0, 80); throw e; }
+}
+async function series0(id, start) {
+  const r = await fetch(csvUrl(id, start), { headers: { 'user-agent': 'Mozilla/5.0 (compatible; home-buying-planner/1.0)', accept: 'text/csv,*/*' }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('fred_' + r.status);
   return summarize(parseCsv(await r.text()));
 }
@@ -38,7 +42,7 @@ module.exports = async (req, res) => {
   const programs = {}; ids.forEach(([k], i) => { if (got[i]) programs[k] = got[i]; });
   if (!Object.keys(programs).length && !weekly) {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(502).json({ error: 'rates_unavailable' });
+    return res.status(502).json({ error: 'rates_unavailable', detail: lastErr });
   }
   res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
   res.status(200).json({

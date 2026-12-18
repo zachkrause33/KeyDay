@@ -13,8 +13,12 @@ function parseCsv(text) {
   return String(text || '').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
     .map(([d, v]) => ({ date: d, value: Number(v) })).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && isFinite(r.value));
 }
+let lastErr = '';
 async function series(id, start) {
-  const r = await fetch(csvUrl(id, start), { headers: { 'user-agent': 'home-buying-planner/1.0' } });
+  try { return await series0(id, start); } catch (e) { lastErr = `${id}: ${e.name === 'TimeoutError' ? 'timeout' : e.message}`.slice(0, 80); throw e; }
+}
+async function series0(id, start) {
+  const r = await fetch(csvUrl(id, start), { headers: { 'user-agent': 'Mozilla/5.0 (compatible; home-buying-planner/1.0)', accept: 'text/csv,*/*' }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('fred_' + r.status);
   const rows = parseCsv(await r.text());
   if (!rows.length) throw new Error('empty');
@@ -52,7 +56,7 @@ module.exports = async (req, res) => {
   res.status(200).json({
     state, fips: county, prices: { county: cHpi, state: sHpi }, listings: cList ? { area: 'county', ...cList } : sList ? { area: 'state', ...sList } : null, stateListings: sList,
     source: { prices: 'FHFA House Price Index (U.S. Federal Housing Finance Agency), via FRED', listings: 'Redfin, a national real estate brokerage', listingsUrl: REDFIN.sourceUrl, listingsUpdated: REDFIN.updated, url: 'https://fred.stlouisfed.org' },
-    checked: new Date().toISOString()
+    checked: new Date().toISOString(), ...(lastErr && !cHpi && !sHpi ? { pricesError: lastErr } : {})
   });
 };
 module.exports.hpi = hpi;
