@@ -34,17 +34,23 @@ const req = (q, extra) => ({ query: { q }, headers: { 'x-forwarded-for': '1.2.3.
   assert.ok(/s-maxage/.test(res.headers['Cache-Control'])); assert.ok(res.body.weekly);
   global.fetch = async () => ({ ok: false, status: 500, text: async () => '' });
   res = mkRes(); await rates({ headers: {} }, res); assert.strictEqual(res.code, 502);
+  const fsx = require('fs'), redfinPath = require('path').join(__dirname, '..', 'data', 'redfin.json'), keep = fsx.readFileSync(redfinPath, 'utf8');
+  fsx.writeFileSync(redfinPath, JSON.stringify({ updated: '2026-12-20', sourceUrl: 'https://www.redfin.com/news/data-center/', states: { PA: { name: 'Pennsylvania', month: '2026-11-01', days: 40, daysYearAgo: 35, drops: 20, dropsYearAgo: 15, list: 300000, listYearAgo: 290000 } }, counties: { 'PA|montgomery': { name: 'Montgomery County, PA', month: '2026-11-01', days: 38, daysYearAgo: 33, drops: 18.4, dropsYearAgo: 14.9, list: 449900, listYearAgo: 435000, sale: 420000, saleYearAgo: 410000 } } }));
+  delete require.cache[require.resolve('../api/market.js')]; delete require.cache[redfinPath];
   const market = require('../api/market.js');
   const seen = [];
   global.fetch = async url => { seen.push(url); const id = url.match(/id=([A-Z0-9]+)/)[1];
     const rows = id.startsWith('ATNHPIUS') ? [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025].map((y, i) => `${y}-01-01,${100 + i * 10}`)
-      : id.endsWith('STHPI') ? Array.from({ length: 30 }, (_, i) => `20${String(19 + Math.floor(i / 4)).padStart(2, '0')}-${String((i % 4) * 3 + 1).padStart(2, '0')}-01,${300 + i * 5}`)
-      : Array.from({ length: 14 }, (_, i) => `2025-${String((i % 12) + 1).padStart(2, '0')}-01,${id.startsWith('MEDDAY') ? 40 + i : id.startsWith('ACTLIS') ? 1000 : id.startsWith('PRIRED') ? 200 + i * 5 : 400000 + i * 1000}`);
+      : Array.from({ length: 30 }, (_, i) => `20${String(19 + Math.floor(i / 4)).padStart(2, '0')}-${String((i % 4) * 3 + 1).padStart(2, '0')}-01,${300 + i * 5}`);
     return { ok: true, status: 200, text: async () => 'observation_date,X\n' + rows.join('\n') }; };
-  res = mkRes(); await market({ query: { state: 'pa', fips: '09003' } }, res);
-  assert.strictEqual(res.code, 200); assert.strictEqual(res.body.prices.county.change1y, 5.3); assert.strictEqual(res.body.prices.county.change5y, 33.3);
-  assert.ok(seen.some(u => u.includes('ATNHPIUS09003A')) && seen.some(u => u.includes('MEDDAYONMAR9003')) && seen.some(u => u.includes('PASTHPI')));
-  assert.strictEqual(res.body.listings.area, 'county'); assert.strictEqual(res.body.listings.days.value, 53); assert.strictEqual(res.body.listings.days.yearAgo, 41); assert.strictEqual(res.body.listings.cutShare, 26.5);
-  res = mkRes(); await market({ query: { state: 'P1' } }, res); assert.strictEqual(res.code, 400);
+  try {
+    res = mkRes(); await market({ query: { state: 'pa', fips: '42091', county: 'Montgomery' } }, res);
+    assert.strictEqual(res.code, 200); assert.strictEqual(res.body.prices.county.change1y, 5.3); assert.strictEqual(res.body.prices.county.change5y, 33.3);
+    assert.ok(seen.some(u => u.includes('ATNHPIUS42091A')) && seen.some(u => u.includes('PASTHPI')) && !seen.some(u => /MEDDAYONMAR|PRIREDCOU/.test(u)));
+    assert.strictEqual(res.body.listings.area, 'county'); assert.strictEqual(res.body.listings.days.value, 38); assert.strictEqual(res.body.listings.days.yearAgo, 33); assert.strictEqual(res.body.listings.cutShare, 18.4);
+    res = mkRes(); await market({ query: { state: 'PA', county: 'Montgomery County' } }, res); assert.strictEqual(res.body.listings.area, 'county');
+    res = mkRes(); await market({ query: { state: 'PA', county: 'Nowhere' } }, res); assert.strictEqual(res.body.listings.area, 'state');
+    res = mkRes(); await market({ query: { state: 'P1' } }, res); assert.strictEqual(res.code, 400);
+  } finally { fsx.writeFileSync(redfinPath, keep); }
   console.log('server functions: all checks pass');
 })().catch(e => { console.error(e); process.exit(1); });

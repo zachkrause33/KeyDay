@@ -1,22 +1,22 @@
 // ---------------- Home price trends ----------------
-// How prices and the pace of sales are moving where the buyer is looking (api/market.js: FHFA and Realtor.com data via FRED).
+// How prices and the pace of sales are moving where the buyer is looking (api/market.js: FHFA via FRED, and Redfin).
 // County when the lookup knows it, otherwise the state. The sample buyer uses clearly labeled sample numbers.
 const AREA = {};   // key "PA:42091" or "PA:" -> data, 'loading' or 'fail'
 const areaKey = (st, fips) => `${st}:${fips || ''}`;
 const SAMPLE_AREA = { sample: true, state: 'PA', fips: '42091',
   prices: { county: { date: '2025-01-01', change1y: 4.6, change5y: 38.2, points: [['2016', 100], ['2017', 104], ['2018', 109], ['2019', 113], ['2020', 119], ['2021', 133], ['2022', 147], ['2023', 153], ['2024', 158], ['2025', 165]] }, state: { date: '2026-07-01', change1y: 4.1, change5y: 36.5 } },
-  listings: { area: 'county', days: { date: '2026-11-01', value: 38, yearAgo: 33 }, price: { value: 449900, yearAgo: 435000 }, active: { value: 1180, yearAgo: 1040 }, cutShare: 18.4, cutShareYearAgo: 14.9 } };
+  listings: { area: 'county', days: { date: '2026-11-01', value: 38, yearAgo: 33 }, price: { value: 449900, yearAgo: 435000 }, sale: { value: 420000, yearAgo: 405000 }, active: { value: 1180, yearAgo: 1040 }, cutShare: 18.4, cutShareYearAgo: 14.9 } };
 function areaFor(h) {
   const st = houseState(h); if (!st) return null;
   if (S.demo || S.sample) return SAMPLE_AREA;
   const k = areaKey(st, h && h.fips), v = AREA[k];
-  if (v === undefined) loadArea(st, h && h.fips);
+  if (v === undefined) loadArea(st, h && h.fips, true, h && h.county);
   return v && typeof v === 'object' ? v : null;
 }
-async function loadArea(st, fips, redraw = true) {
+async function loadArea(st, fips, redraw = true, county = '') {
   const k = areaKey(st, fips); if (AREA[k] !== undefined) return; AREA[k] = 'loading';
   if (!ON_SITE) { AREA[k] = 'fail'; return; }
-  try { const r = await fetch(`/api/market?state=${st}${fips ? '&fips=' + fips : ''}`); AREA[k] = r.ok ? await r.json() : 'fail'; } catch (e) { AREA[k] = 'fail'; }
+  try { const r = await fetch(`/api/market?state=${st}${fips ? '&fips=' + fips : ''}${county ? '&county=' + encodeURIComponent(county) : ''}`); AREA[k] = r.ok ? await r.json() : 'fail'; } catch (e) { AREA[k] = 'fail'; }
   const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (redraw && AREA[k] !== 'fail' && !busy && !document.querySelector('dialog[open]')) render();
 }
@@ -34,9 +34,10 @@ function sparkSVG(points) {
 function trendLines(a, place) {
   const p = (a.prices && (a.prices.county || a.prices.state)) || null, pPlace = a.prices && a.prices.county ? place : stateName(a.state), L = a.listings, lPlace = L && L.area === 'county' ? place : stateName(a.state), out = [];
   if (p && p.change1y != null) out.push(['Home values', `${p.change1y >= 0 ? 'Rose' : 'Fell'} ${Math.abs(p.change1y)}% over the past year in ${pPlace}${p.change5y != null ? `, and ${p.change5y >= 0 ? 'rose' : 'fell'} ${Math.abs(p.change5y)}% over five years` : ''}.`, `FHFA House Price Index, ${a.prices.county ? yearOf(p.date) : monthName(p.date)}`]);
-  if (L && L.days) { const ch = L.days.yearAgo != null ? Math.round(L.days.value - L.days.yearAgo) : null; out.push(['Time to sell', `Listings in ${lPlace} took a median ${Math.round(L.days.value)} days${ch ? `, ${Math.abs(ch)} days ${ch > 0 ? 'longer' : 'faster'} than a year earlier` : ''}.`, `Realtor.com, ${monthName(L.days.date)}`]); }
-  if (L && L.cutShare != null) out.push(['Price cuts', `About ${Math.round(L.cutShare)}% of listings cut their price that month${L.cutShareYearAgo != null ? `, compared with ${Math.round(L.cutShareYearAgo)}% a year earlier` : ''}.`, 'Realtor.com']);
-  if (L && L.price && L.price.value) out.push(['Asking prices', `The median asking price was ${money(L.price.value)}${L.price.yearAgo ? `, ${updown(Math.round((L.price.value / L.price.yearAgo - 1) * 1000) / 10)} from a year earlier` : ''}.`, 'Realtor.com']);
+  if (L && L.days) { const ch = L.days.yearAgo != null ? Math.round(L.days.value - L.days.yearAgo) : null; out.push(['Time to sell', `Listings in ${lPlace} took a median ${Math.round(L.days.value)} days${ch ? `, ${Math.abs(ch)} days ${ch > 0 ? 'longer' : 'faster'} than a year earlier` : ''}.`, `Redfin, ${monthName(L.days.date)}`]); }
+  if (L && L.cutShare != null) out.push(['Price cuts', `About ${Math.round(L.cutShare)}% of listings cut their price that month${L.cutShareYearAgo != null ? `, compared with ${Math.round(L.cutShareYearAgo)}% a year earlier` : ''}.`, 'Redfin']);
+  if (L && L.price && L.price.value) out.push(['Asking prices', `The median asking price was ${money(L.price.value)}${L.price.yearAgo ? `, ${updown(Math.round((L.price.value / L.price.yearAgo - 1) * 1000) / 10)} from a year earlier` : ''}.`, 'Redfin']);
+  if (L && L.sale && L.sale.value) out.push(['Sale prices', `Homes sold for a median ${money(L.sale.value)}${L.sale.yearAgo ? `, ${updown(Math.round((L.sale.value / L.sale.yearAgo - 1) * 1000) / 10)} from a year earlier` : ''}.`, 'Redfin']);
   return out;
 }
 // One plain-language read of the market. Describes the market only; never the neighborhood or the people in it.
@@ -56,7 +57,7 @@ function trendsCardHTML(h) {
   return `<section class="card" id="h-trends"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="font-size:19px;margin-bottom:2px">Home prices near this house</h2><p class="k" style="margin:0">${esc(place)}${a.sample ? ' · sample numbers for the demo' : ''}</p></div></div>
    <div class="trend-grid"><div>${lines.map(([t, d, s]) => `<div class="tline"><b>${t}</b><span>${esc(d)}</span><small>${esc(s)}</small></div>`).join('')}</div>${p && p.points ? `<div class="sparkbox"><small class="k">Home price index</small>${sparkSVG(p.points)}</div>` : ''}</div>
    ${read ? `<p style="margin:12px 0 0">${esc(read)}</p>` : ''}${vs}
-   <p class="k" style="margin:10px 0 0;font-size:13px">Area trends describe many homes, not this one. Sources: FHFA House Price Index and Realtor.com listing data, via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>.</p></section>`;
+   <p class="k" style="margin:10px 0 0;font-size:13px">Area trends describe many homes, not this one. Sources: FHFA House Price Index, via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>, and listing data from <a href="https://www.redfin.com/news/data-center/" target="_blank" rel="noopener">Redfin</a>, a national real estate brokerage.</p></section>`;
 }
 // Free website page: the same read for any state.
 function trendsPage() {
@@ -68,5 +69,5 @@ function trendsPage() {
     : state === 'loading' ? '<p class="k">Loading the latest numbers…</p>' : `<p class="k">Live trends aren't available ${ON_SITE ? 'right now' : 'in this preview'}. On the live site this shows the latest public numbers for ${esc(stateName(st))}.</p>`;
   return `${H1('Home price trends', 'How home values and the pace of sales are moving, from public data updated monthly. Add a house in the portal to see its county.', ' ')}
    <section class="card">${wStateField()}<div style="margin-top:14px">${body}</div>
-   <p class="k" style="margin:14px 0 0;font-size:13px">Sources: FHFA House Price Index (U.S. Federal Housing Finance Agency) and Realtor.com listing data, via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>. Area trends describe many homes, not any one house.</p></section>`;
+   <p class="k" style="margin:14px 0 0;font-size:13px">Sources: FHFA House Price Index (U.S. Federal Housing Finance Agency), via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>, and listing data from <a href="https://www.redfin.com/news/data-center/" target="_blank" rel="noopener">Redfin</a>, a national real estate brokerage. Area trends describe many homes, not any one house.</p></section>`;
 }

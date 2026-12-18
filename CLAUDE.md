@@ -25,7 +25,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 - **Live rates:** calculators start from today's average rate for the loan type (`api/rates.js`), labeled with its date and source and a "where this comes from" explainer, until the buyer types their own rate or picks a lender's quote.
 - **Offers walk the buyer through every step:** plan → sent → the seller's answer (accepted, countered, said no, repeat) → confirm the signed contract and its protections → each protection in order with its deadline (inspection → repair request → seller's answer; appraisal → options if low; loan approval) → clear to close. Options at each step, never a recommendation; the agent and attorney have the final word.
 - **Contingencies by state:** plain-language explanations of each protection, with each state's standard-form defaults and quirks (attorney review in NJ and IL, option period in TX, due diligence in NC and GA, CA's 17-day defaults, FL's AS IS contract, MA's inspection-waiver ban, NY's attorney contract) and a source link. Other states get the common ranges.
-- **Home price trends:** FHFA price index and Realtor.com listing data (via FRED) for the house's county, or the state, on each house and as a free page.
+- **Home price trends:** FHFA price index (government data, via FRED) plus Redfin Data Center listing data (days to sell, price drops, list and sale prices; Redfin allows reuse with a citation and link) for the house's county, or the state, on each house and as a free page. Realtor.com and MLS data are not used: they need a license.
 - **Privacy:** never store uploaded files; keep only the results, with people's names stripped. Never ask for bank statements or pay stubs: income and savings are typed-in totals. Hide account-like numbers before anything goes to the AI.
 - **Not a brokerage:** no negotiating for the buyer, no contract drafting, no neighborhood or demographic judgments (fair housing). Every number is labeled an estimate; the lender's word is final.
 - **Business:** sole proprietor to start. Stripe as an individual. Pennsylvania sales tax license and Stripe Tax for PA before the first paid sale. Vercel Pro before public launch (Hobby is non-commercial only).
@@ -40,7 +40,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 6. Terms of use page; set `CONTACT_EMAIL` in `prototype/src/privacy.js` once there is a brand email; update the privacy page when accounts, email, Google sign-in and Stripe go live.
 7. Move every hard-coded "Keyday" into `BRAND` (`plans.js`) before the rename.
 8. Before public launch, confirm the terms for showing Optimal Blue's rate index commercially (it is published on FRED but copyrighted by Optimal Blue). If it isn't allowed, switch `api/rates.js` to Freddie Mac's weekly survey only (already fetched as the backup).
-9. Before public launch, also confirm the terms for showing Realtor.com's listing data commercially (published on FRED, copyrighted by Realtor.com). FHFA data is U.S. government data. If Realtor.com isn't allowed, keep the FHFA price lines and drop the listing lines in `api/market.js`.
+9. Listing trends come from Redfin's Data Center (reuse allowed with a citation and a link to Redfin on the first mention; keep the credit line on the trends card and page). `data/redfin.json` is refreshed monthly by `.github/workflows/redfin.yml` (run it by hand from GitHub's Actions tab the first time). Redfin's files are large, so never download them inside a Vercel function.
 10. Have a real estate attorney review `STATE_RULES` in `contingencies.js` before launch, and add more states over time. Keep a source link on every state note.
 11. Read days on market, price history and relisting out of listing screenshots and PDFs in the document reader too (the lookup already does this from RentCast's listing history).
 
@@ -95,7 +95,8 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 | `api/ai.js` | Claude API for document reading, pros and cons, questions |
 | `api/research.js` | Claude with web search for public records per house |
 | `api/status.js` | Which features are switched on |
-| `api/market.js` | Home price trends and pace of sales from FRED (no key needed) |
+| `api/market.js` | Home price trends (FHFA via FRED) and pace of sales (Redfin, from `data/redfin.json`) |
+| `scripts/redfin-refresh.js` | Builds `data/redfin.json` from Redfin's county and state files (run monthly by the GitHub workflow) |
 | `api/rates.js` | Today's average mortgage rates from FRED (no key needed) |
 | `test/` | Address reader, state table, server functions, and an independent Python recheck of the engine's math |
 

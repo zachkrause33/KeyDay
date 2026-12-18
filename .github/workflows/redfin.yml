@@ -1,0 +1,24 @@
+# Refreshes data/redfin.json from Redfin's public Data Center once a month (Redfin publishes monthly data
+# around the third Friday), and whenever you press "Run workflow" on the Actions tab. The push redeploys the site.
+name: Refresh Redfin market data
+on:
+  schedule:
+    - cron: '17 15 26 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/redfin-refresh.js
+      - run: |
+          git config user.name "market-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/redfin.json
+          git diff --cached --quiet || (git commit -m "Refresh Redfin market data" && git push)
