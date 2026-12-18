@@ -2,13 +2,18 @@
 let roundForm = false, cvpAmount = null, countering = false;
 const sp = h => ((h.offer || {}).sellerPays || {});
 function offerTabHTML(h) {
+  h.offer = h.offer || {}; if (!h.offer.cont) h.offer.cont = { inspection: true, appraisal: true, financing: true, lead: true, hoa: true };
   const o = h.offer || {}, cont = o.cont || {}, c = houseCost(h), con = concessions(h), s = sp(h);
   const more = [o.closeDate, o.gap, o.escMax, o.rentback, o.warranty, o.included, s.transfer, s.ownerTitle, s.hoa, s.other].some(Boolean);
   setTimeout(() => { drawOfferWarn(h); drawFindings($('h-flags'), c.findings, 'h'); }, 0);
+  const rs = h.rounds || [], lastR = rs[rs.length - 1];
+  const right = h.deal ? dealHTML(h) + (rs.length ? `<details style="margin-top:14px"><summary class="sum">How you got here (${rs.length} step${rs.length > 1 ? 's' : ''})</summary>${roundsHTML(h, true)}</details>` : '')
+    : lastR && lastR.status === 'accepted' ? startDealForm(h) + `<details style="margin-top:14px"><summary class="sum">How you got here</summary>${roundsHTML(h, true)}</details>` : roundsHTML(h);
+  const termsCard = h.deal ? contractSummaryHTML(h) : '';
   return `<div class="g2">
-  <section class="col"><div class="card"><h2 style="font-size:20px;margin-bottom:2px">Your offer</h2><p class="k" style="margin:0 0 12px">Fill this in before you talk to your agent. Your agent writes the actual offer.</p><div class="grid2 tight">
+  <section class="col">${termsCard}<div class="card">${h.deal ? '<details><summary class="sum">Change the contract terms</summary><p class="k" style="margin:8px 0 12px">Only after you and the seller sign a change. Every number on this house updates.</p>' : '<h2 style="font-size:20px;margin-bottom:2px">Your offer</h2><p class="k" style="margin:0 0 12px">Fill this in before you talk to your agent. Your agent writes the actual offer.</p>'}<div class="grid2 tight">
     ${of(h, 'price', 'Offer price', '$')}${of(h, 'walkAway', 'Walk-away price', '$', 'The most you\'ll pay. Only you see this.')}${of(h, 'earnest', T('earnest', 'Earnest money'), '$')}${of(h, 'credit', T('credit', 'Seller credit') + ' to ask for', '$', 'Checked against your loan\'s limit')}</div>
-    <div class="k" style="margin:14px 0 4px">Protections to keep (${T('contingency', 'contingencies')})</div>${[['inspection', 'Inspection'], ['appraisal', 'Appraisal'], ['financing', 'Financing'], ['sale', 'Sale of my current home']].map(([k, l]) => `<label class="f chk"><input type="checkbox" class="cb" data-oc="${k}"${cont[k] ? ' checked' : ''}>${l}</label>`).join('')}
+    ${contFormHTML(h)}
     <details style="margin-top:10px"${more ? ' open' : ''}><summary class="sum">More terms you can negotiate</summary>
      <div class="k" style="margin:10px 0 4px">Costs the seller pays for you</div>
      <label class="f chk"><input type="checkbox" class="cb" data-osp="transfer"${s.transfer ? ' checked' : ''}>Your share of the ${T('transfer', 'transfer tax')} (${money(priceUsed(h) * (h.transfer != null ? h.transfer : 1) / 100)})</label>
@@ -20,9 +25,9 @@ function offerTabHTML(h) {
      <label class="f" style="margin-top:6px">Items included (appliances, furniture, fixtures)<span class="in"><input type="text" data-ot="included" value="${esc(o.included || '')}" placeholder="Washer, dryer, patio furniture"></span><small>Furniture and other non-house items can count against your loan as a price concession; ask your lender.</small></label>
     </details>
     <div id="o-sum" class="osum">${offerSum(h, c)}</div><div id="o-warn"></div><div id="h-flags"></div>
-    <p style="margin:10px 0 0"><button type="button" class="term" data-topic="offer">How offers and counteroffers work</button></p></div>
+    <p style="margin:10px 0 0"><button type="button" class="term" data-topic="offer">How offers and counteroffers work</button></p>${h.deal ? '</details>' : ''}</div>
     ${cvpHTML(h)}</section>
-  <section class="card" id="rounds">${roundsHTML(h)}</section></div>`;
+  <section class="card" id="rounds">${right}</section></div>`;
 }
 const offerSum = (h, c) => {
   const con = concessions(h);
@@ -63,13 +68,14 @@ function cvpHTML(h) {
 }
 
 // Back and forth: every offer and counteroffer, in order.
-function roundsHTML(h) {
+function roundsHTML(h, historyOnly) {
   const rs = h.rounds || [], last = rs[rs.length - 1], o = h.offer || {};
-  const line = r => { const c = houseCostAt(h, { price: r.price, credit: r.credit || 0 }); return `<div class="round ${r.who}"><div class="k">${r.who === 'you' ? 'You offered' : r.status === 'accepted' ? 'Accepted' : r.status === 'rejected' ? 'Seller said no' : 'Seller countered'} · ${nice(r.date)}</div>${r.status === 'rejected' ? '' : `<b>${money(r.price)}${r.credit ? ' with ' + money(r.credit) + ' credit' : ''}</b><small>About ${money(c.monthly.total)}/month · ${money(c.cashToClose)} to close</small>`}${r.notes ? `<small>${esc(r.notes)}</small>` : ''}</div>`; };
+  const line = r => { const c = houseCostAt(h, { price: r.price, credit: r.credit || 0 }); return `<div class="round ${r.who}"><div class="k">${r.who === 'you' && r.status === 'accepted' ? 'You accepted their terms' : r.who === 'you' ? 'You offered' : r.status === 'accepted' ? 'Seller accepted' : r.status === 'rejected' ? 'Seller said no' : 'Seller countered'} · ${nice(r.date)}</div>${r.status === 'rejected' ? '' : `<b>${money(r.price)}${r.credit ? ' with ' + money(r.credit) + ' credit' : ''}</b><small>About ${money(c.monthly.total)}/month · ${money(c.cashToClose)} to close</small>`}${r.notes ? `<small>${esc(r.notes)}</small>` : ''}</div>`; };
   let actions = '';
+  if (historyOnly) return `<div class="rounds">${rs.map(line).join('')}</div>`;
   if (!rs.length) actions = `<p class="k" style="margin:4px 0 12px">Once your agent sends your offer, record it here. Then log each counteroffer so you can see where things stand.</p><button type="button" class="btn pri" data-round="sent"${o.price ? '' : ' disabled'}>I sent this offer</button>${o.price ? '' : '<p class="k" style="margin:8px 0 0">Enter an offer price first.</p>'}`;
   else if (last.status === 'accepted') actions = `<div class="fd info"><span><b>Accepted at ${money(last.price)}</b>Next, put your contract dates in Deadlines. Your inspection window is usually short.</span></div><button type="button" class="btn pri" data-go="deadlines" style="margin-top:8px">Set up my deadlines</button>`;
-  else if (last.who === 'you' && !roundForm) actions = `<button type="button" class="btn pri" data-round="form">Log the seller's response</button>`;
+  else if (last.who === 'you' && !roundForm) actions = `<p class="k" style="margin:4px 0 10px">Sent ${nice(last.date)}. Sellers often answer within a day or two. When they do, tell ${BRAND} what they said:</p><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn pri" data-round="acc">They accepted</button><button type="button" class="btn" data-round="form">They countered</button><button type="button" class="btn" data-round="no">They said no</button></div>`;
   else if (last.who === 'seller' && last.status === 'counter' && countering && !roundForm) actions = `<div class="fd info"><span><b>Countering</b>Change your numbers in Your offer, then record it here once your agent sends it.</span></div><div class="row" style="margin-top:8px"><button type="button" class="btn pri" data-round="sent">I sent my counteroffer</button><button type="button" class="btn" data-round="uncounter">Cancel</button></div>`;
   else if (last.who === 'seller' && last.status === 'counter' && !roundForm) {
     const over = o.walkAway && last.price > o.walkAway;
@@ -85,9 +91,11 @@ function roundAction(a) {
   if (a === 'uncounter') countering = false;
   if (a === 'sent') { countering = false; h.rounds.push({ who: 'you', status: 'sent', date: todayISO(), price: h.offer.price, credit: Number(h.offer.credit) || 0 }); if (['considering', 'toured', 'favorite'].includes(h.status)) h.status = 'offer'; roundForm = false; }
   if (a === 'form') roundForm = true;
+  if (a === 'acc' && last) { h.rounds.push({ who: 'seller', status: 'accepted', date: todayISO(), price: last.price, credit: last.credit || 0 }); h.offer.price = last.price; h.offer.credit = last.credit || 0; h.status = 'contract'; S.contract.houseId = h.id; roundForm = false; }
+  if (a === 'no' && last) { h.rounds.push({ who: 'seller', status: 'rejected', date: todayISO(), price: last.price, credit: last.credit || 0 }); roundForm = false; }
   if (a === 'cancel') roundForm = false;
   if (a === 'counter' && last) { h.offer.price = last.price; h.offer.credit = last.credit || 0; roundForm = false; countering = true; save(); rerender(); setTimeout(() => { const f = document.querySelector('[data-o="price"]'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 50); return; }
-  if (a === 'accept' && last) { last.status = 'accepted'; h.offer.price = last.price; h.offer.credit = last.credit || 0; h.status = 'contract'; S.contract.houseId = h.id; roundForm = false; }
+  if (a === 'accept' && last) { h.rounds.push({ who: 'you', status: 'accepted', date: todayISO(), price: last.price, credit: last.credit || 0 }); last.accepted = true; h.offer.price = last.price; h.offer.credit = last.credit || 0; h.status = 'contract'; S.contract.houseId = h.id; roundForm = false; }
   save(); rerender();
 }
 function saveRound() {

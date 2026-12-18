@@ -23,6 +23,9 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 - **Public launch** after: the final name and domain, Google sign-in, Stripe live, and confidence in the built-out product.
 - **Guide, don't just collect:** the portal turns numbers into plain-language meaning and options. Offer options are never a recommendation: each shows the price, payment, cash to close and fit with the buyer's budget, when it's worth considering, the trade-off, and questions for the agent.
 - **Live rates:** calculators start from today's average rate for the loan type (`api/rates.js`), labeled with its date and source and a "where this comes from" explainer, until the buyer types their own rate or picks a lender's quote.
+- **Offers walk the buyer through every step:** plan → sent → the seller's answer (accepted, countered, said no, repeat) → confirm the signed contract and its protections → each protection in order with its deadline (inspection → repair request → seller's answer; appraisal → options if low; loan approval) → clear to close. Options at each step, never a recommendation; the agent and attorney have the final word.
+- **Contingencies by state:** plain-language explanations of each protection, with each state's standard-form defaults and quirks (attorney review in NJ and IL, option period in TX, due diligence in NC and GA, CA's 17-day defaults, FL's AS IS contract, MA's inspection-waiver ban, NY's attorney contract) and a source link. Other states get the common ranges.
+- **Home price trends:** FHFA price index and Realtor.com listing data (via FRED) for the house's county, or the state, on each house and as a free page.
 - **Privacy:** never store uploaded files; keep only the results, with people's names stripped. Never ask for bank statements or pay stubs: income and savings are typed-in totals. Hide account-like numbers before anything goes to the AI.
 - **Not a brokerage:** no negotiating for the buyer, no contract drafting, no neighborhood or demographic judgments (fair housing). Every number is labeled an estimate; the lender's word is final.
 - **Business:** sole proprietor to start. Stripe as an individual. Pennsylvania sales tax license and Stripe Tax for PA before the first paid sale. Vercel Pro before public launch (Hobby is non-commercial only).
@@ -37,7 +40,9 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 6. Terms of use page; set `CONTACT_EMAIL` in `prototype/src/privacy.js` once there is a brand email; update the privacy page when accounts, email, Google sign-in and Stripe go live.
 7. Move every hard-coded "Keyday" into `BRAND` (`plans.js`) before the rename.
 8. Before public launch, confirm the terms for showing Optimal Blue's rate index commercially (it is published on FRED but copyrighted by Optimal Blue). If it isn't allowed, switch `api/rates.js` to Freddie Mac's weekly survey only (already fetched as the backup).
-9. Home price context: FHFA House Price Index by state and metro (free, quarterly) to show how prices have moved where the buyer is looking, with the date and source, in the same style as the rate explainer.
+9. Before public launch, also confirm the terms for showing Realtor.com's listing data commercially (published on FRED, copyrighted by Realtor.com). FHFA data is U.S. government data. If Realtor.com isn't allowed, keep the FHFA price lines and drop the listing lines in `api/market.js`.
+10. Have a real estate attorney review `STATE_RULES` in `contingencies.js` before launch, and add more states over time. Keep a source link on every state note.
+11. Read days on market, price history and relisting out of listing screenshots and PDFs in the document reader too (the lookup already does this from RentCast's listing history).
 
 ## Built (Dec 17, 2026)
 
@@ -56,6 +61,13 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 - Sample buyer is now at stage 4 with a counteroffer in progress, four houses (one hot, one slow with a price cut, one passed), scorecards, an AI pros and cons review, records checks, three documents, two Loan Estimates, a four-person team and an Ask conversation.
 - Fixed `houseCostAt` in `core.js`: with a seller credit and a planned down payment it could settle on the wrong down payment, because the credit limit steps up at 10% and 25% down. It now searches for the exact cash needed.
 
+## Built (Dec 17, 2026, third pass)
+
+- `contingencies.js`: what each protection is, state rules (`STATE_RULES`), the protections list on the offer form with days and what you give up without each, the "confirm your signed contract" step after "They accepted", and the deal tracker (each protection's deadline, buttons for what happened, inspection repair-request options with dollar effects and the seller's answer, low-appraisal options, loan problems). Deadlines are built from the signed contract. A stepper at the top of the Offer tab shows where the deal stands.
+- `api/lookup.js`: listing history from RentCast (original price, price cuts, relisting, real days for sale, county code). Offer options use relisting and how this house compares with typical days on the market nearby.
+- `api/market.js` + `trends.js`: home price trends (county yearly index, state quarterly index, median days to sell, price-cut share, median asking price). "Home prices near this house" on each Summary tab and a free "Home price trends" page at `#/trends`.
+- The sample portal has a "See step" picker in the demo bar (`sampleAt(stage)` in `core.js`), filled in for all six steps, including a deal mid-way and one ready to close.
+
 ## Agreed but not built yet
 
 - Read-only share link for an agent or lender; optional cash reserves check.
@@ -72,6 +84,8 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 | `prototype/src/plans.js` | Passes, prices, AI credits, free-house allowance, AI meter |
 | `prototype/src/privacy.js` | Privacy page |
 | `prototype/src/options.js` | Offer options, "What this means for you", home attention card |
+| `prototype/src/contingencies.js` | Protections by state, the signed-contract step, the deal tracker |
+| `prototype/src/trends.js` | Home price trends card and free page |
 | `prototype/src/rates.js` | Today's rate in every calculator, and its explainer |
 | `prototype/src/scorecard.js` | Per-house scorecard |
 | `prototype/src/statedata.js` | State table: tax rate, insurance average, transfer tax and who pays, mortgage recording tax, reassessment on sale |
@@ -80,6 +94,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 | `api/ai.js` | Claude API for document reading, pros and cons, questions |
 | `api/research.js` | Claude with web search for public records per house |
 | `api/status.js` | Which features are switched on |
+| `api/market.js` | Home price trends and pace of sales from FRED (no key needed) |
 | `api/rates.js` | Today's average mortgage rates from FRED (no key needed) |
 | `test/` | Address reader, state table, server functions, and an independent Python recheck of the engine's math |
 

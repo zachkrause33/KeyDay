@@ -19,12 +19,16 @@ function priceForPayment(h, target, dp) {
   return Math.floor(lo / 1000) * 1000;
 }
 // What the buyer (or the lookup) knows about the market for this house. Shapes which options show, never a number we push.
-function mktOf(h) { const m = h.mkt || {}; return { dom: m.dom != null ? m.dom : h.dom != null ? h.dom : null, cut: m.cut || 0, comp: m.comp || '' }; }
+function mktOf(h) {
+  const m = h.mkt || {}, dom = m.dom != null ? m.dom : h.dom != null ? h.dom : null;
+  const total = m.relisted && m.totalDays > (dom || 0) ? m.totalDays : dom, area = areaDays(h);
+  return { dom, total, cut: m.cut || 0, comp: m.comp || '', relisted: !!m.relisted, area, slowVsArea: area && total != null && total >= area * 1.5 };
+}
 function offerOptions(h) {
   const L = h.price || 0; if (!L) return { opts: [], dp: 0 };
   const dp = planDownPct(h), m = mktOf(h), o = h.offer || {};
-  const hot = m.comp === 'hot' || (m.dom != null && m.dom <= 7 && m.comp !== 'slow' && !m.cut);
-  const slow = m.comp === 'slow' || (m.dom != null && m.dom >= 45) || m.cut > 0;
+  const hot = m.comp === 'hot' || (m.total != null && m.total <= 7 && m.comp !== 'slow' && !m.cut && !m.relisted);
+  const slow = m.comp === 'slow' || (m.total != null && m.total >= 45) || m.cut > 0 || m.relisted || m.slowVsArea;
   const base = houseCostAt(h, { price: L, credit: 0, downPct: dp }), cpay = comfortPay();
   const mk = x => ({ ...x, c: houseCostAt(h, { price: x.metricPrice || x.price, credit: x.credit || 0, downPct: dp }) });
   const opts = [], rs = h.rounds || [], last = rs[rs.length - 1], mine = [...rs].reverse().find(r => r.who === 'you');
@@ -45,8 +49,9 @@ function offerOptions(h) {
     when: hot ? 'Interest looks strong. A clean offer at asking keeps you in the running without giving up your ways out.' : 'You want this one, and recent sales nearby (ask your agent) support the price.',
     trade: 'You pay full price, but you keep the inspection, appraisal and financing protections, so you can still walk away if something big turns up.' }));
   if (!hot) {
-    const off = m.cut > 0 || (m.dom != null && m.dom >= 90) ? 0.06 : slow ? 0.04 : 0.03, price = round1k(L * (1 - off));
-    const why = [m.dom != null && m.dom >= 30 ? `it has been listed ${m.dom} days` : '', m.cut > 0 ? `the price already dropped ${money(m.cut)}` : ''].filter(Boolean);
+    const off = m.cut > 0 || m.relisted || (m.total != null && m.total >= 90) ? 0.06 : slow ? 0.04 : 0.03, price = round1k(L * (1 - off));
+    const why = [m.relisted ? `it was taken off the market and relisted, so it has really been for sale about ${m.total} days, not the ${m.dom || 0} the listing shows` : m.total != null && m.total >= 30 ? `it has been listed ${m.total} days` : '',
+      m.area && m.total != null && m.total >= m.area * 1.2 ? `homes nearby typically sell in about ${m.area} days` : '', m.cut > 0 ? `the price already dropped ${money(m.cut)}` : ''].filter(Boolean);
     opts.push(mk({ id: 'below', title: `About ${Math.round(off * 100)}% below asking`, price, credit: 0, cont: { inspection: true, appraisal: true, financing: true, sale: !!S.profile.selling },
       when: why.length ? `The seller may be ready to talk: ${why.join(' and ')}.` : 'There\'s no sign of a rush. Starting a little lower leaves room to meet in the middle.',
       trade: `Saves about ${money(base.monthly.total - houseCostAt(h, { price, credit: 0, downPct: dp }).monthly.total)}/month. The seller may counter or say no, and if another buyer offers more you could lose the house.` }));
@@ -82,7 +87,8 @@ function optFit(h, x, cpay) {
 }
 function agentQuestions(h, opts) {
   const qs = ['What have similar homes nearby sold for in the last few months?', 'How many showings and offers has it had so far?', 'Does the seller need a quick closing, or time to move out?'];
-  const m = mktOf(h); if (m.cut || (m.dom != null && m.dom >= 30)) qs.push('Why hasn\'t it sold yet, and has the seller said anything about the price?');
+  const m = mktOf(h); if (m.cut || m.relisted || (m.total != null && m.total >= 30)) qs.push('Why hasn\'t it sold yet, and has the seller said anything about the price?');
+  if (m.relisted) qs.push('Why was it taken off the market before? Did a deal fall through, and if so, why?');
   if (opts.some(o => o.id === 'credit')) qs.push('Would the seller consider paying some of our closing costs?');
   (h.docs || []).flatMap(d => d.items || []).filter(i => i.level === 'big' || i.level === 'safety').slice(0, 2).forEach(i => qs.push(`The documents mention "${i.title.toLowerCase()}". What do we know about it before we offer?`));
   return qs;
@@ -91,8 +97,10 @@ function offerOptionsHTML(h) {
   const m = mktOf(h);
   return `<section class="card" id="opts" style="margin-bottom:18px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="font-size:21px;margin-bottom:2px">Offer options to consider</h2>
    <p class="k" style="margin:0;max-width:720px">Built from your numbers and this house. These aren't recommendations: your agent knows recent sales and the seller's situation, so take the ones that fit you to them.</p></div></div>
-   <div class="grid3 tight" style="margin:14px 0 6px">${fieldN('data-mkt', 'dom', m.dom, 'Days on the market', 'n', h.dom != null && !(h.mkt || {}).dom ? 'From the listing lookup' : 'From the listing or your agent')}${fieldN('data-mkt', 'cut', m.cut || '', 'Price drops so far', '$', 'Total, if any')}
+   ${listHistoryHTML(h)}
+   <div class="grid3 tight" style="margin:14px 0 6px">${fieldN('data-mkt', 'dom', m.dom, 'Days on the market', 'n', m.area ? `Homes nearby: about ${m.area} days` : h.dom != null && !(h.mkt || {}).dom ? 'From the listing lookup' : 'From the listing or your agent')}${fieldN('data-mkt', 'cut', m.cut || '', 'Price drops so far', '$', 'Total, if any')}
    <label class="f"><span>What your agent says about interest</span><select data-mkt="comp" data-u="t">${[['', 'Not sure yet'], ['hot', 'Other offers likely'], ['normal', 'Normal'], ['slow', 'Not much interest']].map(([v, l]) => `<option value="${v}"${m.comp === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+   <label class="f chk" style="margin:0 0 6px"><input type="checkbox" class="cb" data-mkt="relisted" data-u="b"${m.relisted ? ' checked' : ''}>It was taken off the market and relisted</label>
    <div id="opt-list">${optListHTML(h)}</div></section>`;
 }
 function optListHTML(h) {
@@ -170,6 +178,10 @@ function attentionHTML() {
   const items = [];
   S.houses.filter(h => h.status !== 'passed').forEach(h => {
     const rs = h.rounds || [], last = rs[rs.length - 1];
+    if (h.deal) { const p = dealProgress(h); if (p.clear) items.push(['ok', `${h.address}: every protection is handled`, `Next: insurance, the final walkthrough and closing${h.deal.closing ? ' ' + rel(daysFrom(h.deal.closing)) : ''}.`, h.id, 'Open my deal']);
+      else { const n = p.open[0]; items.push([n.st === 'issue' ? 'warn' : 'info', `${CONT_LIB[n.id].name}${n.st === 'issue' ? ' needs a decision' : n.st === 'asked' ? ': waiting on the seller' : ' is next'}`, `${h.address}. Deadline ${nice(n.due)} (${rel(daysFrom(n.due))}).`, h.id, 'Open my deal']); }
+      return; }
+    if (last && last.status === 'accepted') { items.push(['warn', `Your offer on ${h.address} was accepted`, 'Confirm the contract dates and protections so the deadlines start counting.', h.id, 'Set up my deal']); return; }
     if (last && last.who === 'seller' && last.status === 'counter') items.push(['warn', `The seller countered on ${h.address}`, `${money(last.price)}${last.credit ? ' with a ' + money(last.credit) + ' credit' : ''}. See what it does to your payment and cash, and your options, before you answer.`, h.id, 'Review the counter']);
     else if (mktOf(h).comp === 'hot' && !rs.length) items.push(['info', `${h.address} may get several offers`, 'See the offer options, including one that rises to beat other offers up to a cap you choose.', h.id, 'See offer options']);
   });
@@ -178,4 +190,14 @@ function attentionHTML() {
   if (!items.length && !rate) return '';
   return `<section class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div class="k">Needs your attention</div>${rate}</div>
    ${items.map(([l, t2, d, hid, btn]) => `<div class="gline ${l}" style="margin-top:12px"><i aria-hidden="true"></i><div style="flex:1"><b>${esc(t2)}</b><span>${esc(d)}</span></div><button type="button" class="btn sm" data-houseoffer="${hid}">${btn}</button></div>`).join('')}</section>`;
+}
+
+// The listing's own history from the lookup: price drops and relisting, in plain words.
+function listHistoryHTML(h) {
+  const x = h.listHistory; if (!x || !x.events || !x.events.length) return '';
+  const lines = [];
+  if (x.originalPrice && x.originalPrice > (h.price || 0) && h.price) lines.push(`First listed at ${money(x.originalPrice)}${x.firstListed ? ' on ' + nice(x.firstListed) : ''}; now ${money(h.price)} (${money(x.originalPrice - h.price)} lower${x.cuts > 1 ? `, ${x.cuts} price cuts` : ''}).`);
+  if (x.relisted) lines.push(`It was taken off the market and put back on, which resets the day count on most sites. It has really been for sale about ${x.totalDays} days.`);
+  if (!lines.length) return '';
+  return `<div class="fd info" style="margin-top:12px"><span><b>From the listing history</b>${lines.map(esc).join(' ')}</span></div>`;
 }

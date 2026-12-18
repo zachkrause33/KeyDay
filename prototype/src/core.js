@@ -170,6 +170,41 @@ const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true
     { role: 'assistant', content: 'It changes the cost. Zone AE is high-risk, so your lender will require flood insurance; Keyday is using a $1,100 a year planning number, about $92 a month on top of the payment. A real quote could be higher or lower, so get one before you offer, and ask the seller for any elevation certificate or past flood claims.' }],
   docs: { preapproval: 'have', le: 'have', agreement: 'have' } });
 
+// The sample buyer at any of the six steps, so visitors can see what each step looks like. Dates are relative to today.
+function sampleAt(stage) {
+  const s = SAMPLE(), d = n => addDays(todayISO(), n), at = stageIdx(stage);
+  s.stage = stage;
+  if (stage === 'offer') return s;
+  s.done = Object.fromEntries(STAGES.slice(0, at).flatMap(x => x.tasks.map(t => [t[0], 1])));
+  if (stage === 'ready') { Object.assign(s, { houses: [], lenders: [], costBasis: '', chat: [], docs: {}, team: {} }); s.nums.approved = null; s.done = { 'ready-range': 1 }; return s; }
+  if (stage === 'preapproval') { Object.assign(s, { houses: [], chat: [], docs: { preapproval: 'have' } }); s.team = { lender: s.team.lender }; s.done['pre-docs'] = 1; s.done['pre-apply'] = 1; return s; }
+  if (stage === 'search') { s.houses.forEach(h => { h.rounds = []; h.offer = {}; if (h.status === 'offer') h.status = 'favorite'; }); s.chat = s.chat.slice(2); s.done['s-agent'] = 1; s.done['s-agree'] = 1; s.done['s-add'] = 1; return s; }
+  // Under contract, and closing: 12 Sample Lane was accepted at $360,000 with a $5,000 credit.
+  const h = s.houses[0], close = stage === 'close', signed = d(close ? -40 : -12);
+  h.rounds = [{ who: 'you', status: 'sent', date: addDays(signed, -4), price: 355000, credit: 6000 }, { who: 'seller', status: 'counter', date: addDays(signed, -3), price: 362000, credit: 4000, notes: 'Seller wants to close by Feb 15.' },
+    { who: 'you', status: 'sent', date: addDays(signed, -2), price: 360000, credit: 5000 }, { who: 'seller', status: 'accepted', date: addDays(signed, -1), price: 360000, credit: 5000 }];
+  h.status = 'contract';
+  h.offer = { ...h.offer, price: 360000, credit: 8500, closeDate: d(close ? 6 : 30) };
+  h.repairs = [{ id: 'r1', title: 'Sump pump near the end of its life', level: 'big', cost: 900, decision: 'credit' }, { id: 'r2', title: 'No GFCI outlets in the kitchen and baths', level: 'safety', cost: 450, decision: 'credit' },
+    { id: 'r3', title: 'Water heater is 14 years old', level: 'big', cost: 1800, decision: 'credit' }, { id: 'r4', title: 'Loose railing on the deck stairs', level: 'safety', cost: 350, decision: 'repair' }, { id: 'r5', title: 'Gutters need cleaning', level: 'minor', cost: 200, decision: 'accept' }];
+  h.deal = { signed, closing: h.offer.closeDate, conts: [{ id: 'inspection', days: 10 }, { id: 'appraisal', days: 21 }, { id: 'financing', days: 30 }, { id: 'title', days: 0 }],
+    st: { inspection: { s: 'resolved', date: addDays(signed, 8) }, ...(close ? { appraisal: { s: 'ok', value: 362000, date: addDays(signed, 18) }, financing: { s: 'ok', date: addDays(signed, 27) } } : {}) },
+    asks: [{ kind: 'credit', amount: 4000, status: 'counter', counter: 3500, date: addDays(signed, 7) }] };
+  h.deal.asks[0].status = 'agreed';
+  h.docs = h.docs.concat([{ id: 'f6', kind: 'inspection', name: 'Home inspection report.pdf', date: addDays(signed, 6), summary: 'A full inspection of 12 Sample Lane. Two safety items, two bigger repairs coming up, and routine upkeep.', items: [{ level: 'safety', title: 'No GFCI outlets in the kitchen and baths', what: 'Outlets near water should have ground-fault protection. An electrician can add them for a few hundred dollars.' }, { level: 'big', title: 'Water heater is 14 years old', what: 'Most last 10 to 15 years. Budget for a replacement soon.' }] }]);
+  s.houses[2].status = 'passed'; s.houses[2].notes = 'Went with 12 Sample Lane instead.';
+  s.contract = { houseId: 'h1', signed, closing: h.offer.closeDate, items: null };
+  s.docs = { ...s.docs, contract: 'have', inspection: 'have', ...(close ? { commitment: 'have', insurance: 'have', cd: 'have' } : {}) };
+  s.chat = [{ role: 'user', content: 'The inspection found about $3,700 of issues. Should we ask for a credit or for repairs?' },
+    { role: 'assistant', content: 'Either can work. A credit lowers your cash to close and lets you pick your own contractors after closing; your loan lets the seller pay up to about $21,600 toward your costs here, so a $4,000 credit fits. Repairs keep your cash the same but you rely on the seller\'s contractor, so ask for receipts and check the work at the final walkthrough. The safety items (the outlets and the railing) are the strongest to ask about. Your agent can tell you what sellers nearby usually agree to.' }];
+  Object.assign(s.done, { 'c-dates': 1, 'c-inspect': 1, 'c-report': 1, 'c-decide': 1 });
+  return s;
+}
+// Turn the sample's contract into a deadline list once S is the sample.
+function finishSample() {
+  if (S.contract && S.contract.houseId && !S.contract.items) { S.contract.items = contractTemplate(); S.contract.items.forEach(it => { const w = itemDate(it); if (w && w < todayISO()) it.done = true; }); }
+}
+
 // ---------------- Account and projects ----------------
 // Prototype only: the "account" lives in this browser. The real site keeps it on a server behind a login.
 const ACCT = 'keyday-account-v1';

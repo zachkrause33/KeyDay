@@ -46,7 +46,7 @@ function render() {
   if (mode === 'site') { $('view').innerHTML = siteView(); afterSite(); return; }
   if (!S.onboarded) { $('view').innerHTML = onboarding(); return; }
   const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
-  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><span class="row"><button type="button" class="btn sm" data-exitdemo="1">Back to the website</button><button type="button" class="btn sm pri" data-site="signin">Try it free on your first house</button></span></div>` : '') + r();
+  $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><label class="demostage">See step <select data-demostage="1" aria-label="See the sample at a different step">${STAGES.map((x, i) => `<option value="${x.id}"${x.id === S.stage ? ' selected' : ''}>${i + 1}. ${x.name}</option>`).join('')}</select></label><span class="row"><button type="button" class="btn sm" data-exitdemo="1">Back to the website</button><button type="button" class="btn sm pri" data-site="signin">Try it free on your first house</button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
   if (view === 'ask') initAsk();
 }
@@ -154,13 +154,15 @@ function setField(t) {
   if (d.fee != null) { S.fees = (S.fees || DEFAULT_FEES).map(f => ({ ...f })); const f = S.fees.find(x => x.id === d.fee); if (f) f.amount = n() || 0; return 'house'; }
   if (d.basis != null) { S.costBasis = val; return 'later'; }
   if (d.o != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer[d.o] = n(); return 'house'; }
-  if (d.oc != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer.cont = x.offer.cont || {}; x.offer.cont[d.oc] = t.checked; return 'house'; }
+  if (d.oc != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer.cont = x.offer.cont || {}; x.offer.cont[d.oc] = t.checked; return 'later'; }
   if (d.l != null) { const [id, f] = d.l.split(':'); const l = S.lenders.find(x => x.id === id); if (!l) return; l[f] = ['name', 'program', 'lock', 'notes'].includes(f) ? val : n(); return 'later'; }
   if (d.osp != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer.sellerPays = x.offer.sellerPays || {}; x.offer.sellerPays[d.osp] = t.checked; return 'house'; }
   if (d.ospn != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer.sellerPays = x.offer.sellerPays || {}; x.offer.sellerPays[d.ospn] = n(); return 'house'; }
   if (d.ot != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer[d.ot] = val; return null; }
   if (d.cvp != null) { cvpAmount = n(); return 'later'; }
-  if (d.mkt != null) { const x = h(); if (!x) return; x.mkt = x.mkt || {}; x.mkt[d.mkt] = d.u === 't' ? val : n(); return 'opts'; }
+  if (d.demostage != null) { S = sampleAt(val); S.demo = true; finishSample(); view = 'home'; houseId = null; houseTab = 'summary'; window.scrollTo(0, 0); return 'later'; }
+  if (d.odays != null) { const x = h(); if (!x) return; x.offer = x.offer || {}; x.offer.days = x.offer.days || {}; x.offer.days[d.odays] = n(); return 'later'; }
+  if (d.mkt != null) { const x = h(); if (!x) return; x.mkt = x.mkt || {}; x.mkt[d.mkt] = d.u === 'b' ? t.checked : d.u === 't' ? val : n(); return 'opts'; }
   if (d.c != null) { S.contract[d.c] = val; return 'later'; }
   if (d.t != null) { const [r, f] = d.t.split(':'); S.team[r] = S.team[r] || {}; S.team[r][f] = cb ? t.checked : val; return null; }
   if (d.dw != null) { S.docs[d.dw + ':where'] = val; return null; }
@@ -215,6 +217,7 @@ document.addEventListener('click', e => {
   if (t.id === 'dlg-yes') { const f = pendingYes; closeDlg(); if (f) f(); return; }
   if (t.id === 'dlg-x') { closeDlg(); return; }
   if (rateClick(d)) return;
+  if (dealClick(d)) return;
   if (d.useopt) { const [hid, id] = d.useopt.split(':'); useOption(hid, id); return; }
   if (d.tourgo) { tourStep += +d.tourgo; showStep(); return; }
   if (d.tourend) { endTour(); if (d.tourend === 'own') exitDemo('signin'); else if (d.tourend === 'site') exitDemo(''); else render(); return; }
@@ -290,10 +293,11 @@ document.addEventListener('submit', e => {
     if (!houseAllowed()) { needPassDlg(); return; }
     const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
-    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
+    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined, fips: lk.fips || undefined, county: lk.county || undefined, listHistory: lk.history || undefined, mkt: lk.history ? { cut: lk.history.cutTotal || 0, relisted: !!lk.history.relisted, totalDays: lk.history.totalDays, originalPrice: lk.history.originalPrice, cuts: lk.history.cuts, auto: true } : undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
     if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
     S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
   }
+  if (dealSubmit(f)) return;
   if (f.id === 'must-form') { const v = $('must-new').value.trim().slice(0, 60); if (v) { scorePrefs().musts.push({ id: uid('m'), label: v }); save(); rerender(); setTimeout(() => { const i = $('must-new'); if (i) i.focus(); }, 30); } return; }
   if (f.id === 'rep-form') {
     const x = S.houses.find(y => y.id === houseId); const title = $('r-title').value.trim(); if (!x || !title) return;

@@ -85,6 +85,8 @@ function lendersView() {
 
 // ---------------- Deadlines ----------------
 function contractTemplate() {
+  const dh = S.houses.find(x => x.id === S.contract.houseId && x.deal);
+  if (dh) return dealDeadlines(dh).concat([{ id: 'earnest', label: 'Earnest money due', days: 3, kind: 'signed' }, { id: 'insure', label: 'Homeowners insurance in place', days: -10, kind: 'close' }, { id: 'cd', label: 'Closing Disclosure received (latest)', kind: 'trid' }, { id: 'walk', label: 'Final walkthrough', days: -1, kind: 'close' }, { id: 'closing', label: 'Closing', days: 0, kind: 'close' }].map(x => ({ date: '', done: false, ...x })));
   const t = [['earnest', 'Earnest money due', 3], ['inspect', 'Inspection contingency ends', 10], ['appraisal', 'Appraisal contingency ends', 21], ['finance', 'Financing contingency ends (loan commitment)', 30]];
   return t.map(([id, label, days]) => ({ id, label, days, date: '', done: false, kind: 'signed' }))
     .concat([...(S.profile.selling ? [{ id: 'sale', label: 'Home sale contingency ends', days: -14, kind: 'close' }] : []), { id: 'insure', label: 'Homeowners insurance in place', days: -10, kind: 'close' }, { id: 'cd', label: 'Closing Disclosure received (latest)', kind: 'trid' }, { id: 'walk', label: 'Final walkthrough', days: -1, kind: 'close' }, { id: 'closing', label: 'Closing', days: 0, kind: 'close' }].map(x => ({ date: '', done: false, ...x })));

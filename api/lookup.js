@@ -11,6 +11,21 @@ async function rc(path, key) {
   if (!r.ok) throw new Error('rentcast_' + r.status);
   const j = await r.json(); return Array.isArray(j) ? j : [j];
 }
+// Listing history: price drops, how long it has really been for sale, and whether it was taken off and relisted
+// (relisting resets the day count on most sites). RentCast keys history by date; each entry is one listing period.
+function listingHistory(l) {
+  const ev = Object.entries((l && l.history) || {}).map(([date, e]) => ({ date, price: num(e && e.price), listed: (e && e.listedDate || '').slice(0, 10) || null, removed: (e && e.removedDate || '').slice(0, 10) || null, dom: num(e && e.daysOnMarket) }))
+    .filter(e => e.price).sort((a, b) => a.date.localeCompare(b.date));
+  if (!ev.length) return null;
+  const periods = new Set(ev.map(e => e.listed || e.date)).size;
+  let cuts = 0, cutTotal = 0; for (let i = 1; i < ev.length; i++) if (ev[i].price < ev[i - 1].price) { cuts++; cutTotal += ev[i - 1].price - ev[i].price; }
+  const first = ev[0], last = ev[ev.length - 1], yearAgo = Date.now() - 365 * 864e5;
+  const recent = ev.filter(e => Date.parse(e.date) >= yearAgo);
+  const relisted = periods > 1 && recent.length > 0 && ev.some(e => e.removed && Date.parse(e.removed) >= yearAgo - 180 * 864e5 && Date.parse(e.removed) < Date.parse(last.listed || last.date));
+  const startDate = (recent.length ? recent[0] : last).listed || (recent.length ? recent[0] : last).date;
+  const totalDays = startDate ? Math.max(0, Math.round((Date.now() - Date.parse(startDate)) / 864e5)) : null;
+  return { events: ev.slice(-8), originalPrice: (recent[0] || first).price, cuts, cutTotal, relisted, periods, firstListed: startDate, totalDays };
+}
 module.exports = async (req, res) => {
   const q = String((req.query && req.query.q) || '').slice(0, 600);
   const parsed = parseListingLink(q);
@@ -30,6 +45,8 @@ module.exports = async (req, res) => {
       lot: num(p.lotSize ?? l.lotSize), type: p.propertyType || l.propertyType || null,
       tax: taxYears.length ? num(taxYears[0].total) : null, taxYear: taxYears.length ? taxYears[0].year : null,
       hoa: num(p.hoa && p.hoa.fee) ?? num(l.hoa && l.hoa.fee),
+      history: listingHistory(l), county: p.county || l.county || null,
+      fips: (p.stateFips || l.stateFips) && (p.countyFips || l.countyFips) ? String(p.stateFips || l.stateFips).padStart(2, '0') + String(p.countyFips || l.countyFips).padStart(3, '0') : null,
       lastSale: p.lastSalePrice ? { price: num(p.lastSalePrice), date: p.lastSaleDate || null } : null,
       found: { record: !!props.length, listing: !!lists.length }, source: 'RentCast'
     };
@@ -40,3 +57,5 @@ module.exports = async (req, res) => {
     return res.status(502).json({ address: parsed.full, error: 'lookup_failed', detail: String(e && e.message || '').slice(0, 40), message: 'The property data service did not answer. Add the price yourself for now.' });
   }
 };
+
+module.exports.listingHistory = listingHistory;

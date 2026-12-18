@@ -48,6 +48,7 @@ function houseDetail(h) {
     <p style="margin:16px 0 0"><button type="button" class="term" data-htab="costs">See every line of the cost →</button></p></section>
    <section class="card sticky" id="h-out" aria-live="polite">${houseOut(h)}</section></div>
    <div style="margin-top:18px">${houseGuideHTML(h)}</div>
+   <div style="margin-top:18px">${trendsCardHTML(h)}</div>
    <div style="margin-top:18px">${prosConsCard(h)}</div>
    <div style="margin-top:18px">${researchCardHTML(h)}</div>
    <p style="margin:18px 0 0"><button type="button" class="linkbtn danger" data-remove="${h.id}">Remove this house</button></p>`;
@@ -56,7 +57,7 @@ function houseDetail(h) {
     <label class="f" style="margin-top:8px">Notes, pros and cons<textarea data-h="notes" style="min-height:120px">${esc(h.notes || '')}</textarea></label>
     <label class="f" style="margin-top:12px;max-width:240px">Date you toured<span class="in"><input type="date" data-h="tour" value="${esc(h.tour || '')}"></span></label></section>
     <div>${showingHTML(h, true)}</div></div>`;
-  if (houseTab === 'offer') body = offerOptionsHTML(h) + offerTabHTML(h);
+  if (houseTab === 'offer') { const st = offerStage(h); body = offerStepperHTML(h) + (['plan', 'sent', 'answer'].includes(st) ? offerOptionsHTML(h) : '') + offerTabHTML(h); }
   if (houseTab === 'docs') { readerHouse = h.id; body = docsTabHTML(h); }
   if (houseTab === 'repairs') body = `<div style="max-width:860px"><section class="card"><h2 style="font-size:19px">Repair list</h2><p class="k" style="margin:2px 0 8px">After the inspection, decide for each item: ask the seller to fix it, ask for a credit, ask for a lower price, or handle it yourself.</p>
     <div id="rep-list">${repairsHTML(h)}</div>

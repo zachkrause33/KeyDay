@@ -4,7 +4,7 @@ let mode = 'site', route = '', routeArg = '';
 const MAX_PROJECTS = 1; // one purchase per account; prices and passes live in plans.js
 const FROM_PRICE = Math.min(...PASSES.map(p => p.price));
 const LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 14.5L10 8l7.5 6.5V24h-15z" fill="var(--acc)"/><circle cx="10" cy="17" r="2.3" fill="var(--card)"/><path d="M10 18.5v2.8" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><path d="M17.5 16.5h12v3h-1.8V23h-2.6v-3.5h-1.5V22h-2.6v-2.5h-3.5z" fill="var(--brass)"/></svg>';
-const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'guide', 'explainers', 'topic', 'glossary', 'pricing', 'privacy'];
+const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'trends', 'guide', 'explainers', 'topic', 'glossary', 'pricing', 'privacy'];
 
 // ---------- Free-tool numbers: kept only for this browser tab, never saved to an account ----------
 const WKEY = 'keyday-free-v1';
@@ -60,7 +60,7 @@ function siteGo(r, opts) {
   if (opts && opts.focus) $('main').focus({ preventScroll: true });
 }
 function startDemo() {
-  endTour(); mode = 'portal'; S = SAMPLE(); S.demo = true; view = 'home';
+  endTour(); mode = 'portal'; S = sampleAt('offer'); S.demo = true; finishSample(); view = 'home';
   try { history.replaceState(null, '', '#/demo'); } catch (e) {}
   render(); window.scrollTo(0, 0); startTour(false);
 }
@@ -72,19 +72,19 @@ function exitDemo(to) {
 function drawSiteHead() {
   const h = $('site-head'); if (!h) return;
   if (mode !== 'site') { h.innerHTML = ''; return; }
-  const link = (r, l) => `<button type="button" class="sh-l" data-site="${r}"${(route === r || (r === 'guide' && ['explainers', 'topic', 'glossary'].includes(route)) || (r === 'tools' && ['afford', 'payment', 'equity'].includes(route))) ? ' aria-current="page"' : ''}>${l}</button>`;
+  const link = (r, l) => `<button type="button" class="sh-l" data-site="${r}"${(route === r || (r === 'guide' && ['explainers', 'topic', 'glossary'].includes(route)) || (r === 'tools' && ['afford', 'payment', 'equity', 'trends'].includes(route))) ? ' aria-current="page"' : ''}>${l}</button>`;
   const right = canPortal() ? `<button type="button" class="btn pri sm" data-site="portal">Open my portal</button>` : `<button type="button" class="sh-l hide-phone" data-site="signin">Sign in</button><button type="button" class="btn pri sm" data-site="afford">Try it free</button>`;
   h.innerHTML = `<div class="sh-in"><button type="button" class="brand sh-brand" data-site="" aria-label="Keyday home">${LOGO}<span>Keyday</span></button>
    <nav class="sh-links" aria-label="Website">${link('tools', 'Calculators')}${link('guide', 'Guide')}${link('pricing', 'Pricing')}<button type="button" class="sh-l" data-site="demo">See the portal</button>${canPortal() ? '' : '<button type="button" class="sh-l show-phone-inline" data-site="signin">Sign in</button>'}</nav>
    <div class="sh-r">${right}</div></div>`;
 }
 const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>Keyday</span></div><p class="k" style="margin:0;max-width:420px">Everything between now and key day. Estimates are for planning only: your lender sets your actual rate, costs and approval. Keyday is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
-  <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
+  <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="trends">Home price trends</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
   <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button></div></div>
   <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
 
 function siteView() {
-  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage,
+  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, trends: trendsPage,
     topic: () => { const t = topicById(routeArg); return t ? topicDetail(t) : topicsView(); } }[route] || siteHome;
   return r() + siteFoot();
 }
@@ -98,8 +98,9 @@ function afterSite() {
 const TOOLS = [['afford', 'money', 'What can I afford?', 'Income, debts, savings and the equity in a home you own, turned into a comfortable price and an all-in monthly payment.'],
   ['payment', 'houses', 'Monthly payment', 'Pick a price and down payment. See principal, interest, taxes, insurance and mortgage insurance, plus cash to close.'],
   ['equity', 'selling', 'Your home\'s equity', 'What you\'d walk away with if you sell: price minus your loan, agent pay, transfer tax and other costs.'],
+  ['trends', 'money', 'Home price trends', 'How home values and the pace of sales are moving in your state, from public data updated monthly.'],
   ['guide', 'learn', 'Step-by-step guide', 'Six stages from getting ready to getting your keys, 11 plain-English explainers and a glossary.']];
-const toolCards = () => `<div class="tgrid">${TOOLS.map(([r, ic, t, d]) => `<button type="button" class="card tool" data-site="${r}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><b>${t}</b><span>${d}</span><em>${r === 'guide' ? 'Read the guide' : 'Open calculator'} ›</em></button>`).join('')}</div>`;
+const toolCards = () => `<div class="tgrid">${TOOLS.map(([r, ic, t, d]) => `<button type="button" class="card tool" data-site="${r}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><b>${t}</b><span>${d}</span><em>${r === 'guide' ? 'Read the guide' : r === 'trends' ? 'See the trends' : 'Open calculator'} ›</em></button>`).join('')}</div>`;
 const PORTAL_FEATS = [['houses', 'Every house, fully priced', 'Monthly payment and cash to close for each house, side by side, plus a Word or PowerPoint tour packet to take along.'],
   ['money', 'Offers and counteroffers', 'Seller credits, who pays what, escalation and appraisal gaps, with a check against your loan\'s limits.'],
   ['docs', 'Upload and understand', 'Upload a Loan Estimate, inspection or contract. Keyday explains it and fills in your tools.'],
