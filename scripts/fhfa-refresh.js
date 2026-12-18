@@ -32,7 +32,7 @@ function xlsxRows(buf) {
   });
 }
 function counties(rows) {
-  const h = rows.findIndex(r => r.some(x => /fips/i.test(x || ''))); if (h < 0) throw new Error('county header not found');
+  const h = rows.findIndex(r => r.some(x => /^\s*fips/i.test(x || '')) && r.some(x => /^\s*year\s*$/i.test(x || ''))); if (h < 0) throw new Error('county header not found');
   const head = rows[h].map(x => String(x || '').trim().toLowerCase()), iF = head.findIndex(x => /fips/.test(x)), iY = head.indexOf('year'), iH = head.indexOf('hpi');
   const by = {};
   for (const r of rows.slice(h + 1)) { const f = String(r[iF] || '').padStart(5, '0'), y = Number(r[iY]), v = Number(r[iH]); if (!/^\d{5}$/.test(f) || !y || !isFinite(v) || !v) continue; (by[f] = by[f] || []).push([y, v]); }
