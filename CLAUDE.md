@@ -71,6 +71,8 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 
 ## Agreed but not built yet
 
+- Optional, low priority (Zach): add a free FRED API key as the GitHub secret `FRED_API_KEY` for daily rates by loan type; then check Optimal Blue's commercial-use terms.
+
 - Read-only share link for an agent or lender; optional cash reserves check.
 - Tagline "Know the numbers before you make the offer."
 - Buying more AI credits mid-pass (the "out of credits" message says this is coming).
