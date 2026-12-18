@@ -1,0 +1,12 @@
+# Temporary: checks which public data sites GitHub's servers can reach. Safe to delete.
+name: Probe data sources
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for u in "https://fred.stlouisfed.org/graph/fredgraph.csv?id=MORTGAGE30US" "https://api.stlouisfed.org/fred/series/observations?series_id=MORTGAGE30US&file_type=json" "https://www.freddiemac.com/pmms/docs/PMMS_history.csv" "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_state.csv" "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=MORTGAGE30US"; do
+            echo "== $u"; curl -s -m 20 -A "Mozilla/5.0" -o /tmp/out -w "status %{http_code} bytes %{size_download} time %{time_total}\n" "$u" || echo "failed"; head -c 200 /tmp/out 2>/dev/null; echo
+          done
