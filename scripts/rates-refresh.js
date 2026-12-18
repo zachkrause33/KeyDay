@@ -13,7 +13,7 @@ const get = url => new Promise((res, rej) => { const q = https.get(url, { header
 function pmms(csv) {
   const lines = String(csv).trim().split(/\r?\n/), head = lines[0].split(',').map(s => s.trim().toLowerCase()), iD = head.indexOf('date'), i30 = head.indexOf('pmms30'), i15 = head.indexOf('pmms15');
   const iso = d => { const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : d.slice(0, 10); };
-  const rows = k => lines.slice(1).map(l => l.split(',')).map(f => ({ date: iso(String(f[iD] || '').trim()), value: Number(f[k]) })).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.value > 0).sort((a, b) => a.date.localeCompare(b.date)).slice(-12);
+  const rows = k => lines.slice(1).map(l => l.split(',').map(x => x.replace(/"/g, '').trim())).map(f => ({ date: iso(String(f[iD] || '').trim()), value: Number(f[k]) })).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.value > 0).sort((a, b) => a.date.localeCompare(b.date)).slice(-12);
   return { y30: summarize(rows(i30)), y15: i15 >= 0 ? summarize(rows(i15)) : null };
 }
 async function daily(key) {
