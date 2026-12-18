@@ -1,12 +1,13 @@
-# Refreshes data/redfin.json from Redfin's public Data Center once a month (Redfin publishes monthly data
-# around the third Friday), and whenever you press "Run workflow" on the Actions tab. The push redeploys the site.
-name: Refresh Redfin market data
+# Refreshes data/redfin.json (Redfin Data Center) and data/fhfa.json (FHFA House Price Index) once a month,
+# and whenever you press "Run workflow" on the Actions tab. The push redeploys the site.
+name: Refresh market data
 on:
   schedule:
     - cron: '17 15 26 * *'
   workflow_dispatch:
 permissions:
   contents: write
+concurrency: data-refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -17,8 +18,9 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/redfin-refresh.js
+      - run: node scripts/fhfa-refresh.js
       - run: |
           git config user.name "market-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/redfin.json
-          git diff --cached --quiet || (git commit -m "Refresh Redfin market data" && git push)
+          git add data/redfin.json data/fhfa.json
+          git diff --cached --quiet || (git commit -m "Refresh market data" && git pull --rebase origin main && git push)

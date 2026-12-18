@@ -6,6 +6,7 @@
 //    Refreshed monthly into data/redfin.json by .github/workflows/redfin.yml.
 // No key needed. Cached a day at Vercel's edge.
 const REDFIN = require('../data/redfin.json');
+const FHFA = (() => { try { return require('../data/fhfa.json'); } catch (e) { return { counties: {}, states: {} }; } })();
 const { countyKey } = require('../scripts/redfin-refresh.js');
 const ST = /^[A-Z]{2}$/;
 const csvUrl = (id, start) => `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${start}`;
@@ -46,7 +47,9 @@ module.exports = async (req, res) => {
   const long = new Date(Date.now() - 12 * 365 * 864e5).toISOString().slice(0, 10);
   const county = fips.length === 5 ? fips : null;
   const name = String((req.query && req.query.county) || '').slice(0, 60);
-  const [cHpi, sHpi] = await Promise.all([
+  // FHFA from data/fhfa.json (saved monthly by .github/workflows/market-data.yml); live FRED only if that file is empty.
+  const haveFile = Object.keys(FHFA.states || {}).length > 0;
+  const [cHpi, sHpi] = haveFile ? [county ? (FHFA.counties || {})[county] || null : null, (FHFA.states || {})[state] || null] : await Promise.all([
     county ? series(`ATNHPIUS${county}A`, long).then(r => hpi(r, 1)).catch(() => null) : null,
     series(`${state}STHPI`, long).then(r => hpi(r, 4)).catch(() => null)
   ]);

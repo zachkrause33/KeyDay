@@ -40,7 +40,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 6. Terms of use page; set `CONTACT_EMAIL` in `prototype/src/privacy.js` once there is a brand email; update the privacy page when accounts, email, Google sign-in and Stripe go live.
 7. Move every hard-coded "Keyday" into `BRAND` (`plans.js`) before the rename.
 8. Before public launch, confirm the terms for showing Optimal Blue's rate index commercially (it is published on FRED but copyrighted by Optimal Blue). If it isn't allowed, switch `api/rates.js` to Freddie Mac's weekly survey only (already fetched as the backup).
-9. Listing trends come from Redfin's Data Center (reuse allowed with a citation and a link to Redfin on the first mention; keep the credit line on the trends card and page). `data/redfin.json` is refreshed monthly by `.github/workflows/redfin.yml` (run it by hand from GitHub's Actions tab the first time). Redfin's files are large, so never download them inside a Vercel function.
+9. Outside data is saved into `data/` by GitHub Actions, not fetched by Vercel (Vercel's servers can't reach FRED): `data/rates.json` every weekday (`.github/workflows/rates.yml`), `data/redfin.json` and `data/fhfa.json` monthly (`.github/workflows/market-data.yml`). Each can be run by hand from the Actions tab. Redfin's Data Center files are at `redfin-public-data.s3.us-west-2.amazonaws.com/redfin_data_center/` (reuse allowed with a citation and a link to Redfin; keep the credit line). FHFA files come from fhfa.gov (government data).
 10. Have a real estate attorney review `STATE_RULES` in `contingencies.js` before launch, and add more states over time. Keep a source link on every state note.
 11. Read days on market, price history and relisting out of listing screenshots and PDFs in the document reader too (the lookup already does this from RentCast's listing history).
 
@@ -95,9 +95,9 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 | `api/ai.js` | Claude API for document reading, pros and cons, questions |
 | `api/research.js` | Claude with web search for public records per house |
 | `api/status.js` | Which features are switched on |
-| `api/market.js` | Home price trends (FHFA via FRED) and pace of sales (Redfin, from `data/redfin.json`) |
-| `scripts/redfin-refresh.js` | Builds `data/redfin.json` from Redfin's county and state files (run monthly by the GitHub workflow) |
-| `api/rates.js` | Today's average mortgage rates from FRED (no key needed) |
+| `api/market.js` | Home price trends and pace of sales, from `data/fhfa.json` and `data/redfin.json` |
+| `scripts/redfin-refresh.js`, `scripts/fhfa-refresh.js`, `scripts/rates-refresh.js` | Build `data/redfin.json`, `data/fhfa.json` and `data/rates.json` (run by the GitHub workflows) |
+| `api/rates.js` | Today's average mortgage rates, from `data/rates.json` |
 | `test/` | Address reader, state table, server functions, and an independent Python recheck of the engine's math |
 
 ## Commands

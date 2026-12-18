@@ -34,7 +34,15 @@ async function series0(id, start) {
   return summarize(parseCsv(await r.text()));
 }
 
+const SAVED = (() => { try { return require('../data/rates.json'); } catch (e) { return null; } })();
+const SOURCE = { daily: 'Optimal Blue Mortgage Market Indices, via FRED (Federal Reserve Bank of St. Louis)', weekly: 'Freddie Mac Primary Mortgage Market Survey, via FRED',
+  dailyUrl: 'https://fred.stlouisfed.org/series/OBMMIC30YF', weeklyUrl: 'https://fred.stlouisfed.org/series/MORTGAGE30US' };
 module.exports = async (req, res) => {
+  // Normally the rates come from data/rates.json, saved each weekday by .github/workflows/rates.yml.
+  if (SAVED && (SAVED.programs && Object.keys(SAVED.programs).length || SAVED.weekly)) {
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    return res.status(200).json({ programs: SAVED.programs || {}, weekly: SAVED.weekly || null, source: SOURCE, checked: SAVED.updated });
+  }
   const start = new Date(Date.now() - 50 * 864e5).toISOString().slice(0, 10);
   const ids = Object.entries(SERIES);
   const got = await Promise.all(ids.map(([, id]) => series(id, start).catch(() => null)));
@@ -47,10 +55,11 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
   res.status(200).json({
     programs, weekly,
-    source: { daily: 'Optimal Blue Mortgage Market Indices, via FRED (Federal Reserve Bank of St. Louis)', weekly: 'Freddie Mac Primary Mortgage Market Survey, via FRED',
-      dailyUrl: 'https://fred.stlouisfed.org/series/OBMMIC30YF', weeklyUrl: 'https://fred.stlouisfed.org/series/MORTGAGE30US' },
+    source: SOURCE,
     checked: new Date().toISOString()
   });
 };
 module.exports.parseCsv = parseCsv;
+module.exports.SERIES = SERIES;
+module.exports.WEEKLY = WEEKLY;
 module.exports.summarize = summarize;
