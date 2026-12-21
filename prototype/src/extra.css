@@ -433,3 +433,15 @@ details.fold.nest .fold-b > section.card h2:first-of-type { display: none; }
 .ideabtn:hover { border-color: var(--acc); }
 .ideabtn small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
 #hp-form .btn { width: 100%; }
+
+/* Phone tap targets: at least about 36px for anything a thumb presses */
+@media (max-width: 560px) {
+  select[data-hstate] { min-height: 34px !important; padding: 4px 6px !important; }
+  .stars button { min-width: 34px; min-height: 36px; font-size: 22px; }
+  .term[data-rechk], .term[data-buycredits] { padding: 6px 0; }
+}
+/* Scorecard on phones: the category name gets the full width, stars and "Matters most" sit underneath. */
+@media (max-width: 560px) {
+  .score-grid { grid-template-columns: 1fr !important; row-gap: 4px !important; }
+  .score-grid > .row { justify-content: space-between !important; margin-bottom: 10px; flex-wrap: wrap; }
+}

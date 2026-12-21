@@ -104,9 +104,19 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 - Buyer's agent pay: "Your agent's pay, from your buyer agreement" (%) in Money; on each house's Offer tab, "Your agent's pay" is ticked as seller-paid by default; untick it and `agentFee(h)` adds it to that house's cash to close and cost sheet (not counted against the seller-credit limit).
 - "Needs your attention" stacks its button under the text on phones; the sign-in box closes on back or a new page; "Still in the bank after closing"; the afford note says some loans allow up to about 50% for all debts.
 
+## Built (Dec 21, 2026, flags, flood, close and move in, credits, terms)
+
+- **What to know about this house** (`flags.js`, top of each house's Summary): flags in three levels ("Major issue", "Ask about this", "Good to know"), each with the number behind it and its source: public records cross-checks, FEMA flood zone, asking price vs RentCast's estimate range, listing vs records square footage, basement counted in square footage, HOA as a share of price, a recent sale at a much lower price, relisting, price cuts, not listed for sale, built before 1978. Never a fair price or an offer recommendation.
+- **FEMA flood map and similar homes nearby**: `api/checks.js` (`kind=flood`: FEMA National Flood Hazard Layer, layer 28, by the house's coordinates from RentCast, free; `kind=comps`: RentCast `/avm/value` with 10 comparables, one request, cached a week). RentCast's comparables are LISTINGS with listed prices, not confirmed sales; the page says so. Results saved on the house (`h.fema`, `h.comps`), re-checked after 30 days or with "Check again". FEMA's zone wins over the AI web search. Sample houses get labeled sample results. Tests: `test/checks.test.js`. Not yet verified from Vercel (FEMA reachability); fall back is the AI records check.
+- **Faster first result**: pasting a link and tapping "Add house" looks it up and opens the house right away; flood map and similar homes run right after, the AI records check behind them, with a status line on the flags card.
+- **Phones**: "Add it from a screenshot" leads the add-house form on phones (reader reads the listing straight into a new house, including days on market, original price and cuts, and basement square footage). House Summary folds similar homes, flood map, area trends and pros and cons into one-line summaries on phones (open on desktop). Bigger tap targets (state picker, stars); scorecard stacks on phones.
+- **Close and move in** (`movein.js`): a Projects tab on every house (before you move in / first year / someday, rough cost, done), one-tap ideas from repairs the buyer will handle and low scorecard ratings; a Word **final report** per house (purchase, protections and results, repair requests, repairs and decisions, flags, documents, team, projects, first-year numbers). The portal's "Close and move in" page (route `firstyear`) leads with the house, its projects and the report.
+- **AI credit top-ups** (`CREDIT_PACKS` in `plans.js`): 100 credits for $5, 300 for $10, pass holders only, one payment, last until the pass ends; offered from the meter when running low, the out-of-credits message and the account page. Simulated until Stripe.
+- **Terms of use** at `#/terms` (`terms.js`, reads prices and credits from `plans.js`), linked in the footer, sign-in and payment dialogs. Privacy page updated Dec 21, 2026 (FEMA, nearby listings, public data downloads, screenshots, projects, credit top-ups). Both need an attorney review before launch and `CONTACT_EMAIL` once the brand email exists.
+
 ## Agreed but not built yet
 
-- Review findings to do: fold "Home prices near this house" and "Pros and cons" on each house's Summary into one-line summaries that open on tap (the Summary runs about 7 phone screens).
+- Tabled (Zach, Dec 21, 2026): read-only share link for an agent or lender; permit checks (skipped).
 
 - **Close and move-in, with a final report per house (Zach, Dec 21, 2026; build later):** build out the close and move-in stage, and an exportable final report for each house that lists everything that happened (the accepted offer and its terms, protections and how each went, repairs and credits, documents, the team) and a running list of home projects the buyer wants to do after moving in, captured for each house throughout the search (from tours, inspection, scorecard notes).
 - Optional, low priority (Zach): add a free FRED API key as the GitHub secret `FRED_API_KEY` for daily rates by loan type; then check Optimal Blue's commercial-use terms.
@@ -161,6 +171,10 @@ Not adding: neighbor owner names (privacy, fair housing) and "fair price" / offe
 | `prototype/src/rates.js` | Today's rate in every calculator, and its explainer |
 | `prototype/src/scorecard.js` | Per-house scorecard |
 | `prototype/src/findhomes.js` | Homes that fit my budget (pass holders) |
+| `prototype/src/flags.js` | What to know about this house: flags by level, flood map, similar homes nearby |
+| `prototype/src/movein.js` | Projects per house and the final report |
+| `prototype/src/terms.js` | Terms of use page |
+| `api/checks.js` | FEMA flood zone and RentCast similar listings |
 | `prototype/src/statedata.js` | State table: tax rate, insurance average, transfer tax and who pays, mortgage recording tax, reassessment on sale |
 | `lib/address.js` | Reads an address out of a Zillow, Redfin, Realtor.com or Trulia link |
 | `api/lookup.js` | RentCast property lookup |
