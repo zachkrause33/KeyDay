@@ -11,7 +11,7 @@ The owner (Zach) is not a full-time developer and doesn't like the Terminal. Exp
 
 ## Plan and decisions
 
-The running plan, decisions and launch checklist live in "Keyday: automation and build plan" (a Claude doc). Key decisions already made:
+The running plan, decisions and launch checklist live in "Keystimate: automation and build plan" (a Claude doc). Key decisions already made:
 
 - **Data:** RentCast for property facts (free plan to start). Property taxes, HOA, insurance range and location facts by AI web search with a source link and a confidence label for every number. Flood zone from FEMA's free National Flood Hazard Layer service. Listings by links and dropped documents only; no MLS feed until a later agent edition.
 - **Insurance** works like a lender's: state average adjusted for the house until the buyer drops in a real quote, then the quote wins.
@@ -103,7 +103,7 @@ A reverse search: start from what the buyer can afford each month, all-in, and s
 
 ### Ideas from TelloHome (agreed Dec 21, 2026)
 
-TelloHome (tellohome.com) checks a single listing for red flags. Keyday covers the whole purchase. Worth adding, in this order:
+TelloHome (tellohome.com) checks a single listing for red flags. Keystimate covers the whole purchase. Worth adding, in this order:
 
 1. **Red flags by severity:** three plain levels, "Good to know," "Ask about this" and "Major issue," each with the number behind it, on each house's Summary.
 2. **Square footage checks:** basement counted as living area, and listing size vs. public records size (flag a mismatch).
