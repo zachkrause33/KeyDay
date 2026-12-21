@@ -73,6 +73,38 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 
 - Optional, low priority (Zach): add a free FRED API key as the GitHub secret `FRED_API_KEY` for daily rates by loan type; then check Optimal Blue's commercial-use terms.
 
+### Homes that fit my budget (paid only, agreed Dec 21, 2026)
+
+A reverse search: start from what the buyer can afford each month, all-in, and show houses for sale that fit. The point is that most buyers only count principal and interest; this counts taxes, insurance, mortgage insurance and HOA too, before they ever talk to an agent or lender.
+
+- **Who:** pass holders only. Free accounts see a teaser on the affordability calculator ("See homes that fit this budget, included with a pass").
+- **Inputs:** the buyer's comfortable monthly payment from the affordability tool (typed-in income, debts, savings; never statements), loan type, planned down payment, and the areas they choose (zip codes or a city, up to 3), plus optional minimum beds and baths and home type.
+- **Step 1, price ceiling:** turn the monthly budget into a top price for each area using the engine (`keystone-calc.js`): payment, the state's tax rate with reassessment on sale, the state insurance average, mortgage insurance, no HOA. Search up to 10% above it, because tax and HOA vary by house.
+- **Step 2, one RentCast request per area:** `/listings/sale` with `city`/`state` or `zipCode`, `status=Active`, `price=min:max` (range with a colon), beds and baths filters, `limit` up to 100. Cache each area's results for 24 hours.
+- **Step 3, a true monthly for each house:** recompute with that listing's HOA, its tax (from records when known, otherwise the state rate after reassessment), the insurance estimate and mortgage insurance, plus cash to close against the buyer's savings. Label each "Fits," "Stretch" (up to 10% over) or hide it. Sort by true monthly cost only.
+- **Each result shows:** price, true monthly with a breakdown (principal and interest, tax, insurance, mortgage insurance, HOA), cash to close, days on market, a link to the listing, and "Add to my houses."
+- **Credits and limits:** the search uses no AI, so no credits, but RentCast requests cost money. Limit searches per pass (for example 10 a day), reuse cached areas, and count them in the monthly RentCast cap (step 4).
+- **Rules:** not a brokerage, so no "best house" picks and no ranking except by cost. Areas are only the ones the buyer types in. No neighborhood, school or demographic suggestions (fair housing). Every number is labeled an estimate. No listing photos (RentCast has none); link out instead.
+- **Before launch:** confirm RentCast's terms allow showing listing results to paying users.
+- **Later:** saved searches with an email when a new house fits (needs Resend).
+
+### Ideas from TelloHome (agreed Dec 21, 2026)
+
+TelloHome (tellohome.com) checks a single listing for red flags. Keyday covers the whole purchase. Worth adding, in this order:
+
+1. **Red flags by severity:** three plain levels, "Good to know," "Ask about this" and "Major issue," each with the number behind it, on each house's Summary.
+2. **Square footage checks:** basement counted as living area, and listing size vs. public records size (flag a mismatch).
+3. **Tax jump after the sale:** "Taxes may go from $X to about $Y" for states that reassess on sale (`statedata.js`), and HOA dues as a share of the price.
+4. **Price check against nearby sales:** RentCast comparable sales as a range ("nearby sales suggest $A to $B"). Never a "fair price" or an offer recommendation.
+5. **A faster first result:** show the house as soon as RentCast answers (aim for about 15 seconds); the records check finishes in the background.
+6. **Screenshot reader first on phones:** build step 11 is the phone path for listing details.
+7. **Pass page wording:** the 3-month pass covers a typical home search (check the source, such as NAR, before citing a number).
+8. **Chrome extension, last:** a "Check this home" button on Zillow, Redfin, Realtor.com and Trulia that reads the listing already open in the buyer's browser and adds the house. Computer only. Show listing photos only inside the buyer's own account or link back. Ask the attorney about Zillow's terms first. Chrome Web Store fee is $5.
+
+Not adding: neighbor owner names (privacy, fair housing) and "fair price" / offer ranges (offers stay options). Keep the free first house instead of a teaser report.
+
+### Other agreed items
+
 - Read-only share link for an agent or lender; optional cash reserves check.
 - Tagline "Know the numbers before you make the offer."
 - Buying more AI credits mid-pass (the "out of credits" message says this is coming).
