@@ -1,7 +1,7 @@
 // ---------------- Full cost sheet, scenarios and monthly budget for one house ----------------
 function sheetLines(h, c) {
   const hi = houseIn(h), price = priceUsed(h), insYear = hi.insYear, tax = hi.tax, rate = rateUsed() / 100, tr = Math.round(hi.transferPct * 1000) / 1000, where = hi.st ? hi.st.name : '';
-  const closing = feeList().map(f => ({ label: f.label, amount: Number(f.amount) || 0, le: f.fromLe }))
+  const closing = feeList().concat(agentFee(h)).map(f => ({ label: f.label, amount: Number(f.amount) || 0, le: f.fromLe }))
     .concat([{ label: 'Owner\'s title insurance (planning guess: 0.13% of price)', amount: price * PLAN.ownerTitle }, { label: tr ? `Transfer tax you pay (${tr}% of price${hi.transferSrc === 'state' ? ', usual buyer share in ' + where : ''})` : `Transfer tax you pay (none${hi.transferSrc === 'state' ? ': the seller usually pays in ' + where : ''})`, amount: price * tr / 100 }]
       .concat(hi.loanTaxPct ? [{ label: `Mortgage recording tax (${hi.loanTaxPct}% of the loan in ${where})`, amount: c.loan * hi.loanTaxPct / 100 }] : []));
   const prepaids = [{ label: 'Homeowners insurance, first year' + (hi.insSrc === 'state' ? ` (${where} average)` : hi.insSrc === 'assumed' ? ' (planning guess)' : ''), amount: insYear }, { label: `Insurance escrow (${PLAN.insEsc} months)`, amount: insYear / 12 * PLAN.insEsc }, { label: `Property tax escrow (${PLAN.taxEsc} months)`, amount: tax / 12 * PLAN.taxEsc }, { label: `Prepaid interest (${PLAN.perDiem} days)`, amount: Math.round(c.loan * rate / 360 * 100) / 100 * PLAN.perDiem }];

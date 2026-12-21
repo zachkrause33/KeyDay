@@ -71,6 +71,34 @@ const G = {
   walkthrough: ['Final walkthrough', 'Your last look at the home, usually a day before closing, to check it\'s empty, clean and that agreed repairs were done.'],
   wire: ['Wire fraud', 'Scammers pose as your title company or agent and send fake wiring instructions. Always confirm by phone using a number you found yourself.']
 };
+// Tap-to-explain everywhere: the first mention of each term on a page becomes a glossary link, so no one has to
+// guess what "escrow" or "APR" means. Runs after every redraw (main.js); terms already linked by hand are left alone.
+const AUTO_TERMS = [['private mortgage insurance', 'pmi'], ['mortgage insurance', 'pmi'], ['PMI', 'pmi', 1], ['escrow', 'escrow'], ['prepaids', 'prepaids'],
+  ['debt-to-income', 'dti'], ['DTI', 'dti', 1], ['loan-to-value', 'ltv'], ['APR', 'apr', 1], ['contingencies', 'contingency'], ['contingency', 'contingency'], ['contingent', 'contingent'],
+  ['earnest money', 'earnest'], ['appraisal gap', 'appraisalgap'], ['rate lock', 'lock'], ['Loan Estimate', 'le'], ['Closing Disclosure', 'cd'], ['homestead', 'homestead'],
+  ['HELOC', 'heloc', 1], ['bridge loan', 'bridge'], ['title insurance', 'title'], ['transfer tax', 'transfer'], ['seller credit', 'credit'], ['cash to close', 'cashtoclose'],
+  ['principal and interest', 'pi'], ['origination', 'origination'], ['pre-approval', 'preapproval'], ['closing costs', 'closingcosts'], ['final walkthrough', 'walkthrough'],
+  ['buyer agreement', 'agreement'], ['HOA', 'hoa', 1], ['FHA', 'fha', 1], ['USDA', 'usda', 1], ['VA loan', 'va', 1], ['appraisal', 'appraisal'], ['home inspection', 'inspection']];
+const AUTO_SKIP = 'button,a,select,option,textarea,input,summary,h1,h2,h3,script,style,svg,label,[data-term],.seg,.track,.minibar,.stepper,nav,.kicker,.pill,.big,.noterms,dialog,table';
+let AUTO_RE = null;
+function autoTerms(root) {
+  if (!root || typeof G === 'undefined') return;
+  AUTO_RE = AUTO_RE || AUTO_TERMS.filter(t => G[t[1]]).map(([w, k, cs]) => [new RegExp('\\b' + w.replace(/-/g, '[- ]') + '\\b', cs ? '' : 'i'), k]);
+  const linked = new Set([...root.querySelectorAll('[data-term]')].map(e => e.dataset.term));
+  const todo = AUTO_RE.filter(([, k]) => !linked.has(k)); if (!todo.length) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeValue.trim().length > 2 && !(n.parentElement && n.parentElement.closest(AUTO_SKIP)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    for (const [re, k] of todo) {
+      if (linked.has(k)) continue;
+      const m = node.nodeValue.match(re); if (!m) continue;
+      const after = node.splitText(m.index); after.nodeValue = after.nodeValue.slice(m[0].length);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'term'; b.dataset.term = k; b.textContent = m[0];
+      after.parentNode.insertBefore(b, after); linked.add(k);
+      break; // one term per text piece; the rest of the sentence is picked up on the next pass
+    }
+  }
+}
 const T = (k, label) => `<button type="button" class="term" data-term="${k}">${esc(label || G[k][0])}</button>`;
 const linkTerms = s => esc(s).replace(/\[\[(\w+)\|([^\]]+)\]\]/g, (_, k, l) => G[k] ? T(k, l) : l);
 
@@ -258,6 +286,13 @@ function feeList() {
   }
   return fees;
 }
+// Your own agent's pay, from your buyer agreement. Most sellers still cover it; if this seller won't, you pay it at closing.
+// Seller-paid buyer-agent pay doesn't count against the loan's seller-credit limit, so it isn't added to concessions.
+function agentFee(h) {
+  const pct = Number(S.nums.agentPct) || 0, sp = (h.offer || {}).sellerPays || {};
+  if (!pct || sp.agent !== false) return [];
+  return [{ id: 'agent', label: `Your agent's pay, not covered by the seller (${pct}% of price, from your buyer agreement)`, amount: priceUsed(h) * pct / 100 }];
+}
 // Everything the seller agrees to pay toward the buyer's costs: the credit plus specific costs the seller covers.
 function concessions(h) {
   const o = h.offer || {}, sp = o.sellerPays || {}, price = priceUsed(h), tr = houseIn(h).transferPct;
@@ -300,7 +335,7 @@ function houseCost1(h, cash) {
   return C.houseCost({ price: priceUsed(h), annualTax: hi.tax, insuranceYear: hi.insYear, hoaMonthly: h.hoa || 0, sellerCredit: concessions(h).total,
       floodYear: h.flood || 0, floodZone: h.floodZone || '', appraisedValue: h.appraised || null },
     { program: N.program, firstTime: !!N.firstTime, score: N.score || 0, cash, vaSubsequent: !!N.vaSubsequent, vaExempt: !!N.vaExempt, rate: rateUsed() / 100, pointsRate: 0, termYears: 30,
-      fixedFees: feeList(), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: hi.transferPct / 100, loanTaxRate: hi.loanTaxPct / 100,
+      fixedFees: feeList().concat(agentFee(h)), ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: hi.transferPct / 100, loanTaxRate: hi.loanTaxPct / 100,
       insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc, taxEscrowMonths: PLAN.taxEsc, aggregateAdjustmentMonths: 0, perDiemDays: PLAN.perDiem, daysPerYear: 360,
       cashCovers: 'down payment + closing costs', grossMonthlyIncome: (N.income || 0) / 12, monthlyDebts: N.debts || 0, housingRatioLimit: 0.28, debtRatioLimit: 0.43 });
 }

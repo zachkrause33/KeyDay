@@ -21,6 +21,7 @@ function moneyView() {
     ${f('insMo', 'Homeowners insurance', 'mo', 'Assumed; get quotes')}
     ${f('closing', 'Closing costs', '%', 'Of price, often 2–5%')}
     ${f('buffer', 'Moving and repair cushion', '$', 'Kept out of the down payment')}
+    ${f('agentPct', 'Your agent\'s pay, from your buyer agreement', '%', 'Most sellers still pay it. If a seller won\'t, it\'s added to that house\'s cash to close. Blank if you\'re not sure yet.')}
     ${f('downPct', 'Down payment you plan to make', '%', 'Blank puts all your available cash toward it')}
     <label class="f">Credit score range<select data-n="score" data-u="n">${[[760, '740+'], [700, '680–739'], [650, '620–679'], [600, '580–619'], [550, '500–579'], [0, 'Not sure']].map(([v, l]) => `<option value="${v}"${Number(N.score) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <label class="f" style="flex-direction:row;align-items:center;gap:10px;min-height:48px"><input type="checkbox" data-n="firstTime" data-u="b"${N.firstTime ? ' checked' : ''} class="cb">A buyer is a first-time buyer</label>

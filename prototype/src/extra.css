@@ -390,3 +390,6 @@ ul.plain{margin:4px 0 0;padding-left:20px}ul.plain li{margin:4px 0}
 .ctable th, .ctable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .ctable thead th { font-size: 12.5px; color: var(--mute); font-weight: 600; }
 .ctable tbody th { font-weight: 600; }
+
+/* Needs your attention: on phones the button goes under the text, so the text keeps the full width. */
+@media (max-width: 560px) { .gline:has(> .btn) { flex-wrap: wrap; } .gline > .btn { margin-left: 22px; } .gline > div { min-width: calc(100% - 30px); } }

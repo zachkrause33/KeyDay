@@ -319,6 +319,7 @@ document.addEventListener('dragleave', e => { const z = e.target.closest && e.ta
 document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#rd-drop'); if (!z) return; e.preventDefault(); z.classList.remove('over'); const fs = [...(e.dataTransfer.files || [])]; if (fs.length) readDocument({ files: fs }); });
 function routeFromHash() {
   const h = location.hash.slice(1);
+  if (h !== '/signin') sdlgClose(); // the back button or a new page closes the sign-in box instead of leaving it on top
   if (h.startsWith('/')) { const r = h.slice(1); if (r === 'demo') { if (!S.demo) startDemo(); return; } if (mode !== 'site' || r !== route + (routeArg ? '/' + routeArg : '')) { if (S.demo) exitDemo(r); else siteGo(r); } return; }
   if (h && GROUP[h] && (canPortal() || S.demo)) { if (h !== view || mode !== 'portal') go(h); return; }
   if (h && GROUP[h]) { siteGo('signin'); return; }
@@ -336,3 +337,8 @@ window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { house
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">' + BRAND + ' website</button>'; foot.appendChild(w); }
 applyTextSize();
+
+// Link glossary terms after every redraw and live update (debounced, and it never re-links a term that is already linked).
+(() => { const v = $('view'); if (!v || !window.MutationObserver) return; let t = 0;
+  const run = () => { t = 0; for (let i = 0; i < 4; i++) autoTerms(v); };
+  new MutationObserver(() => { if (!t) t = setTimeout(run, 60); }).observe(v, { childList: true, subtree: true }); run(); })();

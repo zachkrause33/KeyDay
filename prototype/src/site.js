@@ -246,8 +246,8 @@ function updateAfford() {
   <div class="kv"><span>${T('downpayment', 'Down payment')}</span><b>${money(lo.down)} · ${pct(lo.downRate)}</b></div>
   <div class="kv"><span>${T('closingcosts', 'Closing costs')}, estimated</span><b>${money(closing)}</b></div>
   <div class="kv"><span>${T('dti', 'All debts')} with the new payment</span><b>${pct(lo.debtRatio)} of income</b></div>
-  ${left > 1000 ? `<div class="kv"><span>Left over after closing</span><b>${money(left)}</b></div>` : ''}
-  <p class="k" style="margin:12px 0 0">"Comfortable" keeps housing near 25% and all debts near 36% of income. "May allow" uses common lender limits of 28% and 43%. A ${T('preapproval', 'pre-approval')} gives you the real number.</p>
+  ${left > 1000 ? `<div class="kv"><span>Still in the bank after closing</span><b>${money(left)}</b></div>` : ''}
+  <p class="k" style="margin:12px 0 0">"Comfortable" keeps housing near 25% and all debts near 36% of income. "May allow" uses common lender limits of 28% and 43%; some loans go higher, up to about 50% for all debts with strong credit. A ${T('preapproval', 'pre-approval')} gives you the real number.</p>
   <div id="w-flags"></div>
   <button type="button" class="btn" data-wpay="${Math.round(lo.price / 5000) * 5000}" style="width:100%;margin-top:14px">See the monthly payment at ${money(Math.round(lo.price / 5000) * 5000)}</button>
   <div class="findteaser"><b>See homes for sale that fit ${money(lo.monthly)}/month, all in</b><span>Taxes, insurance, mortgage insurance and HOA counted for every house, in the areas you choose.</span><button type="button" class="btn sm" data-findfrom="${Math.round(lo.monthly)}">${canPortal() && hasPass() ? 'Find homes that fit' : 'Included with a pass'}</button></div>`;
