@@ -146,7 +146,8 @@ function setField(t) {
   const n = () => num(val);
   const h = () => S.houses.find(x => x.id === houseId);
   if (d.wstate != null) { wSetState(val); return 'later'; }
-  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.w === 'rate') W.rateSrc = 'user'; if (d.w === 'program') rateForProgram('w'); saveW(); return 'site'; }
+  if (d.wsell != null) { wSetSellState(val); return 'later'; }
+  if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.w === 'rate') W.rateSrc = 'user'; if (d.w === 'program') rateForProgram('w'); saveW(); return d.wre ? 'later' : 'site'; }
   if (d.addstate != null) { if (val) addBuyState(val); return 'later'; }
   if (d.hstate != null) { const x = S.houses.find(y => y.id === d.hstate); if (x) x.state = val; return 'later'; }
   if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.n === 'rate') S.nums.rateSrc = 'user'; if (d.n === 'program') rateForProgram('n'); return 'money'; }
@@ -269,6 +270,9 @@ document.addEventListener('click', e => {
   if (d.dldel) { S.contract.items.splice(+d.dldel, 1); save(); rerender(); return; }
   if (d.copydates) { const h = S.houses.find(x => x.id === S.contract.houseId); copyText((h ? h.address + '\n' : '') + S.contract.items.map(it => ({ it, w: itemDate(it) })).filter(x => x.w).sort((a, b) => a.w.localeCompare(b.w)).map(x => `${nice(x.w)}: ${x.it.label}${x.it.done ? ' (done)' : ''}`).join('\n'), 'Your dates'); return; }
   if (d.copyteam) { copyText(TEAM_ROLES.filter(([r]) => S.team[r] && S.team[r].name).map(([r, l]) => { const p = S.team[r]; return `${l}: ${p.name}${p.company ? ', ' + p.company : ''}${p.phone ? ', ' + p.phone : ''}${p.email ? ', ' + p.email : ''}`; }).join('\n') || 'No contacts yet', 'Team list'); return; }
+  if (d.saletypical) { const sc = buyStates()[0], v = S.sale.value || 400000, dft = sellDefaults(sc, v);
+    // title (about 0.5%), settlement $1,000, attorney where used, a 1% cushion for credits, $1,500 to get the home ready
+    Object.assign(S.sale, { commission: Math.round((dft.listPct + dft.buyerPct) * 100) / 100, transfer: dft.transfer, other: Math.round(v * 0.015 + 1000 + dft.attorney + 1500) }); save(); rerender(); return; }
   if (d.usesale) { S.nums.saleNet = +d.usesale; S.profile.selling = true; save(); go('money'); return; }
   if (d.explain || d.upload) { if (view !== 'docs') go('docs'); setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
   if (d.rdadd) { applyRead(d.rdadd); return; }

@@ -75,7 +75,7 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 ## Built (Dec 21, 2026)
 
 - Homes that fit my budget: `api/homes.js` (RentCast `/listings/sale`, one request per area, cached 24 hours at Vercel's edge, 40 a day per visitor, no agent or office names passed on) and `prototype/src/findhomes.js` (portal page `#find`, reached from Houses → "Find homes that fit"). The budget defaults to the comfortable payment from Money; each area's top price comes from the engine; each house gets its own true monthly and cash to close; Fits / Stretch labels; sorted by monthly cost only; "Add to my houses" (no automatic records check, so no AI credits spent). Pass holders only, checked in the browser; `FIND_PER_DAY` (10 area searches a day) is in `plans.js`. The sample portal and the Claude artifact show sample listings. Every link goes to Zillow, in Zillow's own URL formats (checked in a browser Dec 21, 2026): "Look it up on Zillow" opens `zillow.com/homes/<address>_rb/` (Zillow redirects to the house's page), and each area has "See every home in this range on Zillow" (`/homes/for_sale/<zip or City,-ST>_rb/<min>-<max>_price/<beds>-_beds/<baths>-_baths/`), because RentCast has most listings, not always every one. Zillow is only linked to, never read. The free "What can I afford?" result has a teaser that opens the search for pass holders and the pricing page for everyone else. Tests: `test/homes.test.js`.
-- Still to do for it: move the pass check and the daily limit to the server with accounts (step 4), confirm RentCast's display terms, and a paid RentCast plan before launch (the free plan's 50 requests a month won't cover it).
+- Still to do for it: move the pass check and the daily limit to the server with accounts (step 4), confirm RentCast's display terms, and a paid RentCast plan once there are paying buyers (Zach's call, Dec 21, 2026: stay on the free plan until the site sees real use; it covers about 2 paying buyers a month; Foundation is about $74 a month for 1,000 requests, about 35 to 40 buyers).
 
 ## Built (Dec 21, 2026, rename)
 
@@ -86,6 +86,11 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 
 - New passes and credits (see Plan and decisions). FAQ and "How it works" read the pass lengths from `PASSES`.
 - Supporting line is now "Every estimate between you and your keys."; "Key numbers. Real estimates." leads the free calculators; "From first estimate to final key." leads the guide, the portal section and the tour's roadmap step; "Know the numbers before you make the offer." sits under "How Keystimate works".
+
+## Built (Dec 21, 2026, selling costs)
+
+- "Your home's equity" (`#/equity`) explains every selling cost and fills it in by the home's state: listing agent and buyer's agent shown separately with the state average (`COMMISSION_AVG` in `statedata.js`, Clever survey updated Dec 1, 2026), a box for offering to pay the buyer's agent (86% of agents say sellers typically still do, FastExpert survey via Real Estate News, Nov 2026), the seller's share of transfer tax with the state's custom (`sellerTransferPct`, `sellerTransferNote`), owner's title (I pay / buyer pays / not sure, about 0.5% unless the buyer pays), settlement fee, attorney ($1,000 by default in `ATTORNEY_STATES`), credits to the buyer (1%), getting the home ready ($1,500), HOA papers. A "What isn't counted" list (prorated tax, loan interest, capital gains, moving) and source links. The result says where the total sits against the usual 6% to 10%.
+- "What can I afford?" shows a one-line selling-cost summary with a link to the equity page; choosing a buying state fills in the selling state too until the buyer picks one. The portal's Selling page has state averages in each hint and a "Fill in typical costs" button.
 
 ## Agreed but not built yet
 

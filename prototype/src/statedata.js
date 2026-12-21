@@ -81,6 +81,37 @@ function stateCosts(code, price) {
   const st = STATE_DATA[code]; if (!st) return null;
   return { code, name: st.n, taxRate: st.buyerTax || st.tax, avgTaxRate: st.tax, insYear: st.ins, transferPct: buyerTransferPct(st, price || 0), loanTaxPct: st.mt || 0, reset: !!st.reset, note: st.note || '', pay: st.pay, tt: st.tt };
 }
+// ---- Selling a home: what the seller usually pays ----
+// Average agent pay by state, [listing agent %, buyer's agent %] (Clever Real Estate agent survey, page updated Dec 1, 2026).
+const COMMISSION_AVG = { AL: [2.81, 2.78], AK: [2.67, 2.55], AZ: [2.88, 2.83], AR: [2.81, 2.78], CA: [2.57, 2.51], CO: [2.78, 2.69], CT: [2.59, 2.44], DE: [2.81, 2.78], FL: [2.64, 2.64], GA: [2.89, 2.85], HI: [2.67, 2.55], ID: [2.78, 2.69], IL: [2.41, 2.49], IN: [2.85, 2.72], IA: [2.87, 2.74], KS: [2.87, 2.74], KY: [2.81, 2.78], LA: [2.81, 2.78], ME: [2.59, 2.44], MD: [2.94, 2.75], MA: [2.59, 2.44], MI: [2.82, 3.09], MN: [3.03, 2.7], MS: [2.81, 2.78], MO: [2.87, 2.74], MT: [2.78, 2.69], NE: [2.87, 2.74], NV: [2.78, 2.69], NH: [2.59, 2.44], NJ: [2.61, 2.46], NM: [2.77, 2.85], NY: [2.41, 2.21], NC: [2.79, 2.81], ND: [2.87, 2.74], OH: [3.0, 2.65], OK: [2.77, 2.85], OR: [2.67, 2.55], PA: [2.88, 2.83], RI: [2.59, 2.44], SC: [2.81, 2.78], SD: [2.87, 2.74], TN: [2.81, 2.78], TX: [2.75, 2.87], UT: [2.78, 2.69], VT: [2.59, 2.44], VA: [3.08, 2.92], WA: [2.67, 2.55], DC: [2.72, 2.63], WV: [2.81, 2.78], WI: [2.87, 2.74], WY: [2.78, 2.69] };
+const COMMISSION_NATIONAL = [2.76, 2.70];
+// States where an attorney usually handles or reviews the closing, so the seller often pays one.
+const ATTORNEY_STATES = ['CT', 'DE', 'GA', 'IL', 'MA', 'NC', 'NJ', 'NY', 'SC', 'WV'];
+const SELL_SOURCES = [
+  { label: 'Clever Real Estate, average commission by state (Dec 2026)', url: 'https://listwithclever.com/research/average-real-estate-commission-rates/' },
+  { label: 'Real Estate News on the FastExpert agent survey: most sellers still pay the buyer\'s agent (Nov 2026)', url: 'https://www.realestatenews.com/2026/11/30/nearly-9-in-10-sellers-still-paying-buyer-agent-commissions' },
+  { label: 'Redfin, closing costs for sellers', url: 'https://www.redfin.com/blog/closing-costs/' },
+  { label: STATE_SOURCES.tt.label, url: STATE_SOURCES.tt.url }
+];
+// The seller's share of transfer tax, as a % of price.
+function sellerTransferPct(code, price) {
+  const st = STATE_DATA[code]; if (!st) return null;
+  if (st.dc) return price >= 400000 ? 1.45 : 1.1; // DC: the seller pays the transfer tax, the buyer the recordation tax
+  if (code === 'VA') return 0.1; // Virginia's grantor tax
+  return Math.round((st.pay === 'seller' ? st.tt : st.pay === 'split' ? st.tt / 2 : 0) * 1000) / 1000;
+}
+// Plain words on who pays transfer tax in a state, for the seller.
+function sellerTransferNote(code, price) {
+  const st = STATE_DATA[code]; if (!st) return 'Pick the state your home is in to fill this in. It ranges from 0% to about 2% of the price.';
+  const p = sellerTransferPct(code, price);
+  const who = st.dc ? 'The seller pays DC\'s transfer tax.' : code === 'VA' ? 'The seller pays a small grantor tax; the buyer pays most of Virginia\'s taxes.' : st.pay === 'none' ? `${st.n} has no percentage transfer tax.` : st.pay === 'buyer' ? `In ${st.n} the buyer customarily pays the transfer tax.` : st.pay === 'split' ? `In ${st.n} it's customarily split: about ${st.tt}% in all, so about ${p}% for the seller.` : `In ${st.n} the seller customarily pays it: about ${st.tt}% of the price.`;
+  return who + (st.note ? ' ' + st.note : '') + ' Local add-ons vary, so check with your agent or title company.';
+}
+function sellDefaults(code, price) {
+  const c = COMMISSION_AVG[code] || COMMISSION_NATIONAL;
+  return { listPct: c[0], buyerPct: c[1], transfer: sellerTransferPct(code, price) ?? 1, attorney: ATTORNEY_STATES.includes(code) ? 1000 : 0 };
+}
+
 // The states this buyer is looking in: the first is the main one.
 function buyStates() { const p = S.profile || {}; return [...new Set([p.state, ...(p.states || [])].filter(c => STATE_DATA[c]))]; }
 // A house's state: from its address, else the buyer's only state, else unknown (so Keystimate asks).

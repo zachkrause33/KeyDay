@@ -9,7 +9,8 @@ const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'trends', 'guid
 // ---------- Free-tool numbers: kept only for this browser tab, never saved to an account ----------
 const WKEY = 'keyday-free-v1';
 const WDEF = { income: null, car: null, student: null, cards: null, otherDebt: null, checking: null, savings: null, invest: null, retire: null, countRetire: false, gift: null, cushion: 5000,
-  own: 'no', ownPlan: 'sell', homeValue: null, homeBal: null, homePay: null, commission: 5.5, transfer: 1, sellOther: 3000, state: '', buyTransfer: 1, loanTax: 0,
+  own: 'no', ownPlan: 'sell', homeValue: null, homeBal: null, homePay: null, sellState: '', listPct: 2.76, buyerPct: 2.70, payBuyer: true, transfer: 1,
+  titleWho: 'unsure', settle: 1000, attorney: 0, hoaFee: 0, credits: 1, prep: 1500, state: '', buyTransfer: 1, loanTax: 0,
   program: 'conventional', rate: 7.25, taxRate: 1.25, insMo: 150, score: 700, firstTime: true, closing: 3,
   price: 400000, downPct: 10, term: 30, insYear: 1800, hoa: 0 };
 let W;
@@ -17,9 +18,27 @@ try { W = { ...WDEF, ...(JSON.parse(sessionStorage.getItem(WKEY)) || {}) }; } ca
 const saveW = () => { try { sessionStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) {} };
 const n0 = x => Number(x) || 0;
 const wDebts = () => n0(W.car) + n0(W.student) + n0(W.cards) + n0(W.otherDebt) + (W.own === 'yes' && W.ownPlan === 'keep' ? n0(W.homePay) : 0);
+// Selling costs, line by line. Owner's title is about 0.5% of the price where the seller buys it (counted unless the buyer pays).
+function wSellCosts(price) {
+  const p = n0(price), pct = x => p * n0(x) / 100;
+  const r = { listing: pct(W.listPct), buyerAgent: W.payBuyer ? pct(W.buyerPct) : 0, transferTax: pct(W.transfer), title: W.titleWho === 'buyer' ? 0 : p * 0.005,
+    settle: n0(W.settle), attorney: n0(W.attorney), hoaFee: n0(W.hoaFee), credits: pct(W.credits), prep: n0(W.prep) };
+  r.commissionRate = (n0(W.listPct) + (W.payBuyer ? n0(W.buyerPct) : 0)) / 100;
+  r.other = r.title + r.settle + r.attorney + r.hoaFee + r.credits + r.prep;
+  r.total = r.listing + r.buyerAgent + r.transferTax + r.other;
+  return r;
+}
+function wSaleAt(value) {
+  const k = wSellCosts(value);
+  return { ...C.saleProceeds({ valueToday: n0(value), balanceToday: n0(W.homeBal), monthsUntilSale: 0, commissionRate: k.commissionRate, sellerTransferTaxRate: n0(W.transfer) / 100, otherSellingCosts: k.other }), parts: k };
+}
 function wSale() {
   if (W.own !== 'yes' || W.ownPlan !== 'sell' || !W.homeValue) return null;
-  return C.saleProceeds({ valueToday: n0(W.homeValue), balanceToday: n0(W.homeBal), monthsUntilSale: 0, commissionRate: n0(W.commission) / 100, sellerTransferTaxRate: n0(W.transfer) / 100, otherSellingCosts: n0(W.sellOther) });
+  return wSaleAt(W.homeValue);
+}
+function wSetSellState(c) {
+  W.sellState = c; if (!STATE_DATA[c]) { saveW(); return; }
+  Object.assign(W, sellDefaults(c, n0(W.homeValue) || 400000)); saveW();
 }
 function wCash() {
   const sale = wSale(), accounts = n0(W.checking) + n0(W.savings) + n0(W.invest), retire = W.countRetire ? n0(W.retire) : 0, gift = n0(W.gift), equity = sale ? Math.max(0, sale.net) : 0;
@@ -44,7 +63,7 @@ function applyFree(st) {
   const c = wCash(), sale = wSale(), N = st.nums;
   Object.assign(N, { income: W.income, debts: wDebts() || null, cash: c.accounts + c.retire + c.gift || null, buffer: n0(W.cushion), program: W.program, rate: W.rate, taxRate: W.taxRate, insMo: W.insMo, score: n0(W.score), firstTime: !!W.firstTime, closing: W.closing });
   if (W.state && STATE_DATA[W.state]) { st.profile.state = W.state; N.autoAssume = !W.customAssume; }
-  if (sale) { st.profile.selling = true; N.saleNet = Math.round(sale.net); Object.assign(st.sale, { value: W.homeValue, balance: W.homeBal, commission: W.commission, transfer: W.transfer, other: W.sellOther, months: 0 }); }
+  if (sale) { st.profile.selling = true; N.saleNet = Math.round(sale.net); Object.assign(st.sale, { value: W.homeValue, balance: W.homeBal, commission: Math.round(sale.parts.commissionRate * 10000) / 100, transfer: W.transfer, other: Math.round(sale.parts.other), months: 0 }); }
 }
 
 // ---------- Routing ----------
@@ -164,7 +183,8 @@ function wStateField() {
 function wSetState(c) {
   W.state = c; const st = stateCosts(c, n0(W.price) || 400000); if (!st) { saveW(); return; }
   Object.assign(W, { taxRate: st.taxRate, insMo: Math.round(st.insYear / 12), insYear: st.insYear, buyTransfer: st.transferPct, loanTax: st.loanTaxPct,
-    closing: Math.round((2 + st.transferPct + st.loanTaxPct * 0.9) * 10) / 10, transfer: st.pay === 'seller' ? st.tt : st.pay === 'split' ? st.tt / 2 : 0, customAssume: false });
+    closing: Math.round((2 + st.transferPct + st.loanTaxPct * 0.9) * 10) / 10, customAssume: false });
+  if (!W.sellState) { wSetSellState(c); return; } // most people sell where they buy; they can change it on the equity page
   saveW();
 }
 
@@ -186,7 +206,7 @@ function affordPage() {
     <div class="f" style="margin-bottom:12px"><span style="font-weight:600;font-size:14px">Do you own a home now?</span>${wseg('own', [['no', 'No'], ['yes', 'Yes']])}</div>
     ${W.own === 'yes' ? `<div class="f" style="margin-bottom:12px"><span style="font-weight:600;font-size:14px">Will you sell it to buy the next one?</span>${wseg('ownPlan', [['sell', 'Sell it'], ['keep', 'Keep it']])}</div>
     <div class="stack"><div class="grid2 tight">${wf('homeValue', 'What it would sell for', '$', 'A recent estimate or your agent\'s guess', '350,000')}${wf('homeBal', 'What you still owe on it', '$', 'Your mortgage balance, plus any home equity loan', '180,000')}</div>
-    ${W.ownPlan === 'keep' ? wf('homePay', 'Its monthly mortgage payment', 'mo', 'Counted as a debt because you\'ll keep paying it', '1,600') : `<details><summary class="sum">Selling costs (${W.commission}% agent pay, ${W.transfer}% transfer tax)</summary><div class="grid2 tight" style="margin-top:8px">${wf('commission', 'Agent pay', '%', 'Negotiable; often 5–6% total', '5.5')}${wf('transfer', 'Seller\'s transfer tax', '%', 'Varies by state and town', '1')}${wf('sellOther', 'Other selling costs', '$', 'Repairs, title, attorney', '3,000')}</div></details>
+    ${W.ownPlan === 'keep' ? wf('homePay', 'Its monthly mortgage payment', 'mo', 'Counted as a debt because you\'ll keep paying it', '1,600') : `<div class="f" id="w-sellsum">${sellSumHTML()}</div>
     <div class="eqbox" id="w-eq"></div>`}</div>` : '<p class="k" style="margin:0">Skip this if you rent or live with family.</p>'}</section>
   <section class="card"><div class="stepn">4</div><h2 class="tool-h">The loan</h2><div class="stack">${progSelect()}
     <div class="grid2 tight">${wf('rate', 'Interest rate', '%', rateHint('w'), '7.25')}${scoreSelect()}</div>
@@ -200,7 +220,7 @@ function affordPage() {
 function updateAfford() {
   const out = $('w-out'); if (!out) return;
   const d = $('w-debts'); if (d) d.textContent = money(wDebts());
-  const sale = wSale(), eq = $('w-eq');
+  const sale = wSale(), eq = $('w-eq'), ss = $('w-sellsum'); if (ss) ss.innerHTML = sellSumHTML();
   if (eq) eq.innerHTML = sale ? `<div class="kv"><span>Sale price</span><b>${money(sale.salePrice)}</b></div><div class="kv"><span>Pay off your loan</span><b>−${money(sale.payoff)}</b></div><div class="kv"><span>Agent pay, transfer tax and other costs</span><b>−${money(sale.commission + sale.transferTax + sale.otherCosts)}</b></div><div class="kv tot"><span>You'd walk away with about</span><b>${money(sale.net)}</b></div>` : '';
   const c = wCash();
   const mini = $('w-mini'); if (mini) mini.classList.add('hidden');
@@ -265,25 +285,63 @@ function updatePayment() {
 }
 
 // ---------- Free tool 3: Equity ----------
+function sellSumHTML() {
+  if (!W.homeValue) return '<small>Selling costs (agent pay, transfer tax, title and more) are filled in once you enter a sale price.</small>';
+  const k = wSellCosts(W.homeValue);
+  return `<span style="font-weight:600;font-size:14px">Selling costs: about ${money(k.total)} (${(k.total / n0(W.homeValue) * 100).toFixed(1)}% of the price)</span><small>${W.sellState ? 'Typical for ' + esc(stateName(W.sellState)) : 'National averages'}: agent pay ${(k.commissionRate * 100).toFixed(2)}%, transfer tax ${n0(W.transfer)}%, plus title, settlement and a cushion for repairs. <button type="button" class="term" data-site="equity">See and change each cost</button></small>`;
+}
+function wSellStateField() {
+  return `<label class="f">Where is the home you're selling?<select data-wsell="1"><option value="">Choose a state</option>${Object.keys(STATE_DATA).map(c => `<option value="${c}"${c === W.sellState ? ' selected' : ''}>${esc(stateName(c))}</option>`).join('')}</select><small>${W.sellState ? 'Agent pay, transfer tax and attorney costs below are filled in with ' + esc(stateName(W.sellState)) + '\'s typical numbers. Change any of them.' : 'Agent pay, transfer tax and attorney costs change by state. Pick one to fill them in.'}</small></label>`;
+}
 function equityPage() {
-  return `${H1('Your home\'s equity', 'What you\'d walk away with if you sold the home you own now.', ' ')}${freeNote}
-  <div class="g2 tool-grid"><section class="card"><div class="stack">
-   ${wf('homeValue', 'What it would sell for', '$', 'A recent estimate or your agent\'s guess', '350,000')}
-   ${wf('homeBal', 'What you still owe', '$', 'Mortgage balance, plus any home equity loan or line', '180,000')}
-   <div class="grid2 tight">${wf('commission', 'Agent pay', '%', 'Negotiable; often 5–6% total', '5.5')}${wf('transfer', 'Seller\'s transfer tax', '%', 'Varies by state and town', '1')}</div>
-   ${wf('sellOther', 'Other selling costs', '$', 'Repairs, title, attorney, moving', '3,000')}
-  </div></section>
+  const sc = W.sellState, avg = COMMISSION_AVG[sc] || COMMISSION_NATIONAL, where = sc ? 'in ' + stateName(sc) : 'nationally';
+  const att = ATTORNEY_STATES.includes(sc);
+  return `${H1('Your home\'s equity', 'What you\'d walk away with if you sold the home you own now, with every selling cost explained.', ' ')}${freeNote}
+  <div class="g2 tool-grid"><div class="stack">
+  <section class="card"><div class="stepn">1</div><h2 class="tool-h">Your home</h2><div class="stack">
+   ${wSellStateField()}
+   <div class="grid2 tight">${wf('homeValue', 'What it would sell for', '$', 'Ask an agent for a price opinion, or check recent sales nearby', '350,000')}
+   ${wf('homeBal', 'What you still owe', '$', 'Mortgage balance, plus any home equity loan or line', '180,000')}</div></div></section>
+
+  <section class="card"><div class="stepn">2</div><h2 class="tool-h">Agent pay</h2>
+   <p class="k" style="margin:0 0 12px">Usually the biggest selling cost, and it's negotiable. Your agent and the buyer's agent are paid under separate agreements, but most sellers still offer to pay the buyer's agent: in a late-2026 survey, 86% of agents said the seller typically does. It brings in more buyers, because many can't pay their agent out of pocket.</p>
+   <label class="f chk" style="margin-bottom:12px"><input type="checkbox" data-w="payBuyer" data-u="b" data-wre="1" class="cb"${W.payBuyer ? ' checked' : ''}>I'll offer to pay the buyer's agent</label>
+   <div class="grid2 tight">${wf('listPct', 'Your listing agent', '%', `Average ${where}: ${avg[0]}%. Most charge 2.5% to 3%; discount brokers can be 1% to 1.5%.`, String(avg[0]))}
+   ${W.payBuyer ? wf('buyerPct', 'The buyer\'s agent', '%', `Average ${where}: ${avg[1]}%. You can offer less, or offer it as a credit the buyer may use.`, String(avg[1])) : '<div></div>'}</div>
+</section>
+
+  <section class="card"><div class="stepn">3</div><h2 class="tool-h">Transfer tax</h2>
+   <p class="k" style="margin:0 0 12px">A tax charged when a home changes hands. Who pays depends on the state.</p>
+   ${wf('transfer', 'Seller\'s share of transfer tax', '%', sellerTransferNote(sc, n0(W.homeValue) || 400000), '1')}</section>
+
+  <section class="card"><div class="stepn">4</div><h2 class="tool-h">Other closing costs</h2>
+   <p class="k" style="margin:0 0 12px">Together with transfer tax, these usually come to about 1% to 3% of the price. Here's what's in them.</p>
+   <div class="f" style="margin-bottom:12px"><span style="font-weight:600;font-size:14px">Who pays for the buyer's owner's title insurance?</span>${wseg('titleWho', [['seller', 'I do'], ['buyer', 'The buyer'], ['unsure', 'Not sure']])}<small>Title insurance protects the buyer if an old claim on the home turns up. In some places the seller buys this policy (common in Texas, Florida and much of the West); in others the buyer does. ${W.titleWho === 'buyer' ? 'Not counted.' : 'Counted at about 0.5% of the price' + (W.titleWho === 'unsure' ? ' to be safe; ask your agent.' : '.')}</small></div>
+   <div class="grid2 tight">${wf('settle', 'Settlement or escrow fee', '$', 'The title or escrow company\'s fee for running the closing. Usually $500 to $2,000; sometimes split with the buyer.', '1,000')}
+   ${wf('attorney', 'Attorney', '$', sc ? (att ? `An attorney usually handles or reviews closings in ${esc(stateName(sc))}: often $500 to $1,500.` : `Usually not needed in ${esc(stateName(sc))}. Leave at $0 unless you hire one.`) : 'Some states use an attorney for closings: often $500 to $1,500.', '0')}
+   ${wf('credits', 'Credits to the buyer', '%', 'Money back to the buyer for repairs found at inspection or their closing costs. 0% to 3% is common; 1% is a cushion.', '1')}
+   ${wf('prep', 'Getting the home ready', '$', 'Small repairs, cleaning, touch-up paint, photos. Your best guess; $1,500 is a planning number.', '1,500')}
+   ${wf('hoaFee', 'HOA transfer and resale papers', '$', 'Only if you have an HOA: often $100 to $500.', '0')}</div>
+   <details style="margin-top:12px"><summary class="sum">What isn't counted here</summary><ul style="margin:8px 0 0;padding-left:20px;color:var(--mute);font-size:14px">
+    <li><b>Property tax for the months you owned it.</b> It's split at closing, but it's a bill you'd owe anyway.</li>
+    <li><b>Interest on your loan.</b> The payoff includes interest up to the closing day; your lender's payoff letter has the exact number.</li>
+    <li><b>Capital gains tax.</b> Most homeowners who lived in the home 2 of the last 5 years owe none on up to $250,000 of profit ($500,000 if married). Ask a tax professional.</li>
+    <li><b>Moving</b>, and any overlap if you buy before you sell.</li></ul></details></section>
+  <p class="k" style="margin:0">Sources: ${SELL_SOURCES.map(s => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(' · ')}. Every number is an estimate; your agent, title company and lender give you the real ones.</p>
+  </div>
   <section class="card sticky" id="e-out" aria-live="polite"></section></div>
   ${upsell('Buying and selling at the same time? The portal times both closings and shows how the sale funds your next home.')}`;
 }
 function updateEquity() {
   const out = $('e-out'); if (!out) return;
   if (!W.homeValue) { out.innerHTML = '<div class="k">You\'d walk away with</div><div class="big" style="color:var(--mute)">$—</div><p style="color:var(--mute);margin:8px 0 0">Enter what your home would sell for.</p>'; return; }
-  const s = C.saleProceeds({ valueToday: n0(W.homeValue), balanceToday: n0(W.homeBal), monthsUntilSale: 0, commissionRate: n0(W.commission) / 100, sellerTransferTaxRate: n0(W.transfer) / 100, otherSellingCosts: n0(W.sellOther) });
+  const s = wSaleAt(W.homeValue), k = s.parts, row = (l, v) => v ? `<div class="kv"><span>${l}</span><b>−${money(v)}</b></div>` : '';
+  const pct = k.total / s.salePrice * 100;
   out.innerHTML = `<div class="k">You'd walk away with about</div><div class="big">${money(s.net)}</div>
-  <p style="margin:6px 0 14px;color:var(--mute)">Your equity today is ${money(s.equity)}. Selling costs take ${money(s.commission + s.transferTax + s.otherCosts)} of it.</p>
+  <p style="margin:6px 0 14px;color:var(--mute)">Your equity today is ${money(s.equity)}. Selling costs take ${money(k.total)} of it, ${pct.toFixed(1)}% of the price. ${pct < 6 ? 'That\'s on the low side; most sellers spend 6% to 10%.' : pct > 10 ? 'That\'s on the high side; most sellers spend 6% to 10%.' : 'Most sellers spend 6% to 10%.'}</p>
   <div class="kv"><span>Sale price</span><b>${money(s.salePrice)}</b></div><div class="kv"><span>Pay off what you owe</span><b>−${money(s.payoff)}</b></div>
-  <div class="kv"><span>Agent pay</span><b>−${money(s.commission)}</b></div><div class="kv"><span>Transfer tax</span><b>−${money(s.transferTax)}</b></div><div class="kv"><span>Other costs</span><b>−${money(s.otherCosts)}</b></div>
+  ${row('Your listing agent (' + n0(W.listPct) + '%)', k.listing)}${row('Buyer\'s agent (' + n0(W.buyerPct) + '%)', k.buyerAgent)}${row('Transfer tax (' + n0(W.transfer) + '%)', k.transferTax)}
+  ${row('Owner\'s title insurance', k.title)}${row('Settlement or escrow', k.settle)}${row('Attorney', k.attorney)}${row('Credits to the buyer', k.credits)}${row('Getting the home ready', k.prep)}${row('HOA papers', k.hoaFee)}
   <div class="kv tot"><span>Net from the sale</span><b>${money(s.net)}</b></div>
   ${s.net < 0 ? '<div class="fd warn"><span><b>You may owe money at closing</b>Selling for this price wouldn\'t cover what you owe plus selling costs. Talk with your lender and agent before listing.</span></div>' : ''}
   <button type="button" class="btn pri" data-useequity="1" style="width:100%;margin-top:14px">Use this in What can I afford?</button>`;
