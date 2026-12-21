@@ -194,7 +194,14 @@ function firstYearView() {
     else { const a = monthAt(0.8), b = monthAt(0.78); pmiHTML = `<div class="kv"><span>You can ask to cancel (80%)</span><b>${a == null ? '—' : when(a)}</b></div><div class="kv"><span>It ends automatically (78%)</span><b>${b == null ? '—' : when(b)}</b></div><p class="k" style="margin:8px 0 0">For ${esc(h.address)}, regular payments only, starting ${S.contract.closing ? 'at closing' : 'today'}. Extra payments get you there sooner. ${ext(L.pmi, 'CFPB: removing PMI')}</p>`; }
   }
   const upkeep = h ? priceUsed(h) * 0.01 : 0;
-  return `${subtabs('org', 'firstyear')}${H1('Your first year', 'What to do after you get the keys.')}
+  const ps = h ? projOf(h) : [], todo = ps.filter(p => !p.done), byWhen = k => todo.filter(p => p.when === k).length;
+  const closeCard = h ? `<section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="font-size:20px;margin-bottom:2px">${esc(h.address)}</h2>
+    <p class="k" style="margin:0">${h.deal && h.deal.closing ? 'Closing ' + nice(h.deal.closing) : h.status === 'contract' ? 'Under contract' : 'The house you\'re furthest along on'}</p></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-gohouse="${h.id}:projects">Projects (${todo.length})</button><button type="button" class="btn pri sm" data-report="${h.id}">Download the final report</button></div></div>
+    ${todo.length ? `<p style="margin:12px 0 0">${[byWhen('before') && byWhen('before') + ' before you move in', byWhen('first') && byWhen('first') + ' in the first year', byWhen('later') && byWhen('later') + ' for someday'].filter(Boolean).join(' · ')}${todo.some(p => p.cost) ? `, about ${money(todo.reduce((s2, p) => s2 + (p.cost || 0), 0))} in all` : ''}.</p>` : '<p class="k" style="margin:12px 0 0">No projects yet. Add them on the house\'s Projects tab; they go into your final report.</p>'}
+    <div id="rp-msg"></div></section>` : '';
+  return `${subtabs('org', 'firstyear')}${H1('Close and move in', 'Closing day, your projects for the house, a final report of the whole purchase, and your first year.')}
+  ${closeCard}
   <div class="g2"><section class="card"><h2 style="font-size:20px;margin-bottom:4px">First-year checklist</h2>${FY.map(([id, t]) => `<div class="task${S.firstyear[id] ? ' done' : ''}"><input type="checkbox" id="fy-${id}" data-fy="${id}"${S.firstyear[id] ? ' checked' : ''}><label for="fy-${id}">${esc(t)}</label></div>`).join('')}</section>
   <section class="col"><div class="card"><h2 style="font-size:20px;margin-bottom:8px">When ${T('pmi', 'mortgage insurance')} could end</h2>${pmiHTML}</div>
   <div class="card"><h2 style="font-size:20px;margin-bottom:8px">Upkeep budget</h2>${h ? `<div class="big" style="font-size:34px">${money(upkeep / 12)}<small style="font:500 15px Inter;color:var(--mute)">/month</small></div><p class="k" style="margin:6px 0 0">A common planning rule: 1% of the price a year (${money(upkeep)}). Older homes often need more.</p>` : '<p style="color:var(--mute)">Add a house to see a budget.</p>'}</div></section></div>

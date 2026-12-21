@@ -38,7 +38,7 @@ function housesView() {
 const hf = (h, k, label, unit, hint, ph) => fieldN('data-h', k, h[k], label, unit, hint, ph);
 const of = (h, k, label, unit, hint, ph) => fieldN('data-o', k, (h.offer || {})[k], label, unit, hint, ph);
 let houseTab = 'summary';
-const HTABS_ALL = [['summary', 'Summary'], ['costs', 'Full costs'], ['docs', 'Documents'], ['notes', 'Visit notes'], ['offer', 'Offer'], ['repairs', 'Repairs']];
+const HTABS_ALL = [['summary', 'Summary'], ['costs', 'Full costs'], ['docs', 'Documents'], ['notes', 'Visit notes'], ['offer', 'Offer'], ['repairs', 'Repairs'], ['projects', 'Projects']];
 const htabs = h => HTABS_ALL.filter(([k]) => k !== 'repairs' || stageIdx(S.stage) >= 3 || (h.repairs || []).length || h.status === 'contract');
 function houseDetail(h) {
   if (!h) { houseId = null; return housesView(); }
@@ -61,6 +61,7 @@ function houseDetail(h) {
    <div style="margin-top:18px">${nestFold('h-pcf', 'Pros and cons', (() => { const pc = prosCons(h); return `${pc.pros.length} pros · ${pc.cons.length} cons and things to check`; })(), prosConsCard(h))}</div>
    <div style="margin-top:18px">${researchCardHTML(h)}</div>
    <p style="margin:18px 0 0"><button type="button" class="linkbtn danger" data-remove="${h.id}">Remove this house</button></p>`;
+  if (houseTab === 'projects') body = projectsHTML(h);
   if (houseTab === 'costs') body = `<div id="h-sheet">${costSheetHTML(h)}</div><div id="h-scen">${scenariosHTML(h)}</div>`;
   if (houseTab === 'notes') body = `${scorecardHTML(h)}<div class="g2 even" style="margin-top:16px"><section class="card"><h2 style="font-size:19px;margin-bottom:10px">Overall rating and notes</h2>${names().map((n, i) => `<div class="row" style="margin-bottom:8px"><span style="min-width:90px;font-weight:600">${esc(n)}</span><span class="row" style="gap:2px" role="group" aria-label="${esc(n)}'s rating">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="star${(h.ratings || [])[i] >= k ? ' on' : ''}" data-rate="${h.id}:${i}:${k}" aria-label="${k} of 5">★</button>`).join('')}</span></div>`).join('')}
     <label class="f" style="margin-top:8px">Notes, pros and cons<textarea data-h="notes" style="min-height:120px">${esc(h.notes || '')}</textarea></label>

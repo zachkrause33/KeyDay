@@ -97,7 +97,7 @@ function fileItems() {
     docs: ['Documents', 'docs', `${have} of ${DOCS.length} collected · upload to have one explained`],
     team: ['Your team', 'team', filled ? `${filled} contact${filled > 1 ? 's' : ''} saved` : 'Agent, lender, inspector, title company'],
     selling: ['Selling your home', 'selling', S.nums.saleNet ? `About ${money(S.nums.saleNet)} expected from the sale` : 'What you\'d walk away with, and timing two closings'],
-    firstyear: ['First year', 'firstyear', 'Checklist, upkeep budget and when mortgage insurance ends']
+    firstyear: ['Close and move in', 'firstyear', 'Closing day, your projects, the final report and your first year']
   };
   let now = [...(NOW_TOOLS[S.stage] || [])];
   if (S.profile.selling && ['search', 'offer', 'contract'].includes(S.stage)) now.splice(1, 0, 'selling');
@@ -202,6 +202,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.task) { if (t.checked) S.done[t.dataset.task] = 1; else delete S.done[t.dataset.task]; save(); setTimeout(rerender, 0); return; }
   if (t.id === 'restore-file') { if (t.files && t.files[0]) restoreFile(t.files[0]); t.value = ''; return; }
+  if (projectsChange(t)) return;
   if (t.id === 'a-shot') { if (t.files && t.files.length) { if (!houseAllowed()) { needPassDlg(); t.value = ''; return; }
       readDocument({ files: [...t.files], name: [...t.files].map(f => f.name).join(', '), kind: 'listing', statusId: 'a-shotmsg', then: r => { if (r && r.house) go('houses', { house: r.house }); } }); } t.value = ''; return; }
   if (t.id === 'rd-file') { if (t.files && t.files.length) readDocument({ files: [...t.files] }); return; }
@@ -255,6 +256,7 @@ document.addEventListener('click', e => {
   if (t.id === 'a-look') { runLookup(); return; }
   if (d.rmstate) { removeBuyState(d.rmstate); save(); rerender(); return; }
   if (d.autoassume) { S.nums.autoAssume = true; applyStateAssumptions(); save(); rerender(); return; }
+  if (projectsClick(d)) return;
   if (d.rechk) { const h = S.houses.find(x => x.id === d.rechk); if (h) houseChecks(h, true); return; }
   if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
@@ -311,6 +313,7 @@ document.addEventListener('submit', e => {
     if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
     S.houses.push(h); save(); go('houses', { house: h.id }); houseChecks(h); researchHouse(h);
   }
+  if (projectsSubmit(f)) return;
   if (dealSubmit(f)) return;
   if (f.id === 'must-form') { const v = $('must-new').value.trim().slice(0, 60); if (v) { scorePrefs().musts.push({ id: uid('m'), label: v }); save(); rerender(); setTimeout(() => { const i = $('must-new'); if (i) i.focus(); }, 30); } return; }
   if (f.id === 'rep-form') {
