@@ -83,7 +83,7 @@ function stateCosts(code, price) {
 }
 // The states this buyer is looking in: the first is the main one.
 function buyStates() { const p = S.profile || {}; return [...new Set([p.state, ...(p.states || [])].filter(c => STATE_DATA[c]))]; }
-// A house's state: from its address, else the buyer's only state, else unknown (so Keyday asks).
+// A house's state: from its address, else the buyer's only state, else unknown (so Keystimate asks).
 function houseState(h) {
   if (h.state && STATE_DATA[h.state]) return h.state;
   const m = String(h.address || '').toUpperCase().match(/(?:,|\s)\s*([A-Z]{2})\.?(?:\s+\d{5}(?:-\d{4})?)?\s*$/);

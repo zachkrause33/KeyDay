@@ -37,7 +37,7 @@ function showingHTML(h, open) {
 async function backup() {
   const data = JSON.stringify({ app: 'keystone', saved: new Date().toISOString(), state: S }, null, 1);
   let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
-  if (dl) { try { await dl.save({ filename: `keyday-backup-${todayISO()}.json`, data }); openDlg('Saved', 'Backup saved', 'Keep the file somewhere safe. To bring your plan back, choose Restore and pick this file.', '', ''); return; } catch (e) { if (e && e.code === 'declined') return; } }
+  if (dl) { try { await dl.save({ filename: `${BRAND.toLowerCase()}-backup-${todayISO()}.json`, data }); openDlg('Saved', 'Backup saved', 'Keep the file somewhere safe. To bring your plan back, choose Restore and pick this file.', '', ''); return; } catch (e) { if (e && e.code === 'declined') return; } }
   copyText(data, 'Your backup');
 }
 function restoreFile(file) {
@@ -45,8 +45,8 @@ function restoreFile(file) {
   r.onload = () => {
     let obj = null; try { obj = JSON.parse(r.result); } catch (e) { obj = null; }
     const st = obj && (obj.state || obj);
-    if (!st || (st.v !== 1 && st.v !== 2)) { openDlg('Restore', 'That isn\'t a Keyday backup', 'Choose the .json file you saved with Back up.', '', ''); return; }
-    confirmDlg('Replace your current plan?', 'Everything in Keyday now will be replaced with the backup.', 'Restore backup', () => { S = normalize(st); save(); applyTextSize(); go('home'); });
+    if (!st || (st.v !== 1 && st.v !== 2)) { openDlg('Restore', 'That isn\'t a ' + BRAND + ' backup', 'Choose the .json file you saved with Back up.', '', ''); return; }
+    confirmDlg('Replace your current plan?', 'Everything in ' + BRAND + ' now will be replaced with the backup.', 'Restore backup', () => { S = normalize(st); save(); applyTextSize(); go('home'); });
   };
   r.readAsText(file);
 }
@@ -56,14 +56,14 @@ const settingsHTML = () => `<section class="card" style="margin-top:22px"><h2 st
 
 // ---------------- Guided tour ----------------
 const TOUR = [
-  { view: 'home', sel: '.track, .minibar', title: 'Your roadmap', text: 'Six stages from getting ready to getting your keys. Keyday always shows where you are and what comes next.' },
-  { view: 'home', sel: '.nextstep', title: 'One next step at a time', text: 'Keyday always shows the one thing to do next, with a button that takes you to the right tool.' },
+  { view: 'home', sel: '.track, .minibar', title: 'Your roadmap', text: 'Six stages from getting ready to getting your keys. ' + BRAND + ' always shows where you are and what comes next.' },
+  { view: 'home', sel: '.nextstep', title: 'One next step at a time', text: '' + BRAND + ' always shows the one thing to do next, with a button that takes you to the right tool.' },
   { view: 'file', sel: '.filelist', title: 'My file', text: 'Your budget, lenders, deadlines, documents and team, in one place. What matters now is at the top.' },
-  { view: 'houses', house: true, sel: '#h-out', title: 'The true cost of every house', text: 'Monthly payment, cash to close and first-year cost. If a number breaks a lending rule, Keyday tells you why.' },
+  { view: 'houses', house: true, sel: '#h-out', title: 'The true cost of every house', text: 'Monthly payment, cash to close and first-year cost. If a number breaks a lending rule, ' + BRAND + ' tells you why.' },
   { view: 'lenders', sel: '.cmp-t, .cmp-c', title: 'Compare lenders', text: 'Upload or type in each Loan Estimate to see which lender is really cheapest over five years.' },
-  { view: 'docs', sel: '#reader', title: 'Upload a document', text: 'Upload a PDF. Keyday explains it in plain English, then fills in your lenders, deadlines or repair list.' },
+  { view: 'docs', sel: '#reader', title: 'Upload a document', text: 'Upload a PDF. ' + BRAND + ' explains it in plain English, then fills in your lenders, deadlines or repair list.' },
   { view: 'roadmap', sel: '.seg.big', title: 'The Guide', text: 'Each stage explained in plain English, with short explainers and a glossary for the confusing parts.' },
-  { view: 'ask', sel: '#ask-f, #ai-off', title: 'Ask anything', text: 'Questions answered with your own numbers in view. Keyday explains; your agent and lender confirm.' },
+  { view: 'ask', sel: '#ask-f, #ai-off', title: 'Ask anything', text: 'Questions answered with your own numbers in view. ' + BRAND + ' explains; your agent and lender confirm.' },
   { final: true }
 ];
 let tourStep = -1;
@@ -80,8 +80,8 @@ function showStep() {
   const card = t.querySelector('.tour-card');
   if (st.final) {
     t.querySelector('.tour-hole').style.display = 'none'; t.classList.add('dim'); card.classList.add('center');
-    card.innerHTML = S.demo ? `<div class="k">That's the Keyday portal</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">Ready to make it yours?</h3><p style="margin:0 0 16px">Your own portal saves everything and grows with your purchase. One payment of Try it free on your first house; passes start at $${FROM_PRICE}. Or keep using the free calculators.</p><div class="row"><button type="button" class="btn pri" data-tourend="own">Try it free on my first house</button><button type="button" class="btn" data-tourend="sample">Keep exploring the sample</button><button type="button" class="btn" data-tourend="site">Back to the website</button></div>`
-      : `<div class="k">That's Keyday</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">You're all set</h3><p style="margin:0 0 16px">Your next step is always on Home. Retake this tour anytime from Account and settings.</p><div class="row"><button type="button" class="btn pri" data-tourend="close">Done</button></div>`;
+    card.innerHTML = S.demo ? `<div class="k">That's the ${BRAND} portal</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">Ready to make it yours?</h3><p style="margin:0 0 16px">Your own portal saves everything and grows with your purchase. One payment of Try it free on your first house; passes start at $${FROM_PRICE}. Or keep using the free calculators.</p><div class="row"><button type="button" class="btn pri" data-tourend="own">Try it free on my first house</button><button type="button" class="btn" data-tourend="sample">Keep exploring the sample</button><button type="button" class="btn" data-tourend="site">Back to the website</button></div>`
+      : `<div class="k">That's ${BRAND}</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">You're all set</h3><p style="margin:0 0 16px">Your next step is always on Home. Retake this tour anytime from Account and settings.</p><div class="row"><button type="button" class="btn pri" data-tourend="close">Done</button></div>`;
     card.querySelector('button').focus(); return;
   }
   t.classList.remove('dim'); card.classList.remove('center'); t.querySelector('.tour-hole').style.display = '';

@@ -86,7 +86,7 @@ const STAGES = [
     about: 'A lender checks your income, debts and credit and says how much it would lend. Apply with two or three lenders in the same week; each must send you a [[le|Loan Estimate]] within three business days.',
     note: { kind: 'info', title: 'Shopping lenders pays', text: 'One in three buyers gets only one quote, but Freddie Mac found one extra quote saves about $1,500 over the life of a loan on average.' },
     topics: ['loanestimate', 'loantypes'],
-    tasks: [['pre-docs', 'Gather pay stubs, W-2s or tax returns and bank statements for your lenders (not for Keyday)'], ['pre-apply', 'Apply with 2–3 lenders within a few days'], ['pre-compare', 'Compare the Loan Estimates side by side', 'lenders'], ['pre-pick', 'Choose a lender, loan type and down payment', 'money'], ['pre-team', 'Save your loan officer\'s contact details', 'team']],
+    tasks: [['pre-docs', 'Gather pay stubs, W-2s or tax returns and bank statements for your lenders (not for ' + BRAND + ')'], ['pre-apply', 'Apply with 2–3 lenders within a few days'], ['pre-compare', 'Compare the Loan Estimates side by side', 'lenders'], ['pre-pick', 'Choose a lender, loan type and down payment', 'money'], ['pre-team', 'Save your loan officer\'s contact details', 'team']],
     qs: [['Lenders', ['What rate and points are you quoting, and when can I lock it?', 'What are your origination charges (Section A of the Loan Estimate)?', 'How much is mortgage insurance, and when does it end?', 'Can you match another lender\'s offer?', 'Do you offer lender credits or assistance programs?']]] },
   { id: 'search', name: 'Search with an agent', who: ['Your buyer\'s agent', 'Listing agents at showings'],
     about: 'Choose an agent and sign a [[agreement|buyer agreement]] before touring with them. Then tour, take notes and add the houses you like here to see their true cost.',
@@ -167,7 +167,7 @@ const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true
   chat: [{ role: 'user', content: 'The seller countered at $362,000 with a $4,000 credit. What does that do to our monthly payment and cash?' },
     { role: 'assistant', content: 'Compared with your offer of $355,000 with a $6,000 credit, their counter adds about $45 a month and about $2,700 to your cash to close, since the price is higher and the credit is smaller. It is still inside your $420,000 pre-approval and under your $368,000 walk-away price. Before you answer, ask your agent what similar homes have sold for, and whether the seller would trade a little price for the closing date they want.' },
     { role: 'user', content: 'Is the flood zone at 7 Demo Road a big deal?' },
-    { role: 'assistant', content: 'It changes the cost. Zone AE is high-risk, so your lender will require flood insurance; Keyday is using a $1,100 a year planning number, about $92 a month on top of the payment. A real quote could be higher or lower, so get one before you offer, and ask the seller for any elevation certificate or past flood claims.' }],
+    { role: 'assistant', content: 'It changes the cost. Zone AE is high-risk, so your lender will require flood insurance; ' + BRAND + ' is using a $1,100 a year planning number, about $92 a month on top of the payment. A real quote could be higher or lower, so get one before you offer, and ask the seller for any elevation certificate or past flood claims.' }],
   docs: { preapproval: 'have', le: 'have', agreement: 'have' } });
 
 // The sample buyer at any of the six steps, so visitors can see what each step looks like. Dates are relative to today.

@@ -1,6 +1,6 @@
-# Keyday
+# Keystimate
 
-Everything between now and key day. Free calculators and a guide for people starting out, and a paid portal that keeps a home purchase organized.
+Plan today with your next home in mind. Free calculators and a guide for people starting out, and a paid portal that keeps a home purchase organized.
 
 ## What's here
 
@@ -31,4 +31,4 @@ Edit files in `prototype/src/`, then `npm run build` and `npm test`. Vercel also
 
 Real accounts and saved projects (Supabase), payments (Stripe Checkout), file storage for uploaded documents, and the MLS feed through a partner brokerage. Accounts in this version are simulated and saved in the browser.
 
-Every number Keyday shows is an estimate. A lender sets the real rate, costs and approval.
+Every number Keystimate shows is an estimate. A lender sets the real rate, costs and approval.

@@ -1,5 +1,5 @@
 // ---------------- Options to consider: offers, and ways to make a house work ----------------
-// Keyday never recommends an offer. It lays out options from the buyer's own numbers and what they know about
+// Keystimate never recommends an offer. It lays out options from the buyer's own numbers and what they know about
 // the house, with the trade-offs, so they can take them to their agent. The agent knows recent sales; we know the math.
 function comfortPay() {
   const lo = comfortable(); if (!lo) return null;

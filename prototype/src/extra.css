@@ -143,7 +143,7 @@ details.later{margin-top:18px}
 .round{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;max-width:88%}
 .round.you{background:var(--soft);align-self:flex-end}.round.seller{background:var(--field);border:1px solid var(--line);align-self:flex-start}
 .round b{font-size:17px}.round small{color:var(--mute);font-size:13.5px}
-/* ---------- Keyday brand + public website ---------- */
+/* ---------- Brand + public website ---------- */
 button.brand{border:0;background:none;color:var(--ink);cursor:pointer;text-align:left}
 h1,h2,h3{letter-spacing:-.01em}
 .sh{display:none}

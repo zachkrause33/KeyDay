@@ -54,11 +54,11 @@ function maskNumbers(t) {
 
 function readerHTML() {
   return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Drop your documents</h2>
-  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. Keyday works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
+  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. ${BRAND} works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
   ${aiMeterHTML()}
   <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop PDFs or photos here</b><small>Or tap to choose files</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
   <details style="margin-top:10px"><summary class="sum">Or paste the text instead</summary><textarea id="rd-text" style="margin-top:8px" placeholder="Paste the document's text here."></textarea><button type="button" class="btn" id="rd-paste" style="margin-top:8px">Read the pasted text</button></details>
-  <p class="k" style="margin:12px 0 0;font-size:12.5px">Your file is opened in this browser. Only its text goes to Claude, with long numbers like account and loan numbers hidden first. Photos and scanned pages are sent as pictures, so cover account numbers before you upload them. Keyday keeps the results, not the file.</p>
+  <p class="k" style="margin:12px 0 0;font-size:12.5px">Your file is opened in this browser. Only its text goes to Claude, with long numbers like account and loan numbers hidden first. Photos and scanned pages are sent as pictures, so cover account numbers before you upload them. ${BRAND} keeps the results, not the file.</p>
   <div id="rd-status" class="k" aria-live="polite" style="margin-top:10px"></div><div id="rd-done"></div><div id="rd-out" style="margin-top:6px"></div></section>`;
 }
 
@@ -133,13 +133,13 @@ async function readOne(input, tag) {
           const r = await readPdf(f, say);
           text += r.text; images = images.concat(r.images);
           if (r.pages > r.readPages) note = `Read the first ${r.readPages} of ${r.pages} pages.`;
-          if (r.scanned) note += ' This PDF is scanned, so Keyday looked at pictures of its first pages.';
+          if (r.scanned) note += ' This PDF is scanned, so ' + BRAND + ' looked at pictures of its first pages.';
         } else if (/^image\//.test(f.type)) images.push(f);
       }
       name = input.files.map(f => f.name).join(', ');
     } else text = input.text || '';
     text = maskNumbers(text);
-    if (text.length > 90000) { text = text.slice(0, 90000); note += ' It\'s long, so Keyday read the first part.'; }
+    if (text.length > 90000) { text = text.slice(0, 90000); note += ' It\'s long, so ' + BRAND + ' read the first part.'; }
     if (images.length) {
       const lim = sample.limits ? await sample.limits().catch(() => null) : null;
       if (!lim || !lim.images) { if (!text.trim()) throw { code: 'no_images' }; images = []; }
@@ -160,7 +160,7 @@ async function readOne(input, tag) {
     logDone(lastRead);
     showRead();
   } catch (e) {
-    say(e && e.code === 'empty' ? 'Keyday couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : 'Keyday couldn\'t read that one. Try again, or paste the text.');
+    say(e && e.code === 'empty' ? '' + BRAND + ' couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : '' + BRAND + ' couldn\'t read that one. Try again, or paste the text.');
   }
 }
 // Everything a document can safely fill in is filled in right away. Contract dates wait for one tap,
@@ -253,7 +253,7 @@ function showRead() {
     const box = el('div', 'card mini');
     [['Address', f.address], ['Price', num0(f.price) && money(f.price)], ['Property tax per year', num0(f.tax) && money(f.tax)], ['HOA per month', num0(f.hoa) && money(f.hoa)], ['Bedrooms', num0(f.beds)], ['Bathrooms', num0(f.baths)], ['Square feet', num0(f.sqft) && Number(f.sqft).toLocaleString('en-US')], ['Year built', num0(f.yearBuilt)]].filter(r => r[1]).forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); });
     out.appendChild(box);
-    if (!num0(f.tax)) out.appendChild(el('p', 'k', ON_SITE ? 'No property tax on the listing. Keyday is looking up the county records.' : 'No property tax on the listing. On the live site Keyday looks it up from county records.')).style.margin = '8px 0 0';
+    if (!num0(f.tax)) out.appendChild(el('p', 'k', ON_SITE ? 'No property tax on the listing. ' + BRAND + ' is looking up the county records.' : 'No property tax on the listing. On the live site ' + BRAND + ' looks it up from county records.')).style.margin = '8px 0 0';
   }
   if (kind === 'preapproval') {
     const box = el('div', 'card mini');

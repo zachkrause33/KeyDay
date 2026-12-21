@@ -68,7 +68,7 @@ async function aiProsCons(h) {
     const v = await sample.json(RULES + `\n\nGive a home buyer a balanced pros and cons list for this one house, using only the facts below. Reply with JSON only: {"pros":["up to 5 short points"],"cons":["up to 5 short points"],"ask":["up to 3 questions to ask the agent, seller or inspector"]}. Each point under 15 words, concrete, and based on a fact given. Don't repeat the price or monthly payment as a point. Never mention the neighborhood's people, schools' demographics, or anything about who lives nearby. Facts: ${JSON.stringify(facts)}`, { cache: false });
     const clip = a => (Array.isArray(a) ? a : []).map(x => String(x).slice(0, 140)).filter(Boolean).slice(0, 5);
     h.ai = { pros: clip(v.pros), cons: clip(v.cons), ask: clip(v.ask).slice(0, 3), date: todayISO() }; save(); aiSpend('proscons'); rerender();
-  } catch (e) { say(e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : 'The review didn\'t work this time. Try again.'); if (btn) btn.disabled = false; }
+  } catch (e) { say(e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : 'The review didn\'t work this time. Try again.'); if (btn) btn.disabled = false; }
 }
 function recordHouseDoc(hid, kind, name, v) {
   const h = S.houses.find(x => x.id === hid); if (!h) return;
@@ -82,9 +82,9 @@ function docsTabHTML(h) {
   const row = ([k, l, d]) => { const x = have(k); return `<div class="hdoc${x ? ' have' : ''}"><div><b>${l}</b><small>${x ? `${esc(x.name)} · read ${nice(x.date)}` : 'Not yet. ' + d}</small>${x && x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x ? (x.items || []).filter(i => i.level !== 'info').slice(0, 3).map(i => `<div class="fd ${lv[i.level]}"><span><b>${esc(i.title)}</b>${esc(i.what)}</span></div>`).join('') : ''}</div>
     <div class="row" style="flex:none">${x ? `<button type="button" class="linkbtn danger" data-hdocdel="${x.id}">Remove</button>` : ''}</div></div>`; };
   const others = (h.docs || []).filter(d => !HDOCS.some(([k]) => k === d.kind));
-  return `<div class="g2"><div class="stack">${readerHTML()}<section class="card"><h2 style="font-size:19px;margin-bottom:2px">What Keyday has for this house</h2><p class="k" style="margin:0 0 10px">Each document you drop lands here on its own. Keyday keeps what it found, not the file.</p>
+  return `<div class="g2"><div class="stack">${readerHTML()}<section class="card"><h2 style="font-size:19px;margin-bottom:2px">What ${BRAND} has for this house</h2><p class="k" style="margin:0 0 10px">Each document you drop lands here on its own. ${BRAND} keeps what it found, not the file.</p>
    <div class="stack" style="gap:0">${HDOCS.map(row).join('')}${others.map(x => row([x.kind, kindName(x.kind), ''])).join('')}</div></section></div>
-  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">${ON_SITE ? 'Paste a listing link when you add a house and Keyday fills in the details.' : 'Keep the listing links one tap away.'}</p>
+  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">${ON_SITE ? 'Paste a listing link when you add a house and ' + BRAND + ' fills in the details.' : 'Keep the listing links one tap away.'}</p>
    <div class="stack">${['zillow', 'mls', 'link2'].map(k => `<label class="f">${{ zillow: 'Zillow or Redfin link', mls: 'MLS link from your agent', link2: 'Another link' }[k]}<span class="in"><input type="url" data-h="${k}" data-u="t" value="${esc(h[k] || '')}" placeholder="https://"></span></label>`).join('')}</div>
    <div class="row" style="margin-top:10px" id="h-links">${houseLinks(h)}</div></section></div></div>`;
 }

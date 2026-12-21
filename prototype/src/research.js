@@ -1,6 +1,6 @@
 // ---------------- Public records research: tax, HOA, insurance, flood zone, location ----------------
 // On the live site, /api/research has Claude search the web for this house and return each number with its source.
-// Keyday then cross-checks those numbers against the listing and the documents, and uses the safer one in the math.
+// Keystimate then cross-checks those numbers against the listing and the documents, and uses the safer one in the math.
 const RS_BUSY = new Set();
 async function researchHouse(h, o) {
   o = o || {};
@@ -35,11 +35,11 @@ function researchChecks(h) {
   const out = [], R = h.research || {}, t = R.tax || {}, ins = R.insurance || {}, price = priceUsed(h);
   const add = (level, title, what) => out.push({ level, title, what });
   const hi = houseIn(h);
-  if (!h.tax) add('warn', 'Property tax is an estimate', `Keyday is using ${hi.st ? hi.st.name + '\'s average, ' + hi.st.taxRate + '% of the price' : 'your assumed rate'}. Towns vary a lot; find the latest bill on the county or town tax site.`);
+  if (!h.tax) add('warn', 'Property tax is an estimate', `${BRAND} is using ${hi.st ? hi.st.name + '\'s average, ' + hi.st.taxRate + '% of the price' : 'your assumed rate'}. Towns vary a lot; find the latest bill on the county or town tax site.`);
   if (hi.st && hi.st.reset && h.tax && h.taxSrc !== 'reassessed' && !(R.tax && R.tax.reassessOnSale === false)) add('warn', 'Taxes may go up after you buy', `In ${hi.st.name}, the seller's tax bill can reflect a capped value or exemptions that end at the sale. ${hi.st.note || ''} Ask the county for the tax on a sale at your price.`.trim());
   const lt = h.taxSrc === 'listing' || h.taxSeller ? (h.taxSeller || h.tax) : 0, rt = posN(t.annual);
   if (lt && rt && Math.abs(lt - rt) / rt > 0.15) add('warn', 'The listing and the tax records disagree', `The listing says ${money(lt)} a year; the records show ${money(rt)}${t.year ? ' for ' + t.year : ''}. Ask your agent which is current.`);
-  if (h.taxSrc === 'reassessed') add('warn', `Taxes likely rise to about ${money(h.tax)} a year after you buy`, (t.note || 'This area resets the tax value when a home sells.') + ' Keyday uses the higher number.');
+  if (h.taxSrc === 'reassessed') add('warn', `Taxes likely rise to about ${money(h.tax)} a year after you buy`, (t.note || 'This area resets the tax value when a home sells.') + ' ' + BRAND + ' uses the higher number.');
   if (h.tax && price) { const r = h.tax / price; if (r < 0.002 || r > 0.03) add('info', 'Unusual tax for the price', `${money(h.tax)} a year is ${(r * 100).toFixed(2)}% of the price. Double-check it against the county bill.`); }
   const lo = posN(ins.annualLow), hiIns = posN(ins.annualHigh);
   if (h.ins != null && h.insSrc !== 'records' && lo && h.ins < lo * 0.8) add('warn', 'Your insurance guess looks low', `Homes like this usually run ${money(lo)} to ${money(hiIns)} a year. Get a real quote before you offer.`);
@@ -63,7 +63,7 @@ function researchCardHTML(h) {
   const status = busy ? 'Searching county records, HOA and insurance sources…'
     : h.researchError ? esc(h.researchError)
     : R ? `Checked ${nice(R.date)}${R.sample ? ' (sample data)' : ''}. Found by AI web search; confirm the tax bill and get a real insurance quote before you offer.`
-    : ON_SITE ? 'Keyday checks these when you add a house.' : 'On the live site, Keyday searches county tax records, HOA sources, insurance averages and the FEMA flood map for every house you add.';
+    : ON_SITE ? '' + BRAND + ' checks these when you add a house.' : 'On the live site, ' + BRAND + ' searches county tax records, HOA sources, insurance averages and the FEMA flood map for every house you add.';
   return `<section class="card" id="h-rs"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="font-size:19px;margin-bottom:2px">Public records check</h2><p class="k" style="margin:0">The numbers your lender will use, with where each came from.</p></div>
    ${ON_SITE ? `<button type="button" class="btn sm" data-research="${h.id}"${busy ? ' disabled' : ''}>${R ? 'Check again' : 'Check now'}</button>` : ''}</div>
    <div class="card mini" style="margin-top:10px">${rows}</div>${checks}${loc}<p class="k" id="rs-status" aria-live="polite" style="margin:8px 0 0">${status}</p></section>`;

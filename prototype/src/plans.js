@@ -1,6 +1,10 @@
 // ================= Plans, passes and AI allowances =================
 // Every price and limit lives here, so they can change in one place.
-const BRAND = 'Keyday'; // working name; new code should use BRAND instead of typing the name
+// The name and taglines live here so a change is one edit. Never type the name in code; use BRAND.
+const BRAND = 'Keystimate';
+const BRAND_DOMAIN = 'keystimate.app';
+const TAGLINE = 'Plan today with your next home in mind.'; // the main line: hero, footer, page title
+const TAGLINE_2 = 'Know the numbers before you make the offer.'; // the supporting line
 
 // Passes are one payment each. Auto-renew is off unless the buyer turns it on at checkout.
 const PASSES = [

@@ -2,7 +2,7 @@
 const TOPICS = [
   { id: 'afford', stage: 'ready', title: 'How much house can you afford?', one: 'Your lender\'s maximum and a payment you\'re comfortable with are two different numbers.',
     body: ['Lenders look at your [[dti|debt-to-income ratio]]: your monthly debts plus the new payment, divided by income before taxes. Many cap it in the 43–50% range, but that\'s the most they\'ll lend, not what\'s comfortable.',
-      'A comfortable number starts from your own budget: what you take home, what you spend, and what you want to keep saving. Keyday shows both, so you know where the edge is before you talk to a lender.',
+      'A comfortable number starts from your own budget: what you take home, what you spend, and what you want to keep saving. ' + BRAND + ' shows both, so you know where the edge is before you talk to a lender.',
       'The payment is more than [[pi|principal and interest]]. Add [[tax|property tax]], [[insurance|insurance]], [[pmi|mortgage insurance]] if you put less than 20% down, and [[hoa|HOA]] dues.'],
     doThis: ['Enter four numbers to see your range', 'Keep an emergency reserve out of your down payment', 'Get pre-approved to learn your real number'], tool: ['money', 'Open Money'], sources: [['Fannie Mae: debt-to-income ratios', 'https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios']] },
   { id: 'downpayment', stage: 'ready', title: 'Down payment: the 20% myth and where to find help', one: 'Most buyers put down far less than 20%, and many qualify for help they never look up.',
@@ -32,7 +32,7 @@ const TOPICS = [
       '**Who pays for what is negotiable.** You can ask the seller to give a credit toward your closing costs, or to pay specific costs like your share of the [[transfer|transfer tax]], your owner\'s title insurance, HOA dues for the first months, or a home warranty. You can also negotiate the closing date, a rent-back (the seller stays a few days after closing), and which appliances or items stay.',
       '**Seller help has a limit.** It counts against your loan\'s cap: on a conventional loan, 3% of the price under 10% down, 6% at 10–25% down and 9% at 25% or more; FHA and USDA 6%; VA 4%, not counting normal closing costs. It can\'t pay your down payment or more than your closing costs. On a conventional loan, help above the limit is subtracted from the price for the loan, so asking for a lower price is usually better than asking for more. Costs the seller pays by local custom don\'t count toward the cap. Furniture and other non-house items can count as a price concession.',
       '**Counteroffers.** The seller can accept, say no, or counter with a different price or terms. You can accept their counter, counter back, or walk away. Each counter replaces the last one, so keep track of what\'s on the table. Decide your walk-away price before you start.',
-      '**Credit or lower price?** For the same amount, a credit lowers the cash you need at closing, and a lower price lowers your monthly payment and often your property tax. Keyday shows both for each house.',
+      '**Credit or lower price?** For the same amount, a credit lowers the cash you need at closing, and a lower price lowers your monthly payment and often your property tax. ' + BRAND + ' shows both for each house.',
       '**In a bidding war.** An escalation clause raises your offer by a set amount above competing offers, up to a cap you choose. Appraisal gap coverage promises cash if the appraisal comes in low, up to an amount you choose. Both make an offer stronger and both add risk, so set their limits from what you\'d have left after closing.',
       'Contingencies are your exits: inspection, appraisal, financing and, for move-up buyers, selling your home. Dropping one can win a deal, but you take on that risk yourself.'],
     doThis: ['Fill in the Offer tab for the house', 'Compare a credit with a lower price', 'Write down your walk-away price', 'Log each counteroffer as it comes in'], tool: ['houses', 'Open Houses'],
@@ -49,7 +49,7 @@ const TOPICS = [
       'Sort findings into three piles: safety (wiring, gas, structure, water), big-ticket (roof, furnace, foundation, sewer line), and minor. Negotiate on the first two.',
       'You can ask the seller to fix things, give a credit, or lower the price. A lower price or a credit lets you choose who does the work. Credits still have to fit your loan\'s limit, and some lenders need certain repairs done before closing.',
       'Inspection issues were blamed for about 70% of canceled deals in one agent survey. Get specialist quotes for anything big before your deadline.'],
-    doThis: ['Paste the report into Ask Keyday to sort it', 'Get bids for big-ticket items before your deadline', 'Decide repair, credit or price for each item'], tool: ['ask', 'Explain my report'], sources: [['Redfin: why deals fall through', L.redfin]] },
+    doThis: ['Paste the report into Ask ' + BRAND + ' to sort it', 'Get bids for big-ticket items before your deadline', 'Decide repair, credit or price for each item'], tool: ['ask', 'Explain my report'], sources: [['Redfin: why deals fall through', L.redfin]] },
   { id: 'appraisal', stage: 'contract', title: 'The appraisal, and what if it comes in low', one: 'The lender lends on the lower of the price and the appraised value.',
     body: ['Your lender orders an [[appraisal|appraisal]] after you\'re under contract. If it comes in at or above your price, nothing changes.',
       'If it\'s low, that\'s an [[appraisalgap|appraisal gap]]. You can pay the difference in cash, ask the seller to drop the price, split it, challenge the appraisal with better comparable sales, or walk away if you kept an appraisal contingency.'],
@@ -93,7 +93,7 @@ function trackHTML(sel) {
     return `<button type="button" class="stg${i === sel ? ' sel' : ''}" data-stage="${st.id}" aria-pressed="${i === sel}"><span class="stg-dot">${dot}</span><span class="stg-l">${st.name}${state === 'now' ? '<em>You are here</em>' : ''}</span></button>`;
   }).join('')}</div>`;
 }
-const TOOLNAME = { money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask Keyday', lenders: 'Open Lenders', team: 'Open Team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' };
+const TOOLNAME = { money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask ' + BRAND + '', lenders: 'Open Lenders', team: 'Open Team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' };
 const toolBtn = tool => !tool ? '' : tool.startsWith('topic:') ? `<button type="button" class="linkbtn" data-topic="${tool.slice(6)}">Show me how ›</button>` : `<button type="button" class="linkbtn" data-go="${tool}">${TOOLNAME[tool]} ›</button>`;
 
 function roadmap() {
@@ -137,7 +137,7 @@ function topicDetail(t) {
   <div class="g2"><section class="card prose">${t.body.map(p => `<p>${para(p)}</p>`).join('')}${extra}
   ${t.sources.length ? `<p class="k" style="margin-top:14px">Sources: ${t.sources.map(([l, u]) => ext(u, l)).join(' · ')}</p>` : ''}</section>
   <section class="col"><div class="card"><h3 style="font-size:18px;margin-bottom:6px">Do this</h3><ol style="margin:0;padding-left:20px">${t.doThis.map(d => `<li style="margin:6px 0">${esc(d)}</li>`).join('')}</ol>${t.tool ? `<button type="button" class="btn pri" data-go="${t.tool[0]}" style="margin-top:12px">${esc(t.tool[1])}</button>` : ''}</div>
-  <div class="card"><h3 style="font-size:18px;margin-bottom:6px">Still unsure?</h3><p style="margin:0 0 12px;color:var(--mute);font-size:15px">Ask in your own words. Keyday explains, and tells you who can confirm it.</p><button type="button" class="btn" data-go="ask">Ask Keyday</button></div></section></div>`;
+  <div class="card"><h3 style="font-size:18px;margin-bottom:6px">Still unsure?</h3><p style="margin:0 0 12px;color:var(--mute);font-size:15px">Ask in your own words. ${BRAND} explains, and tells you who can confirm it.</p><button type="button" class="btn" data-go="ask">Ask ${BRAND}</button></div></section></div>`;
 }
 
 function words() {

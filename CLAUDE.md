@@ -1,8 +1,11 @@
-# Keyday (working name)
+# Keystimate
 
 A home-buying website for buyers: free calculators and a guide anyone can use, plus a paid portal where a buyer adds houses (address or listing link), drops documents, and the AI does the rest: reads and files each document, looks up public records, and builds a true cost sheet for every house, checked against real lending rules.
 
-The name "Keyday" is a placeholder. keyday.com belongs to another company in the home space, so the brand will change before launch. Don't add new hard-coded uses of the name; prefer a single constant when touching branding.
+The name is **Keystimate** (domain keystimate.app, bought Dec 21, 2026; formerly the working name Keyday). Never type the name in code: use `BRAND`, and `TAGLINE` / `TAGLINE_2` for the lines, all in `prototype/src/plans.js`. Saved-data keys (`keyday-account-v1`, `keyday-free-v1`) and `window.KeydayDebug` keep the old name on purpose so existing browsers keep their data and the tests keep working.
+
+- Main tagline: "Plan today with your next home in mind." Supporting line: "Know the numbers before you make the offer."
+- Still to do for the name: point keystimate.app at the Vercel project, claim @keystimate on Instagram, TikTok and X, file an intent-to-use trademark, optionally buy keystimate.net and keystamate.com as redirects.
 
 The owner (Zach) is not a full-time developer and doesn't like the Terminal. Explain steps in plain language and keep any command he must run copy-paste simple.
 
@@ -38,7 +41,7 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 4. Enforce AI credits and the free-house allowance on the server (`api/ai.js`, `api/research.js`), not only in the browser. Reuse a house's records check for 30 days. Add a monthly RentCast cap (each lookup uses 2 requests; free plan has 50 a month).
 5. FEMA flood zone lookup; Loan Estimate decoder by section; insurance quote as a document type; insurance adjusted by house risks; "what changed" with the dollar impact; Verified / Estimated / Unconfirmed labels.
 6. Terms of use page; set `CONTACT_EMAIL` in `prototype/src/privacy.js` once there is a brand email; update the privacy page when accounts, email, Google sign-in and Stripe go live.
-7. Move every hard-coded "Keyday" into `BRAND` (`plans.js`) before the rename.
+7. Done Dec 21, 2026: every visible name uses `BRAND`.
 8. Before public launch, if the FRED key is added: confirm the terms for showing Optimal Blue's daily index commercially (copyrighted by Optimal Blue). Without the key, the site uses Freddie Mac's weekly survey only.
 9. Outside data is saved into `data/` by GitHub Actions, not fetched by Vercel (Vercel's servers can't reach FRED): `data/rates.json` every weekday (`.github/workflows/rates.yml`: Freddie Mac's weekly survey from freddiemac.com; the daily Optimal Blue index by loan type is used instead when a free FRED API key is saved as the GitHub secret `FRED_API_KEY`, because only FRED's API answers cloud servers), `data/redfin.json` and `data/fhfa.json` monthly (`.github/workflows/market-data.yml`). Each can be run by hand from the Actions tab. Redfin's Data Center files are at `redfin-public-data.s3.us-west-2.amazonaws.com/redfin_data_center/` (reuse allowed with a citation and a link to Redfin; keep the credit line). FHFA files come from fhfa.gov (government data).
 10. Have a real estate attorney review `STATE_RULES` in `contingencies.js` before launch, and add more states over time. Keep a source link on every state note.
@@ -73,6 +76,11 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 
 - Homes that fit my budget: `api/homes.js` (RentCast `/listings/sale`, one request per area, cached 24 hours at Vercel's edge, 40 a day per visitor, no agent or office names passed on) and `prototype/src/findhomes.js` (portal page `#find`, reached from Houses → "Find homes that fit"). The budget defaults to the comfortable payment from Money; each area's top price comes from the engine; each house gets its own true monthly and cash to close; Fits / Stretch labels; sorted by monthly cost only; "Add to my houses" (no automatic records check, so no AI credits spent). Pass holders only, checked in the browser; `FIND_PER_DAY` (10 area searches a day) is in `plans.js`. The sample portal and the Claude artifact show sample listings. Every link goes to Zillow, in Zillow's own URL formats (checked in a browser Dec 21, 2026): "Look it up on Zillow" opens `zillow.com/homes/<address>_rb/` (Zillow redirects to the house's page), and each area has "See every home in this range on Zillow" (`/homes/for_sale/<zip or City,-ST>_rb/<min>-<max>_price/<beds>-_beds/<baths>-_baths/`), because RentCast has most listings, not always every one. Zillow is only linked to, never read. The free "What can I afford?" result has a teaser that opens the search for pass holders and the pricing page for everyone else. Tests: `test/homes.test.js`.
 - Still to do for it: move the pass check and the daily limit to the server with accounts (step 4), confirm RentCast's display terms, and a paid RentCast plan before launch (the free plan's 50 requests a month won't cover it).
+
+## Built (Dec 21, 2026, rename)
+
+- Renamed to Keystimate everywhere a person can see it: site header and footer, page title and description, hero (main tagline as the headline, supporting line first in the lede), portal, Ask (`Ask Keystimate`, and the AI's own instructions), document reader, tour, exports (Word, PowerPoint, CSV, backup file name), README and package name.
+- Accuracy fixes in the same pass: hero kicker says "portal from $20" (not "one-time portal"); the portal feature card no longer promises several projects (one purchase per account); the free list on Pricing includes Home price trends; the page description lists the 1-, 3- and 12-month passes and the free first house.
 
 ## Agreed but not built yet
 
@@ -111,7 +119,6 @@ Not adding: neighbor owner names (privacy, fair housing) and "fair price" / offe
 ### Other agreed items
 
 - Read-only share link for an agent or lender; optional cash reserves check.
-- Tagline "Know the numbers before you make the offer."
 - Buying more AI credits mid-pass (the "out of credits" message says this is coming).
 
 ## How the code is laid out

@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keyday: everything between now and key day</title>
-<meta name="claude:search" content="Keyday, a home-buying website prototype in two parts. Free website: a What can I afford calculator using income, monthly debts, checking, savings, investments, retirement, gifts and equity from a home you own; a monthly payment estimator; a home equity and sale calculator; a six-stage step-by-step guide, explainers and glossary; pricing for a one-time Buyer Pass. Paid portal behind a simulated sign-in: projects, houses with full cost sheets, pros and cons, per-house documents and listing links, a pre-approval check, a tour packet exported as a Word document or PowerPoint, offers and counteroffers with seller credits, Loan Estimate comparison, contract deadlines, document upload and reader, team, documents and an AI helper. Green, cream and brass design with a key-and-house logo. Also called a homebuyer portal or mortgage calculator.">
+<title>Keystimate: Plan today with your next home in mind</title>
+<meta name="description" content="Keystimate: free home-buying calculators and a guide, plus a portal that shows the true cost of every house before you make an offer.">
+<meta name="claude:search" content="Keystimate, a home-buying website prototype in two parts. Free website: a What can I afford calculator using income, monthly debts, checking, savings, investments, retirement, gifts and equity from a home you own; a monthly payment estimator; a home equity and sale calculator; a six-stage step-by-step guide, explainers and glossary; pricing for 1-, 3- and 12-month passes with a free first house. Paid portal behind a simulated sign-in: projects, houses with full cost sheets, pros and cons, per-house documents and listing links, a pre-approval check, a tour packet exported as a Word document or PowerPoint, offers and counteroffers with seller credits, Loan Estimate comparison, contract deadlines, document upload and reader, team, documents and an AI helper. Green, cream and brass design with a key-and-house logo. Also called a homebuyer portal or mortgage calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
 <style>
@@ -207,7 +208,7 @@ details.later{margin-top:18px}
 .round{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;max-width:88%}
 .round.you{background:var(--soft);align-self:flex-end}.round.seller{background:var(--field);border:1px solid var(--line);align-self:flex-start}
 .round b{font-size:17px}.round small{color:var(--mute);font-size:13.5px}
-/* ---------- Keyday brand + public website ---------- */
+/* ---------- Brand + public website ---------- */
 button.brand{border:0;background:none;color:var(--ink);cursor:pointer;text-align:left}
 h1,h2,h3{letter-spacing:-.01em}
 .sh{display:none}
@@ -450,13 +451,13 @@ ul.plain{margin:4px 0 0;padding-left:20px}ul.plain li{margin:4px 0}
 <header id="site-head" class="sh"></header>
 <div class="shell">
 <aside class="side" aria-label="Main">
-<button type="button" class="brand" data-site="" aria-label="Keyday website"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 14.5L10 8l7.5 6.5V24h-15z" fill="var(--acc)"/><circle cx="10" cy="17" r="2.3" fill="var(--card)"/><path d="M10 18.5v2.8" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><path d="M17.5 16.5h12v3h-1.8V23h-2.6v-3.5h-1.5V22h-2.6v-2.5h-3.5z" fill="var(--brass)"/></svg>Keyday</button>
+<button type="button" class="brand" data-site="" aria-label="Keystimate website"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 14.5L10 8l7.5 6.5V24h-15z" fill="var(--acc)"/><circle cx="10" cy="17" r="2.3" fill="var(--card)"/><path d="M10 18.5v2.8" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><path d="M17.5 16.5h12v3h-1.8V23h-2.6v-3.5h-1.5V22h-2.6v-2.5h-3.5z" fill="var(--brass)"/></svg>Keystimate</button>
 <div id="nav-side"></div>
 <div class="foot">Prototype. Every number is an estimate. Your lender sets your actual rate, costs and approval.</div>
 </aside>
 <main id="main" tabindex="-1">
 <p class="est" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7v4M8 4.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Estimates for planning only. Your lender sets your real rate, costs and approval; your agent handles listings, showings and contracts.</span></p>
-<div id="view"><h1>Loading Keyday…</h1></div>
+<div id="view"><h1>Loading Keystimate…</h1></div>
 </main>
 </div>
 <nav class="tabbar" aria-label="Main" id="nav-tab"></nav>
@@ -969,7 +970,7 @@ function stateCosts(code, price) {
 }
 // The states this buyer is looking in: the first is the main one.
 function buyStates() { const p = S.profile || {}; return [...new Set([p.state, ...(p.states || [])].filter(c => STATE_DATA[c]))]; }
-// A house's state: from its address, else the buyer's only state, else unknown (so Keyday asks).
+// A house's state: from its address, else the buyer's only state, else unknown (so Keystimate asks).
 function houseState(h) {
   if (h.state && STATE_DATA[h.state]) return h.state;
   const m = String(h.address || '').toUpperCase().match(/(?:,|\s)\s*([A-Z]{2})\.?(?:\s+\d{5}(?:-\d{4})?)?\s*$/);
@@ -1007,7 +1008,11 @@ function removeBuyState(c) {
 
 // ================= Plans, passes and AI allowances =================
 // Every price and limit lives here, so they can change in one place.
-const BRAND = 'Keyday'; // working name; new code should use BRAND instead of typing the name
+// The name and taglines live here so a change is one edit. Never type the name in code; use BRAND.
+const BRAND = 'Keystimate';
+const BRAND_DOMAIN = 'keystimate.app';
+const TAGLINE = 'Plan today with your next home in mind.'; // the main line: hero, footer, page title
+const TAGLINE_2 = 'Know the numbers before you make the offer.'; // the supporting line
 
 // Passes are one payment each. Auto-renew is off unless the buyer turns it on at checkout.
 const PASSES = [
@@ -1078,7 +1083,7 @@ function needPassDlg() {
   <div class="row" style="justify-content:flex-end">${xBtn}<button type="button" class="btn pri" data-unlock="1">See passes</button></div>`);
 }
 
-// ---------------- On Keyday's own site (Vercel): stand-ins for the Claude artifact capabilities ----------------
+// ---------------- On Keystimate's own site (Vercel): stand-ins for the Claude artifact capabilities ----------------
 // Inside a Claude artifact, window.claude already exists and none of this runs.
 const ON_SITE = !window.claude;
 let apiStatus = null;
@@ -1122,8 +1127,8 @@ async function runLookup() {
   btn.disabled = false; btn.textContent = 'Look it up';
   lastLookup = r; const set = (id, v) => { const el = $(id); if (el && v != null && v !== '') el.value = typeof v === 'number' ? v.toLocaleString('en-US') : v; };
   set('a-address', r.address || parsed.full);
-  if (r.demo) { say(r.reason === 'artifact' ? 'Address read from the link. On the live Keyday site the price, taxes and details fill in here automatically. For now, add the house and drop a screenshot or PDF of the listing; Keyday fills in the rest.' : 'Address read from the link. The automatic lookup isn\'t switched on yet. Add the house and drop the listing; Keyday fills in the rest.', 'ok-t'); return; }
-  if (r.error) { say((r.message || 'Couldn\'t look that up.') + ' The address is filled in. Add the house and drop the listing; Keyday fills in the rest.', 'warn-t'); return; }
+  if (r.demo) { say(r.reason === 'artifact' ? 'Address read from the link. On the live ' + BRAND + ' site the price, taxes and details fill in here automatically. For now, add the house and drop a screenshot or PDF of the listing; ' + BRAND + ' fills in the rest.' : 'Address read from the link. The automatic lookup isn\'t switched on yet. Add the house and drop the listing; ' + BRAND + ' fills in the rest.', 'ok-t'); return; }
+  if (r.error) { say((r.message || 'Couldn\'t look that up.') + ' The address is filled in. Add the house and drop the listing; ' + BRAND + ' fills in the rest.', 'warn-t'); return; }
   set('a-price', r.price); set('a-tax', r.tax); set('a-hoa', r.hoa);
   const bits = [r.price ? `listed at ${money(r.price)}` : r.lastListPrice ? `not for sale right now (last listed at ${money(r.lastListPrice)}), so add the price` : 'no active listing found, so add the price', r.price && r.daysOnMarket != null ? `${r.daysOnMarket} days on market` : '', [r.beds && r.beds + ' bed', r.baths && r.baths + ' bath', r.sqft && Number(r.sqft).toLocaleString('en-US') + ' sq ft', r.year && 'built ' + r.year].filter(Boolean).join(', '), r.tax ? `taxes ${money(r.tax)}${r.taxYear ? ' (' + r.taxYear + ')' : ''}` : ''].filter(Boolean);
   say('Found it: ' + bits.join(' · ') + '. Check the numbers, then add the house.', 'ok-t');
@@ -1217,7 +1222,7 @@ const STAGES = [
     about: 'A lender checks your income, debts and credit and says how much it would lend. Apply with two or three lenders in the same week; each must send you a [[le|Loan Estimate]] within three business days.',
     note: { kind: 'info', title: 'Shopping lenders pays', text: 'One in three buyers gets only one quote, but Freddie Mac found one extra quote saves about $1,500 over the life of a loan on average.' },
     topics: ['loanestimate', 'loantypes'],
-    tasks: [['pre-docs', 'Gather pay stubs, W-2s or tax returns and bank statements for your lenders (not for Keyday)'], ['pre-apply', 'Apply with 2–3 lenders within a few days'], ['pre-compare', 'Compare the Loan Estimates side by side', 'lenders'], ['pre-pick', 'Choose a lender, loan type and down payment', 'money'], ['pre-team', 'Save your loan officer\'s contact details', 'team']],
+    tasks: [['pre-docs', 'Gather pay stubs, W-2s or tax returns and bank statements for your lenders (not for ' + BRAND + ')'], ['pre-apply', 'Apply with 2–3 lenders within a few days'], ['pre-compare', 'Compare the Loan Estimates side by side', 'lenders'], ['pre-pick', 'Choose a lender, loan type and down payment', 'money'], ['pre-team', 'Save your loan officer\'s contact details', 'team']],
     qs: [['Lenders', ['What rate and points are you quoting, and when can I lock it?', 'What are your origination charges (Section A of the Loan Estimate)?', 'How much is mortgage insurance, and when does it end?', 'Can you match another lender\'s offer?', 'Do you offer lender credits or assistance programs?']]] },
   { id: 'search', name: 'Search with an agent', who: ['Your buyer\'s agent', 'Listing agents at showings'],
     about: 'Choose an agent and sign a [[agreement|buyer agreement]] before touring with them. Then tour, take notes and add the houses you like here to see their true cost.',
@@ -1298,7 +1303,7 @@ const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true
   chat: [{ role: 'user', content: 'The seller countered at $362,000 with a $4,000 credit. What does that do to our monthly payment and cash?' },
     { role: 'assistant', content: 'Compared with your offer of $355,000 with a $6,000 credit, their counter adds about $45 a month and about $2,700 to your cash to close, since the price is higher and the credit is smaller. It is still inside your $420,000 pre-approval and under your $368,000 walk-away price. Before you answer, ask your agent what similar homes have sold for, and whether the seller would trade a little price for the closing date they want.' },
     { role: 'user', content: 'Is the flood zone at 7 Demo Road a big deal?' },
-    { role: 'assistant', content: 'It changes the cost. Zone AE is high-risk, so your lender will require flood insurance; Keyday is using a $1,100 a year planning number, about $92 a month on top of the payment. A real quote could be higher or lower, so get one before you offer, and ask the seller for any elevation certificate or past flood claims.' }],
+    { role: 'assistant', content: 'It changes the cost. Zone AE is high-risk, so your lender will require flood insurance; ' + BRAND + ' is using a $1,100 a year planning number, about $92 a month on top of the payment. A real quote could be higher or lower, so get one before you offer, and ask the seller for any elevation certificate or past flood claims.' }],
   docs: { preapproval: 'have', le: 'have', agreement: 'have' } });
 
 // The sample buyer at any of the six steps, so visitors can see what each step looks like. Dates are relative to today.
@@ -1490,7 +1495,7 @@ const STATES = ['AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA'
 const TOPICS = [
   { id: 'afford', stage: 'ready', title: 'How much house can you afford?', one: 'Your lender\'s maximum and a payment you\'re comfortable with are two different numbers.',
     body: ['Lenders look at your [[dti|debt-to-income ratio]]: your monthly debts plus the new payment, divided by income before taxes. Many cap it in the 43–50% range, but that\'s the most they\'ll lend, not what\'s comfortable.',
-      'A comfortable number starts from your own budget: what you take home, what you spend, and what you want to keep saving. Keyday shows both, so you know where the edge is before you talk to a lender.',
+      'A comfortable number starts from your own budget: what you take home, what you spend, and what you want to keep saving. ' + BRAND + ' shows both, so you know where the edge is before you talk to a lender.',
       'The payment is more than [[pi|principal and interest]]. Add [[tax|property tax]], [[insurance|insurance]], [[pmi|mortgage insurance]] if you put less than 20% down, and [[hoa|HOA]] dues.'],
     doThis: ['Enter four numbers to see your range', 'Keep an emergency reserve out of your down payment', 'Get pre-approved to learn your real number'], tool: ['money', 'Open Money'], sources: [['Fannie Mae: debt-to-income ratios', 'https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios']] },
   { id: 'downpayment', stage: 'ready', title: 'Down payment: the 20% myth and where to find help', one: 'Most buyers put down far less than 20%, and many qualify for help they never look up.',
@@ -1520,7 +1525,7 @@ const TOPICS = [
       '**Who pays for what is negotiable.** You can ask the seller to give a credit toward your closing costs, or to pay specific costs like your share of the [[transfer|transfer tax]], your owner\'s title insurance, HOA dues for the first months, or a home warranty. You can also negotiate the closing date, a rent-back (the seller stays a few days after closing), and which appliances or items stay.',
       '**Seller help has a limit.** It counts against your loan\'s cap: on a conventional loan, 3% of the price under 10% down, 6% at 10–25% down and 9% at 25% or more; FHA and USDA 6%; VA 4%, not counting normal closing costs. It can\'t pay your down payment or more than your closing costs. On a conventional loan, help above the limit is subtracted from the price for the loan, so asking for a lower price is usually better than asking for more. Costs the seller pays by local custom don\'t count toward the cap. Furniture and other non-house items can count as a price concession.',
       '**Counteroffers.** The seller can accept, say no, or counter with a different price or terms. You can accept their counter, counter back, or walk away. Each counter replaces the last one, so keep track of what\'s on the table. Decide your walk-away price before you start.',
-      '**Credit or lower price?** For the same amount, a credit lowers the cash you need at closing, and a lower price lowers your monthly payment and often your property tax. Keyday shows both for each house.',
+      '**Credit or lower price?** For the same amount, a credit lowers the cash you need at closing, and a lower price lowers your monthly payment and often your property tax. ' + BRAND + ' shows both for each house.',
       '**In a bidding war.** An escalation clause raises your offer by a set amount above competing offers, up to a cap you choose. Appraisal gap coverage promises cash if the appraisal comes in low, up to an amount you choose. Both make an offer stronger and both add risk, so set their limits from what you\'d have left after closing.',
       'Contingencies are your exits: inspection, appraisal, financing and, for move-up buyers, selling your home. Dropping one can win a deal, but you take on that risk yourself.'],
     doThis: ['Fill in the Offer tab for the house', 'Compare a credit with a lower price', 'Write down your walk-away price', 'Log each counteroffer as it comes in'], tool: ['houses', 'Open Houses'],
@@ -1537,7 +1542,7 @@ const TOPICS = [
       'Sort findings into three piles: safety (wiring, gas, structure, water), big-ticket (roof, furnace, foundation, sewer line), and minor. Negotiate on the first two.',
       'You can ask the seller to fix things, give a credit, or lower the price. A lower price or a credit lets you choose who does the work. Credits still have to fit your loan\'s limit, and some lenders need certain repairs done before closing.',
       'Inspection issues were blamed for about 70% of canceled deals in one agent survey. Get specialist quotes for anything big before your deadline.'],
-    doThis: ['Paste the report into Ask Keyday to sort it', 'Get bids for big-ticket items before your deadline', 'Decide repair, credit or price for each item'], tool: ['ask', 'Explain my report'], sources: [['Redfin: why deals fall through', L.redfin]] },
+    doThis: ['Paste the report into Ask ' + BRAND + ' to sort it', 'Get bids for big-ticket items before your deadline', 'Decide repair, credit or price for each item'], tool: ['ask', 'Explain my report'], sources: [['Redfin: why deals fall through', L.redfin]] },
   { id: 'appraisal', stage: 'contract', title: 'The appraisal, and what if it comes in low', one: 'The lender lends on the lower of the price and the appraised value.',
     body: ['Your lender orders an [[appraisal|appraisal]] after you\'re under contract. If it comes in at or above your price, nothing changes.',
       'If it\'s low, that\'s an [[appraisalgap|appraisal gap]]. You can pay the difference in cash, ask the seller to drop the price, split it, challenge the appraisal with better comparable sales, or walk away if you kept an appraisal contingency.'],
@@ -1581,7 +1586,7 @@ function trackHTML(sel) {
     return `<button type="button" class="stg${i === sel ? ' sel' : ''}" data-stage="${st.id}" aria-pressed="${i === sel}"><span class="stg-dot">${dot}</span><span class="stg-l">${st.name}${state === 'now' ? '<em>You are here</em>' : ''}</span></button>`;
   }).join('')}</div>`;
 }
-const TOOLNAME = { money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask Keyday', lenders: 'Open Lenders', team: 'Open Team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' };
+const TOOLNAME = { money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask ' + BRAND + '', lenders: 'Open Lenders', team: 'Open Team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' };
 const toolBtn = tool => !tool ? '' : tool.startsWith('topic:') ? `<button type="button" class="linkbtn" data-topic="${tool.slice(6)}">Show me how ›</button>` : `<button type="button" class="linkbtn" data-go="${tool}">${TOOLNAME[tool]} ›</button>`;
 
 function roadmap() {
@@ -1625,7 +1630,7 @@ function topicDetail(t) {
   <div class="g2"><section class="card prose">${t.body.map(p => `<p>${para(p)}</p>`).join('')}${extra}
   ${t.sources.length ? `<p class="k" style="margin-top:14px">Sources: ${t.sources.map(([l, u]) => ext(u, l)).join(' · ')}</p>` : ''}</section>
   <section class="col"><div class="card"><h3 style="font-size:18px;margin-bottom:6px">Do this</h3><ol style="margin:0;padding-left:20px">${t.doThis.map(d => `<li style="margin:6px 0">${esc(d)}</li>`).join('')}</ol>${t.tool ? `<button type="button" class="btn pri" data-go="${t.tool[0]}" style="margin-top:12px">${esc(t.tool[1])}</button>` : ''}</div>
-  <div class="card"><h3 style="font-size:18px;margin-bottom:6px">Still unsure?</h3><p style="margin:0 0 12px;color:var(--mute);font-size:15px">Ask in your own words. Keyday explains, and tells you who can confirm it.</p><button type="button" class="btn" data-go="ask">Ask Keyday</button></div></section></div>`;
+  <div class="card"><h3 style="font-size:18px;margin-bottom:6px">Still unsure?</h3><p style="margin:0 0 12px;color:var(--mute);font-size:15px">Ask in your own words. ${BRAND} explains, and tells you who can confirm it.</p><button type="button" class="btn" data-go="ask">Ask ${BRAND}</button></div></section></div>`;
 }
 
 function words() {
@@ -1781,7 +1786,7 @@ const DOCS = [['preapproval', 'Pre-approval letter', 'preapproval', 'Sellers exp
   ['signed', 'Signed closing documents', 'close', 'Keep for taxes, refinancing and selling.'], ['deed', 'Deed and owner\'s title policy', 'close', 'Often arrive by mail weeks after closing.']];
 function docRow([id, name, , tip]) {
   const stt = S.docs[id] || '', sum = S.docs[id + ':summary'], canRead = KINDS.some(k => k[0] === id);
-  return `<div class="docrow"><div class="dl-m"><b>${esc(name)}</b><small>${esc(tip)}</small>${sum ? `<div class="readsum"><span class="k">Read by Keyday${S.docs[id + ':date'] ? ' on ' + nice(S.docs[id + ':date']) : ''}</span>${esc(sum)}</div>` : ''}${stt === 'have' ? `<span class="in" style="min-height:40px;margin-top:6px"><input type="text" data-dw="${id}" value="${esc(S.docs[id + ':where'] || '')}" placeholder="Where you saved it (optional)" aria-label="Where ${esc(name)} is saved"></span>` : ''}${canRead && !sum ? `<button type="button" class="linkbtn" data-upload="${id}" style="align-self:flex-start;margin-top:4px">Upload and have it explained ›</button>` : ''}</div>
+  return `<div class="docrow"><div class="dl-m"><b>${esc(name)}</b><small>${esc(tip)}</small>${sum ? `<div class="readsum"><span class="k">Read by ${BRAND}${S.docs[id + ':date'] ? ' on ' + nice(S.docs[id + ':date']) : ''}</span>${esc(sum)}</div>` : ''}${stt === 'have' ? `<span class="in" style="min-height:40px;margin-top:6px"><input type="text" data-dw="${id}" value="${esc(S.docs[id + ':where'] || '')}" placeholder="Where you saved it (optional)" aria-label="Where ${esc(name)} is saved"></span>` : ''}${canRead && !sum ? `<button type="button" class="linkbtn" data-upload="${id}" style="align-self:flex-start;margin-top:4px">Upload and have it explained ›</button>` : ''}</div>
   <select data-ds="${id}" aria-label="Status of ${esc(name)}" class="docstat"><option value=""${stt === '' ? ' selected' : ''}>Not yet</option><option value="have"${stt === 'have' ? ' selected' : ''}>Have it</option><option value="na"${stt === 'na' ? ' selected' : ''}>Not needed</option></select></div>`;
 }
 function docsView() {
@@ -1836,7 +1841,7 @@ function firstYearView() {
   <div class="g2"><section class="card"><h2 style="font-size:20px;margin-bottom:4px">First-year checklist</h2>${FY.map(([id, t]) => `<div class="task${S.firstyear[id] ? ' done' : ''}"><input type="checkbox" id="fy-${id}" data-fy="${id}"${S.firstyear[id] ? ' checked' : ''}><label for="fy-${id}">${esc(t)}</label></div>`).join('')}</section>
   <section class="col"><div class="card"><h2 style="font-size:20px;margin-bottom:8px">When ${T('pmi', 'mortgage insurance')} could end</h2>${pmiHTML}</div>
   <div class="card"><h2 style="font-size:20px;margin-bottom:8px">Upkeep budget</h2>${h ? `<div class="big" style="font-size:34px">${money(upkeep / 12)}<small style="font:500 15px Inter;color:var(--mute)">/month</small></div><p class="k" style="margin:6px 0 0">A common planning rule: 1% of the price a year (${money(upkeep)}). Older homes often need more.</p>` : '<p style="color:var(--mute)">Add a house to see a budget.</p>'}</div></section></div>
-  ${nextCard('That\'s the whole journey. Keep Keyday as your home file: documents, team and dates stay here.', 'home', 'Back to home')}`;
+  ${nextCard('That\'s the whole journey. Keep ' + BRAND + ' as your home file: documents, team and dates stay here.', 'home', 'Back to home')}`;
 }
 
 // ---------------- Houses ----------------
@@ -1859,16 +1864,16 @@ function housesView() {
   <div class="row" style="justify-content:space-between;margin-bottom:14px">${S.houses.some(x => x.status === 'passed') || S.houses.length > 4 ? `<div class="row" role="group" aria-label="Filter">${[['active', 'Active'], ['favorite', 'Top contenders'], ['passed', 'Passed'], ['all', 'All']].map(([k, l]) => `<button type="button" class="chipbtn" data-hfilter="${k}"${houseFilter === k ? ' aria-current="true"' : ''}>${l}</button>`).join('')}</div>` : '<span></span>'}<div class="row">${S.houses.length > 1 ? `<div class="seg" role="group" aria-label="View">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => `<button type="button" data-hview="${k}" aria-pressed="${hView === k}" class="${hView === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}${S.houses.length ? '<button type="button" class="btn" data-packet="">Tour packet</button>' : ''}${S.houses.length > 1 ? '<button type="button" class="btn" data-go="compare">Compare</button>' : ''}<button type="button" class="btn" data-go="find">Find homes that fit</button><button type="button" class="btn pri" id="h-add">Add a house</button></div></div>
   <form class="card hidden" id="h-form" style="margin-bottom:18px"><h2 style="font-size:20px;margin-bottom:12px">Add a house</h2>
    <div class="f lookbox"><label for="a-q">Paste a listing link or type the address</label><div class="row" style="flex-wrap:nowrap"><span class="in" style="flex:1"><input type="text" id="a-q" placeholder="zillow.com/homedetails/… or 123 Main St, Town, PA" autocomplete="off"></span><button type="button" class="btn pri" id="a-look">Look it up</button></div>
-   <small id="a-qmsg" aria-live="polite">Zillow, Redfin, Realtor.com and Trulia links work. Keyday reads the address from the link and fills in the rest.</small></div>
+   <small id="a-qmsg" aria-live="polite">Zillow, Redfin, Realtor.com and Trulia links work. ${BRAND} reads the address from the link and fills in the rest.</small></div>
    <div class="grid2">
    <label class="f">Address or nickname<span class="in"><input type="text" id="a-address" required placeholder="22 Maple St"></span></label>
-   <label class="f">Price <small class="k">(filled in for you when Keyday finds it)</small><span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-price" placeholder="380,000"></span></label>
-  </div><details style="margin-top:12px"><summary class="sum">Add details yourself (optional: Keyday fills these in from the listing, your documents and public records)</summary><div class="grid2" style="margin-top:10px">
+   <label class="f">Price <small class="k">(filled in for you when ${BRAND} finds it)</small><span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-price" placeholder="380,000"></span></label>
+  </div><details style="margin-top:12px"><summary class="sum">Add details yourself (optional: ${BRAND} fills these in from the listing, your documents and public records)</summary><div class="grid2" style="margin-top:10px">
    <label class="f"><span>${T('tax', 'Property tax')} per year</span><span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-tax" placeholder="6,000"></span><small>From the listing</small></label>
    <label class="f">HOA dues per month<span class="in"><i>$</i><input type="text" inputmode="decimal" id="a-hoa" placeholder="0"></span></label>
    <label class="f">Zillow or Redfin link<span class="in"><input type="url" id="a-zillow" placeholder="https://www.zillow.com/homedetails/…"></span><small>Optional. Saved so it's one tap away.</small></label>
    <label class="f">MLS link from your agent<span class="in"><input type="url" id="a-mls" placeholder="https://"></span><small>Optional</small></label>
-  </div></details><div class="row" style="margin-top:14px"><button type="submit" class="btn pri">Add house</button><button type="button" class="btn" id="h-cancel">Cancel</button></div><p class="k" style="margin:12px 0 0">Have the listing? <button type="button" class="term" data-upload="listing">Upload a screenshot or PDF of it</button> and Keyday fills this in.</p></form>
+  </div></details><div class="row" style="margin-top:14px"><button type="submit" class="btn pri">Add house</button><button type="button" class="btn" id="h-cancel">Cancel</button></div><p class="k" style="margin:12px 0 0">Have the listing? <button type="button" class="term" data-upload="listing">Upload a screenshot or PDF of it</button> and ${BRAND} fills this in.</p></form>
   ${S.houses.length ? (cards ? (hView === 'table' && S.houses.length > 1 ? housesTable(list) : `<div class="grid2">${cards}</div>`) : '<p class="k">No houses in this view.</p>') : `<div class="card empty"><h2 style="font-size:22px;margin-bottom:8px">No houses yet</h2><p>Add a house you're considering, even just a price and taxes from the listing.</p><div class="row" style="justify-content:center"><button type="button" class="btn pri" id="h-add2">Add your first house</button><button type="button" class="btn" data-upload="listing">Upload a listing</button></div></div>`}
   ${nextCard(S.houses.length > 1 ? 'Rate each house after you tour it, then compare your favorites side by side.' : 'Add the houses you tour so you can compare their true cost, not just the price.', S.houses.length > 1 ? 'compare' : null, 'Compare houses')}`;
 }
@@ -1907,7 +1912,7 @@ function houseDetail(h) {
   if (houseTab === 'repairs') body = `<div style="max-width:860px"><section class="card"><h2 style="font-size:19px">Repair list</h2><p class="k" style="margin:2px 0 8px">After the inspection, decide for each item: ask the seller to fix it, ask for a credit, ask for a lower price, or handle it yourself.</p>
     <div id="rep-list">${repairsHTML(h)}</div>
     <form id="rep-form" class="grid2 tight" style="margin-top:10px;align-items:end"><label class="f">Item<span class="in"><input type="text" id="r-title" placeholder="Roof flashing" required></span></label><label class="f">Type<select id="r-level">${LEVELS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><label class="f">Rough cost<span class="in"><i>$</i><input type="text" inputmode="decimal" id="r-cost" placeholder="1,500"></span></label><button type="submit" class="btn">Add item</button></form>
-    <p style="margin:12px 0 0"><button type="button" class="term" data-explain="inspection">Have the inspection report? Upload it and Keyday fills this in</button></p></section>
+    <p style="margin:12px 0 0"><button type="button" class="term" data-explain="inspection">Have the inspection report? Upload it and ${BRAND} fills this in</button></p></section>
     <p style="margin:14px 0 0"><button type="button" class="term" data-htab="offer">Turn these into a request: see credit or lower price in the Offer tab →</button></p></div>`;
   return `<button type="button" class="btn sm back" data-go="houses">← All houses</button>
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1 style="font-size:clamp(26px,4vw,36px)">${esc(h.address || 'Untitled house')}</h1>${facts ? `<p class="k" style="margin:4px 0 0;font-size:15px">${facts}</p>` : ''}${(() => { const ap = approvalCheck(h), ln = houseLinks(h); return `<div class="row" style="margin-top:8px;flex-wrap:wrap">${houseStateSelect(h)}${ap ? `<span class="aprv ${ap.ok ? 'ok' : 'bad'}">${ap.text}</span>` : ''}${ln}</div>`; })()}</div>
@@ -1967,17 +1972,17 @@ function compareView() {
   ${nextCard('Pick a favorite and fill in its offer plan before you talk to your agent.', 'houses', 'Open Houses')}`;
 }
 
-// ---------------- Ask Keyday (AI) ----------------
+// ---------------- Ask Keystimate (AI) ----------------
 let sample = null, sampleChecked = false, busy = null;
 function askView() {
-  return `${H1('Ask Keyday', 'Ask anything about buying a home, or upload a document to have it explained. Keyday explains and points you to the right person; it doesn\'t give legal or lending advice.')}
-  <div id="ai-off" class="card hidden"><b>The AI helper isn't available in this view.</b><p style="margin:6px 0 0;color:var(--mute)">Open this page on claude.ai to use it. Everything else in Keyday works without it.</p></div>
+  return `${H1('Ask ' + BRAND + '', 'Ask anything about buying a home, or upload a document to have it explained. ' + BRAND + ' explains and points you to the right person; it doesn\'t give legal or lending advice.')}
+  <div id="ai-off" class="card hidden"><b>The AI helper isn't available in this view.</b><p style="margin:6px 0 0;color:var(--mute)">Open this page on claude.ai to use it. Everything else in ${BRAND} works without it.</p></div>
   <div id="ai-on" style="max-width:760px">
   <section class="card"><h2 style="font-size:20px;margin-bottom:10px">Ask a question</h2>
    ${aiMeterHTML()}<div id="chat" class="stack" style="gap:10px;margin-bottom:12px"></div>
    <div class="row" id="starters" style="margin-bottom:10px">${['What does a buyer agreement need to say?', 'Is 5% down a bad idea?', 'What happens at closing?', 'Which of my houses costs least in year one?'].map(q => `<button type="button" class="btn sm" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
    <form id="ask-f" class="row" style="flex-wrap:nowrap"><label style="flex:1" class="in"><input type="text" id="ask-q" placeholder="Type your question" aria-label="Your question" autocomplete="off"></label><button class="btn pri" type="submit">Ask</button></form>
-   <p class="k" style="margin:8px 0 0;font-size:12px">Keyday sees the numbers you've typed into it, so it can answer about your situation. Don't share account numbers, Social Security numbers or passwords. Answers can be wrong; check with your lender or agent.</p>
+   <p class="k" style="margin:8px 0 0;font-size:12px">${BRAND} sees the numbers you've typed into it, so it can answer about your situation. Don't share account numbers, Social Security numbers or passwords. Answers can be wrong; check with your lender or agent.</p>
   </section>
   <p class="k" style="margin:14px 0 0">Have a document to explain? <button type="button" class="term" data-go="docs">Upload it in Documents</button>.</p></div>`;
 }
@@ -1989,7 +1994,7 @@ function context() {
     loanEstimates: S.lenders.map(l => ({ lender: l.name, rate: l.rate, apr: l.apr, originationCharges: l.origination, cashToClose: l.cashToClose, fiveYearCost: fiveCost(l) })),
     upcomingDeadlines: upcoming(4).map(d => ({ what: d.label, date: d.when })) });
 }
-const RULES = 'You are Keyday, a plain-language guide for home buyers in the United States. You are not a lender, real estate agent, lawyer or financial advisor, and you say so if asked for advice. Keep answers under 150 words unless asked for more, in short paragraphs or up to 5 bullets, at an 8th-grade reading level. Any number you give is an estimate and you say so. End with who can confirm it (lender, agent, inspector, title company, insurance agent or a HUD-approved housing counselor). Never tell the buyer what to offer or whether to buy; lay out options and trade-offs. Follow real lending rules: seller credits are capped (conventional 3%/6%/9% by down payment, FHA and USDA 6%, VA 4%) and can\'t pay the down payment. Never ask for or repeat account numbers, Social Security numbers or passwords. If money transfers come up, warn to confirm wiring instructions by phone using a number found independently. Never describe neighborhoods by who lives there (race, religion, national origin, family status, disability or sex).';
+const RULES = 'You are ' + BRAND + ', a plain-language guide for home buyers in the United States. You are not a lender, real estate agent, lawyer or financial advisor, and you say so if asked for advice. Keep answers under 150 words unless asked for more, in short paragraphs or up to 5 bullets, at an 8th-grade reading level. Any number you give is an estimate and you say so. End with who can confirm it (lender, agent, inspector, title company, insurance agent or a HUD-approved housing counselor). Never tell the buyer what to offer or whether to buy; lay out options and trade-offs. Follow real lending rules: seller credits are capped (conventional 3%/6%/9% by down payment, FHA and USDA 6%, VA 4%) and can\'t pay the down payment. Never ask for or repeat account numbers, Social Security numbers or passwords. If money transfers come up, warn to confirm wiring instructions by phone using a number found independently. Never describe neighborhoods by who lives there (race, religion, national origin, family status, disability or sex).';
 async function initAsk() {
   drawChat();
   await ensureSample();
@@ -2007,14 +2012,14 @@ async function ask(q) {
   const ok = aiCheck('question'); if (!ok.ok) { aiBlocked(ok); return; }
   S.chat.push({ role: 'user', content: q }); save(); drawChat();
   const box = $('chat'), d = document.createElement('div'); d.className = 'msg a'; d.textContent = 'Thinking…'; box.appendChild(d);
-  const history = S.chat.slice(-8, -1).map(m => (m.role === 'user' ? 'Buyer: ' : 'Keyday: ') + m.content).join('\n');
-  const prompt = RULES + '\n\nThe buyer\'s situation, from what they typed into Keyday (may be incomplete):\n' + context() + (history ? '\n\nConversation so far:\n' + history : '') + '\n\nBuyer\'s question: ' + q;
+  const history = S.chat.slice(-8, -1).map(m => (m.role === 'user' ? 'Buyer: ' : '' + BRAND + ': ') + m.content).join('\n');
+  const prompt = RULES + '\n\nThe buyer\'s situation, from what they typed into ' + BRAND + ' (may be incomplete):\n' + context() + (history ? '\n\nConversation so far:\n' + history : '') + '\n\nBuyer\'s question: ' + q;
   busy = new AbortController();
   try {
     const r = await sample(prompt, { signal: busy.signal, cache: false, onText: ({ text }) => { d.textContent = text; } });
     d.textContent = r.text; S.chat.push({ role: 'assistant', content: r.text }); save(); aiSpend('question');
   } catch (e) {
-    d.textContent = e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI helper needs your permission to run. Try again and allow it.' : 'Something went wrong. Try again.';
+    d.textContent = e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI helper needs your permission to run. Try again and allow it.' : 'Something went wrong. Try again.';
   } finally { busy = null; }
 }
 
@@ -2074,11 +2079,11 @@ function maskNumbers(t) {
 
 function readerHTML() {
   return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Drop your documents</h2>
-  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. Keyday works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
+  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. ${BRAND} works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
   ${aiMeterHTML()}
   <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop PDFs or photos here</b><small>Or tap to choose files</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
   <details style="margin-top:10px"><summary class="sum">Or paste the text instead</summary><textarea id="rd-text" style="margin-top:8px" placeholder="Paste the document's text here."></textarea><button type="button" class="btn" id="rd-paste" style="margin-top:8px">Read the pasted text</button></details>
-  <p class="k" style="margin:12px 0 0;font-size:12.5px">Your file is opened in this browser. Only its text goes to Claude, with long numbers like account and loan numbers hidden first. Photos and scanned pages are sent as pictures, so cover account numbers before you upload them. Keyday keeps the results, not the file.</p>
+  <p class="k" style="margin:12px 0 0;font-size:12.5px">Your file is opened in this browser. Only its text goes to Claude, with long numbers like account and loan numbers hidden first. Photos and scanned pages are sent as pictures, so cover account numbers before you upload them. ${BRAND} keeps the results, not the file.</p>
   <div id="rd-status" class="k" aria-live="polite" style="margin-top:10px"></div><div id="rd-done"></div><div id="rd-out" style="margin-top:6px"></div></section>`;
 }
 
@@ -2153,13 +2158,13 @@ async function readOne(input, tag) {
           const r = await readPdf(f, say);
           text += r.text; images = images.concat(r.images);
           if (r.pages > r.readPages) note = `Read the first ${r.readPages} of ${r.pages} pages.`;
-          if (r.scanned) note += ' This PDF is scanned, so Keyday looked at pictures of its first pages.';
+          if (r.scanned) note += ' This PDF is scanned, so ' + BRAND + ' looked at pictures of its first pages.';
         } else if (/^image\//.test(f.type)) images.push(f);
       }
       name = input.files.map(f => f.name).join(', ');
     } else text = input.text || '';
     text = maskNumbers(text);
-    if (text.length > 90000) { text = text.slice(0, 90000); note += ' It\'s long, so Keyday read the first part.'; }
+    if (text.length > 90000) { text = text.slice(0, 90000); note += ' It\'s long, so ' + BRAND + ' read the first part.'; }
     if (images.length) {
       const lim = sample.limits ? await sample.limits().catch(() => null) : null;
       if (!lim || !lim.images) { if (!text.trim()) throw { code: 'no_images' }; images = []; }
@@ -2180,7 +2185,7 @@ async function readOne(input, tag) {
     logDone(lastRead);
     showRead();
   } catch (e) {
-    say(e && e.code === 'empty' ? 'Keyday couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : 'Keyday couldn\'t read that one. Try again, or paste the text.');
+    say(e && e.code === 'empty' ? '' + BRAND + ' couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : '' + BRAND + ' couldn\'t read that one. Try again, or paste the text.');
   }
 }
 // Everything a document can safely fill in is filled in right away. Contract dates wait for one tap,
@@ -2273,7 +2278,7 @@ function showRead() {
     const box = el('div', 'card mini');
     [['Address', f.address], ['Price', num0(f.price) && money(f.price)], ['Property tax per year', num0(f.tax) && money(f.tax)], ['HOA per month', num0(f.hoa) && money(f.hoa)], ['Bedrooms', num0(f.beds)], ['Bathrooms', num0(f.baths)], ['Square feet', num0(f.sqft) && Number(f.sqft).toLocaleString('en-US')], ['Year built', num0(f.yearBuilt)]].filter(r => r[1]).forEach(([a, b]) => { const r = el('div', 'kv'); r.appendChild(el('span', null, a)); r.appendChild(el('b', null, String(b))); box.appendChild(r); });
     out.appendChild(box);
-    if (!num0(f.tax)) out.appendChild(el('p', 'k', ON_SITE ? 'No property tax on the listing. Keyday is looking up the county records.' : 'No property tax on the listing. On the live site Keyday looks it up from county records.')).style.margin = '8px 0 0';
+    if (!num0(f.tax)) out.appendChild(el('p', 'k', ON_SITE ? 'No property tax on the listing. ' + BRAND + ' is looking up the county records.' : 'No property tax on the listing. On the live site ' + BRAND + ' looks it up from county records.')).style.margin = '8px 0 0';
   }
   if (kind === 'preapproval') {
     const box = el('div', 'card mini');
@@ -2375,7 +2380,7 @@ function showingHTML(h, open) {
 async function backup() {
   const data = JSON.stringify({ app: 'keystone', saved: new Date().toISOString(), state: S }, null, 1);
   let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
-  if (dl) { try { await dl.save({ filename: `keyday-backup-${todayISO()}.json`, data }); openDlg('Saved', 'Backup saved', 'Keep the file somewhere safe. To bring your plan back, choose Restore and pick this file.', '', ''); return; } catch (e) { if (e && e.code === 'declined') return; } }
+  if (dl) { try { await dl.save({ filename: `${BRAND.toLowerCase()}-backup-${todayISO()}.json`, data }); openDlg('Saved', 'Backup saved', 'Keep the file somewhere safe. To bring your plan back, choose Restore and pick this file.', '', ''); return; } catch (e) { if (e && e.code === 'declined') return; } }
   copyText(data, 'Your backup');
 }
 function restoreFile(file) {
@@ -2383,8 +2388,8 @@ function restoreFile(file) {
   r.onload = () => {
     let obj = null; try { obj = JSON.parse(r.result); } catch (e) { obj = null; }
     const st = obj && (obj.state || obj);
-    if (!st || (st.v !== 1 && st.v !== 2)) { openDlg('Restore', 'That isn\'t a Keyday backup', 'Choose the .json file you saved with Back up.', '', ''); return; }
-    confirmDlg('Replace your current plan?', 'Everything in Keyday now will be replaced with the backup.', 'Restore backup', () => { S = normalize(st); save(); applyTextSize(); go('home'); });
+    if (!st || (st.v !== 1 && st.v !== 2)) { openDlg('Restore', 'That isn\'t a ' + BRAND + ' backup', 'Choose the .json file you saved with Back up.', '', ''); return; }
+    confirmDlg('Replace your current plan?', 'Everything in ' + BRAND + ' now will be replaced with the backup.', 'Restore backup', () => { S = normalize(st); save(); applyTextSize(); go('home'); });
   };
   r.readAsText(file);
 }
@@ -2394,14 +2399,14 @@ const settingsHTML = () => `<section class="card" style="margin-top:22px"><h2 st
 
 // ---------------- Guided tour ----------------
 const TOUR = [
-  { view: 'home', sel: '.track, .minibar', title: 'Your roadmap', text: 'Six stages from getting ready to getting your keys. Keyday always shows where you are and what comes next.' },
-  { view: 'home', sel: '.nextstep', title: 'One next step at a time', text: 'Keyday always shows the one thing to do next, with a button that takes you to the right tool.' },
+  { view: 'home', sel: '.track, .minibar', title: 'Your roadmap', text: 'Six stages from getting ready to getting your keys. ' + BRAND + ' always shows where you are and what comes next.' },
+  { view: 'home', sel: '.nextstep', title: 'One next step at a time', text: '' + BRAND + ' always shows the one thing to do next, with a button that takes you to the right tool.' },
   { view: 'file', sel: '.filelist', title: 'My file', text: 'Your budget, lenders, deadlines, documents and team, in one place. What matters now is at the top.' },
-  { view: 'houses', house: true, sel: '#h-out', title: 'The true cost of every house', text: 'Monthly payment, cash to close and first-year cost. If a number breaks a lending rule, Keyday tells you why.' },
+  { view: 'houses', house: true, sel: '#h-out', title: 'The true cost of every house', text: 'Monthly payment, cash to close and first-year cost. If a number breaks a lending rule, ' + BRAND + ' tells you why.' },
   { view: 'lenders', sel: '.cmp-t, .cmp-c', title: 'Compare lenders', text: 'Upload or type in each Loan Estimate to see which lender is really cheapest over five years.' },
-  { view: 'docs', sel: '#reader', title: 'Upload a document', text: 'Upload a PDF. Keyday explains it in plain English, then fills in your lenders, deadlines or repair list.' },
+  { view: 'docs', sel: '#reader', title: 'Upload a document', text: 'Upload a PDF. ' + BRAND + ' explains it in plain English, then fills in your lenders, deadlines or repair list.' },
   { view: 'roadmap', sel: '.seg.big', title: 'The Guide', text: 'Each stage explained in plain English, with short explainers and a glossary for the confusing parts.' },
-  { view: 'ask', sel: '#ask-f, #ai-off', title: 'Ask anything', text: 'Questions answered with your own numbers in view. Keyday explains; your agent and lender confirm.' },
+  { view: 'ask', sel: '#ask-f, #ai-off', title: 'Ask anything', text: 'Questions answered with your own numbers in view. ' + BRAND + ' explains; your agent and lender confirm.' },
   { final: true }
 ];
 let tourStep = -1;
@@ -2418,8 +2423,8 @@ function showStep() {
   const card = t.querySelector('.tour-card');
   if (st.final) {
     t.querySelector('.tour-hole').style.display = 'none'; t.classList.add('dim'); card.classList.add('center');
-    card.innerHTML = S.demo ? `<div class="k">That's the Keyday portal</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">Ready to make it yours?</h3><p style="margin:0 0 16px">Your own portal saves everything and grows with your purchase. One payment of Try it free on your first house; passes start at $${FROM_PRICE}. Or keep using the free calculators.</p><div class="row"><button type="button" class="btn pri" data-tourend="own">Try it free on my first house</button><button type="button" class="btn" data-tourend="sample">Keep exploring the sample</button><button type="button" class="btn" data-tourend="site">Back to the website</button></div>`
-      : `<div class="k">That's Keyday</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">You're all set</h3><p style="margin:0 0 16px">Your next step is always on Home. Retake this tour anytime from Account and settings.</p><div class="row"><button type="button" class="btn pri" data-tourend="close">Done</button></div>`;
+    card.innerHTML = S.demo ? `<div class="k">That's the ${BRAND} portal</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">Ready to make it yours?</h3><p style="margin:0 0 16px">Your own portal saves everything and grows with your purchase. One payment of Try it free on your first house; passes start at $${FROM_PRICE}. Or keep using the free calculators.</p><div class="row"><button type="button" class="btn pri" data-tourend="own">Try it free on my first house</button><button type="button" class="btn" data-tourend="sample">Keep exploring the sample</button><button type="button" class="btn" data-tourend="site">Back to the website</button></div>`
+      : `<div class="k">That's ${BRAND}</div><h3 id="tour-t" style="font-size:24px;margin:4px 0 8px">You're all set</h3><p style="margin:0 0 16px">Your next step is always on Home. Retake this tour anytime from Account and settings.</p><div class="row"><button type="button" class="btn pri" data-tourend="close">Done</button></div>`;
     card.querySelector('button').focus(); return;
   }
   t.classList.remove('dim'); card.classList.remove('center'); t.querySelector('.tour-hole').style.display = '';
@@ -2477,7 +2482,7 @@ function costSheetHTML(h) {
   const lefto = usableCash() - c.cashToClose, l = basisLender();
   const fees = S.fees || DEFAULT_FEES;
   return `<section class="card sheet"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="font-size:22px">Full cost sheet</h2><p class="k" style="margin:2px 0 0">Every number behind this house, like a loan worksheet. All estimates.</p></div><button type="button" class="btn sm" data-csv="house:${h.id}">Download as a spreadsheet</button></div>
-  <label class="f" style="margin:14px 0 4px;max-width:420px">Rate and lender fees from<select data-basis="1"><option value="">Keyday's planning guesses (${S.nums.rate}% rate)</option>${S.lenders.map(x => `<option value="${x.id}"${S.costBasis === x.id ? ' selected' : ''}>${esc(x.name || 'Lender')}'s Loan Estimate${x.rate ? ' (' + x.rate + '%)' : ''}</option>`).join('')}</select><small>${S.lenders.length ? 'Pick a Loan Estimate to use its rate, lender fees and credits.' : 'Add a Loan Estimate in Lenders to use real numbers.'}</small></label>
+  <label class="f" style="margin:14px 0 4px;max-width:420px">Rate and lender fees from<select data-basis="1"><option value="">${BRAND}'s planning guesses (${S.nums.rate}% rate)</option>${S.lenders.map(x => `<option value="${x.id}"${S.costBasis === x.id ? ' selected' : ''}>${esc(x.name || 'Lender')}'s Loan Estimate${x.rate ? ' (' + x.rate + '%)' : ''}</option>`).join('')}</select><small>${S.lenders.length ? 'Pick a Loan Estimate to use its rate, lender fees and credits.' : 'Add a Loan Estimate in Lenders to use real numbers.'}</small></label>
   <div class="sheet-grid">
    <div><h3>The loan</h3>${row(h.offer && h.offer.price ? 'Your offer price' : 'List price', money(priceUsed(h)))}${row(T('downpayment', 'Down payment'), money(c.down) + ' · ' + pct(c.downRate))}${row('Loan amount', money(c.loan))}${row('Loan type', ({ conventional: 'Conventional', fha: 'FHA', va: 'VA', usda: 'USDA' })[S.nums.program])}${row('Interest rate', rateUsed() + '%' + (l ? '' : ' (assumed)'))}${row('Term', '30 years, fixed')}${c.monthly.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(c.monthly.pmi) + '/mo') : ''}
     <h3 style="margin-top:18px">Every month</h3>${row(T('pi', 'Principal and interest'), money(m.principalInterest))}${row(taxLbl, money(m.propertyTax))}${row(T('insurance', 'Homeowners insurance'), money(m.insurance))}${m.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(m.pmi)) : ''}${m.hoa ? row('HOA dues', money(m.hoa)) : ''}<div class="kv total"><span>Total monthly payment</span><b>${money(m.total)}</b></div></div>
@@ -2511,7 +2516,7 @@ const r2 = x => Math.round((x || 0) * 100) / 100;
 function houseCSV(h) {
   const c = houseCost(h), { closing, prepaids } = sheetLines(h, c), m = c.monthly, hi = houseIn(h);
   const taxLbl = T('tax', 'Property tax') + (hi.taxEst ? ` <span class="pill">estimate${hi.st ? ': ' + esc(hi.st.name) + ' average ' + hi.st.taxRate + '%' : ''}</span>` : '');
-  const rows = [['Keyday cost sheet (estimates only)', ''], ['House', h.address], ['Prepared', todayISO()], [], ['THE LOAN', ''], ['Price', r2(priceUsed(h))], ['List price', r2(h.price)], ['Down payment', r2(c.down)], ['Down payment %', r2(c.downRate * 100)], ['Loan amount', r2(c.loan)], ['Loan type', S.nums.program], ['Interest rate %', rateUsed()], ['Term (years)', 30], [], ['CLOSING COSTS', '']];
+  const rows = [[BRAND + ' cost sheet (estimates only)', ''], ['House', h.address], ['Prepared', todayISO()], [], ['THE LOAN', ''], ['Price', r2(priceUsed(h))], ['List price', r2(h.price)], ['Down payment', r2(c.down)], ['Down payment %', r2(c.downRate * 100)], ['Loan amount', r2(c.loan)], ['Loan type', S.nums.program], ['Interest rate %', rateUsed()], ['Term (years)', 30], [], ['CLOSING COSTS', '']];
   closing.forEach(x => rows.push([x.label, r2(x.amount)])); rows.push(['Total closing costs', r2(c.closingCosts)], [], ['PREPAIDS AND ESCROW', '']);
   prepaids.forEach(x => rows.push([x.label, r2(x.amount)])); rows.push(['Total prepaids and escrow', r2(c.prepaids)], [], ['CASH TO CLOSE', ''], ['Down payment', r2(c.down)], ['Closing costs', r2(c.closingCosts)], ['Prepaids and escrow', r2(c.prepaids)], ['Seller credit', r2(-c.sellerCredit)], ['Cash to close', r2(c.cashToClose)], [], ['EVERY MONTH', ''], ['Principal and interest', r2(m.principalInterest)], ['Property tax', r2(m.propertyTax)], ['Homeowners insurance', r2(m.insurance)], ['Mortgage insurance', r2(m.pmi)], ['HOA', r2(m.hoa)], ['Total monthly payment', r2(m.total)], ['First year (12 payments + 1% upkeep)', r2(m.total * 12 + priceUsed(h) * 0.01)]);
   return csvOf(rows);
@@ -2634,14 +2639,14 @@ async function packetDocx(list, meta) {
       kids.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: { ...nb, insideHorizontal: border, bottom: border }, rows: [0, 1, 2].map(() => new TableRow({ height: { value: 420, rule: 'atLeast' }, children: [new TableCell({ borders: { top: none, left: none, right: none, bottom: border }, children: [new Paragraph({ children: [] })] })] })) }));
     }
   });
-  const doc = new Document({ creator: 'Keyday', title: `${meta.title}: ${meta.project}`, styles: { default: { document: { run: { font: 'Arial', size: 22 } } } },
+  const doc = new Document({ creator: '' + BRAND + '', title: `${meta.title}: ${meta.project}`, styles: { default: { document: { run: { font: 'Arial', size: 22 } } } },
     sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1008, bottom: 1008, left: 1080, right: 1080 } } }, footers: { default: new Footer({ children: [new Paragraph({ children: [new TextRun({ text: PK_NOTE, size: 16, color: MUTE, font: 'Arial' })] })] }) }, children: kids }] });
   return await Packer.toBlob(doc);
 }
 
 // ----- PowerPoint -----
 async function packetPptx(list, meta) {
-  const P = new window.PptxGenJS(); P.layout = 'LAYOUT_WIDE'; P.title = `${meta.title}: ${meta.project}`; P.company = 'Keyday';
+  const P = new window.PptxGenJS(); P.layout = 'LAYOUT_WIDE'; P.title = `${meta.title}: ${meta.project}`; P.company = '' + BRAND + '';
   const G = '1E6B52', BR = 'B07415', INK = '17201B', MUTE = '566059', BG = 'F6F5F1', LINE = 'D9D6CE', F = 'Arial';
   const foot = s => s.addText(PK_NOTE, { x: 0.5, y: 7.0, w: 12.3, h: 0.3, fontSize: 10, color: MUTE, fontFace: F });
   const kv = rows => rows.map(([l, v], i) => [{ text: l, options: { color: INK } }, { text: v, options: { align: 'right', bold: i === rows.length - 1 && l === 'Total', color: INK } }]);
@@ -2759,7 +2764,7 @@ async function aiProsCons(h) {
     const v = await sample.json(RULES + `\n\nGive a home buyer a balanced pros and cons list for this one house, using only the facts below. Reply with JSON only: {"pros":["up to 5 short points"],"cons":["up to 5 short points"],"ask":["up to 3 questions to ask the agent, seller or inspector"]}. Each point under 15 words, concrete, and based on a fact given. Don't repeat the price or monthly payment as a point. Never mention the neighborhood's people, schools' demographics, or anything about who lives nearby. Facts: ${JSON.stringify(facts)}`, { cache: false });
     const clip = a => (Array.isArray(a) ? a : []).map(x => String(x).slice(0, 140)).filter(Boolean).slice(0, 5);
     h.ai = { pros: clip(v.pros), cons: clip(v.cons), ask: clip(v.ask).slice(0, 3), date: todayISO() }; save(); aiSpend('proscons'); rerender();
-  } catch (e) { say(e && e.code === 'rate_limited' ? 'Keyday is busy. Try again in a minute.' : 'The review didn\'t work this time. Try again.'); if (btn) btn.disabled = false; }
+  } catch (e) { say(e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : 'The review didn\'t work this time. Try again.'); if (btn) btn.disabled = false; }
 }
 function recordHouseDoc(hid, kind, name, v) {
   const h = S.houses.find(x => x.id === hid); if (!h) return;
@@ -2773,9 +2778,9 @@ function docsTabHTML(h) {
   const row = ([k, l, d]) => { const x = have(k); return `<div class="hdoc${x ? ' have' : ''}"><div><b>${l}</b><small>${x ? `${esc(x.name)} · read ${nice(x.date)}` : 'Not yet. ' + d}</small>${x && x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x ? (x.items || []).filter(i => i.level !== 'info').slice(0, 3).map(i => `<div class="fd ${lv[i.level]}"><span><b>${esc(i.title)}</b>${esc(i.what)}</span></div>`).join('') : ''}</div>
     <div class="row" style="flex:none">${x ? `<button type="button" class="linkbtn danger" data-hdocdel="${x.id}">Remove</button>` : ''}</div></div>`; };
   const others = (h.docs || []).filter(d => !HDOCS.some(([k]) => k === d.kind));
-  return `<div class="g2"><div class="stack">${readerHTML()}<section class="card"><h2 style="font-size:19px;margin-bottom:2px">What Keyday has for this house</h2><p class="k" style="margin:0 0 10px">Each document you drop lands here on its own. Keyday keeps what it found, not the file.</p>
+  return `<div class="g2"><div class="stack">${readerHTML()}<section class="card"><h2 style="font-size:19px;margin-bottom:2px">What ${BRAND} has for this house</h2><p class="k" style="margin:0 0 10px">Each document you drop lands here on its own. ${BRAND} keeps what it found, not the file.</p>
    <div class="stack" style="gap:0">${HDOCS.map(row).join('')}${others.map(x => row([x.kind, kindName(x.kind), ''])).join('')}</div></section></div>
-  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">${ON_SITE ? 'Paste a listing link when you add a house and Keyday fills in the details.' : 'Keep the listing links one tap away.'}</p>
+  <div class="stack"><section class="card"><h2 style="font-size:19px;margin-bottom:2px">Links</h2><p class="k" style="margin:0 0 10px">${ON_SITE ? 'Paste a listing link when you add a house and ' + BRAND + ' fills in the details.' : 'Keep the listing links one tap away.'}</p>
    <div class="stack">${['zillow', 'mls', 'link2'].map(k => `<label class="f">${{ zillow: 'Zillow or Redfin link', mls: 'MLS link from your agent', link2: 'Another link' }[k]}<span class="in"><input type="url" data-h="${k}" data-u="t" value="${esc(h[k] || '')}" placeholder="https://"></span></label>`).join('')}</div>
    <div class="row" style="margin-top:10px" id="h-links">${houseLinks(h)}</div></section></div></div>`;
 }
@@ -2850,7 +2855,7 @@ function scoreClick(d) {
 
 // ---------------- Public records research: tax, HOA, insurance, flood zone, location ----------------
 // On the live site, /api/research has Claude search the web for this house and return each number with its source.
-// Keyday then cross-checks those numbers against the listing and the documents, and uses the safer one in the math.
+// Keystimate then cross-checks those numbers against the listing and the documents, and uses the safer one in the math.
 const RS_BUSY = new Set();
 async function researchHouse(h, o) {
   o = o || {};
@@ -2885,11 +2890,11 @@ function researchChecks(h) {
   const out = [], R = h.research || {}, t = R.tax || {}, ins = R.insurance || {}, price = priceUsed(h);
   const add = (level, title, what) => out.push({ level, title, what });
   const hi = houseIn(h);
-  if (!h.tax) add('warn', 'Property tax is an estimate', `Keyday is using ${hi.st ? hi.st.name + '\'s average, ' + hi.st.taxRate + '% of the price' : 'your assumed rate'}. Towns vary a lot; find the latest bill on the county or town tax site.`);
+  if (!h.tax) add('warn', 'Property tax is an estimate', `${BRAND} is using ${hi.st ? hi.st.name + '\'s average, ' + hi.st.taxRate + '% of the price' : 'your assumed rate'}. Towns vary a lot; find the latest bill on the county or town tax site.`);
   if (hi.st && hi.st.reset && h.tax && h.taxSrc !== 'reassessed' && !(R.tax && R.tax.reassessOnSale === false)) add('warn', 'Taxes may go up after you buy', `In ${hi.st.name}, the seller's tax bill can reflect a capped value or exemptions that end at the sale. ${hi.st.note || ''} Ask the county for the tax on a sale at your price.`.trim());
   const lt = h.taxSrc === 'listing' || h.taxSeller ? (h.taxSeller || h.tax) : 0, rt = posN(t.annual);
   if (lt && rt && Math.abs(lt - rt) / rt > 0.15) add('warn', 'The listing and the tax records disagree', `The listing says ${money(lt)} a year; the records show ${money(rt)}${t.year ? ' for ' + t.year : ''}. Ask your agent which is current.`);
-  if (h.taxSrc === 'reassessed') add('warn', `Taxes likely rise to about ${money(h.tax)} a year after you buy`, (t.note || 'This area resets the tax value when a home sells.') + ' Keyday uses the higher number.');
+  if (h.taxSrc === 'reassessed') add('warn', `Taxes likely rise to about ${money(h.tax)} a year after you buy`, (t.note || 'This area resets the tax value when a home sells.') + ' ' + BRAND + ' uses the higher number.');
   if (h.tax && price) { const r = h.tax / price; if (r < 0.002 || r > 0.03) add('info', 'Unusual tax for the price', `${money(h.tax)} a year is ${(r * 100).toFixed(2)}% of the price. Double-check it against the county bill.`); }
   const lo = posN(ins.annualLow), hiIns = posN(ins.annualHigh);
   if (h.ins != null && h.insSrc !== 'records' && lo && h.ins < lo * 0.8) add('warn', 'Your insurance guess looks low', `Homes like this usually run ${money(lo)} to ${money(hiIns)} a year. Get a real quote before you offer.`);
@@ -2913,7 +2918,7 @@ function researchCardHTML(h) {
   const status = busy ? 'Searching county records, HOA and insurance sources…'
     : h.researchError ? esc(h.researchError)
     : R ? `Checked ${nice(R.date)}${R.sample ? ' (sample data)' : ''}. Found by AI web search; confirm the tax bill and get a real insurance quote before you offer.`
-    : ON_SITE ? 'Keyday checks these when you add a house.' : 'On the live site, Keyday searches county tax records, HOA sources, insurance averages and the FEMA flood map for every house you add.';
+    : ON_SITE ? '' + BRAND + ' checks these when you add a house.' : 'On the live site, ' + BRAND + ' searches county tax records, HOA sources, insurance averages and the FEMA flood map for every house you add.';
   return `<section class="card" id="h-rs"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="font-size:19px;margin-bottom:2px">Public records check</h2><p class="k" style="margin:0">The numbers your lender will use, with where each came from.</p></div>
    ${ON_SITE ? `<button type="button" class="btn sm" data-research="${h.id}"${busy ? ' disabled' : ''}>${R ? 'Check again' : 'Check now'}</button>` : ''}</div>
    <div class="card mini" style="margin-top:10px">${rows}</div>${checks}${loc}<p class="k" id="rs-status" aria-live="polite" style="margin:8px 0 0">${status}</p></section>`;
@@ -3034,7 +3039,7 @@ function saveRound() {
 }
 
 // ---------------- Options to consider: offers, and ways to make a house work ----------------
-// Keyday never recommends an offer. It lays out options from the buyer's own numbers and what they know about
+// Keystimate never recommends an offer. It lays out options from the buyer's own numbers and what they know about
 // the house, with the trade-offs, so they can take them to their agent. The agent knows recent sales; we know the math.
 function comfortPay() {
   const lo = comfortable(); if (!lo) return null;
@@ -3885,7 +3890,7 @@ function privacyPage() {
 }
 
 // ================= Public website: free tools, guide, pricing, sign in =================
-// The website is free and saves nothing. The portal (one payment) saves everything, per project.
+// The website is free and saves nothing. The portal (first house free, then a pass) saves everything for one purchase.
 let mode = 'site', route = '', routeArg = '';
 const MAX_PROJECTS = 1; // one purchase per account; prices and passes live in plans.js
 const FROM_PRICE = Math.min(...PASSES.map(p => p.price));
@@ -3960,11 +3965,11 @@ function drawSiteHead() {
   if (mode !== 'site') { h.innerHTML = ''; return; }
   const link = (r, l) => `<button type="button" class="sh-l" data-site="${r}"${(route === r || (r === 'guide' && ['explainers', 'topic', 'glossary'].includes(route)) || (r === 'tools' && ['afford', 'payment', 'equity', 'trends'].includes(route))) ? ' aria-current="page"' : ''}>${l}</button>`;
   const right = canPortal() ? `<button type="button" class="btn pri sm" data-site="portal">Open my portal</button>` : `<button type="button" class="sh-l hide-phone" data-site="signin">Sign in</button><button type="button" class="btn pri sm" data-site="afford">Try it free</button>`;
-  h.innerHTML = `<div class="sh-in"><button type="button" class="brand sh-brand" data-site="" aria-label="Keyday home">${LOGO}<span>Keyday</span></button>
+  h.innerHTML = `<div class="sh-in"><button type="button" class="brand sh-brand" data-site="" aria-label="${BRAND} home">${LOGO}<span>${BRAND}</span></button>
    <nav class="sh-links" aria-label="Website">${link('tools', 'Calculators')}${link('guide', 'Guide')}${link('pricing', 'Pricing')}<button type="button" class="sh-l" data-site="demo">See the portal</button>${canPortal() ? '' : '<button type="button" class="sh-l show-phone-inline" data-site="signin">Sign in</button>'}</nav>
    <div class="sh-r">${right}</div></div>`;
 }
-const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>Keyday</span></div><p class="k" style="margin:0;max-width:420px">Everything between now and key day. Estimates are for planning only: your lender sets your actual rate, costs and approval. Keyday is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
+const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>${BRAND}</span></div><p class="k" style="margin:0;max-width:420px">${TAGLINE} Estimates are for planning only: your lender sets your actual rate, costs and approval. ${BRAND} is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
   <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="trends">Home price trends</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
   <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button></div></div>
   <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
@@ -3989,14 +3994,14 @@ const TOOLS = [['afford', 'money', 'What can I afford?', 'Income, debts, savings
 const toolCards = () => `<div class="tgrid">${TOOLS.map(([r, ic, t, d]) => `<button type="button" class="card tool" data-site="${r}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><b>${t}</b><span>${d}</span><em>${r === 'guide' ? 'Read the guide' : r === 'trends' ? 'See the trends' : 'Open calculator'} ›</em></button>`).join('')}</div>`;
 const PORTAL_FEATS = [['houses', 'Every house, fully priced', 'Monthly payment and cash to close for each house, side by side, plus a Word or PowerPoint tour packet to take along.'],
   ['money', 'Offers and counteroffers', 'Seller credits, who pays what, escalation and appraisal gaps, with a check against your loan\'s limits.'],
-  ['docs', 'Upload and understand', 'Upload a Loan Estimate, inspection or contract. Keyday explains it and fills in your tools.'],
+  ['docs', 'Upload and understand', 'Upload a Loan Estimate, inspection or contract. ' + BRAND + ' explains it and fills in your tools.'],
   ['deadlines', 'Never miss a date', 'Contract deadlines, lender comparisons, your team and your documents in one place.'],
-  ['org', 'Projects that grow with you', 'Saved to your account. Start a new project for a different purchase and keep each one separate.'],
+  ['org', 'Your whole purchase in one place', 'Houses, numbers, documents, team and dates for your purchase, kept together in your account.'],
   ['ask', 'Ask about your purchase', 'Questions answered with your own numbers in view, with who to confirm it with.']];
 function siteHome() {
-  return `<section class="hero site-hero"><div><div class="kicker">Free calculators · plain-English guide · one-time portal</div>
-  <h1 class="display">Everything between now and key day.</h1>
-  <p class="lede">Just starting out? See what you can afford, what a payment really costs and what your current home could bring, free. Buying now? One payment unlocks a private portal that keeps every house, offer, number and deadline in one place.</p>
+  return `<section class="hero site-hero"><div><div class="kicker">Free calculators · plain-English guide · portal from $${FROM_PRICE}</div>
+  <h1 class="display">${TAGLINE}</h1>
+  <p class="lede"><b>${TAGLINE_2}</b> Start free: see what you can afford, what a payment really costs and what your home could sell for. Ready to buy? Your first house in the portal is free, with its true monthly cost, cash to close and every deadline in one place.</p>
   <div class="row"><button type="button" class="btn pri" data-site="afford">What can I afford? It's free</button><button type="button" class="btn" data-site="demo">Tour the portal (1 minute)</button></div>
   <p class="k" style="margin-top:12px">No sign-up, no documents and no bank logins for the free tools.</p></div>${previewMock()}</section>
 
@@ -4006,7 +4011,7 @@ function siteHome() {
   <div class="portal-split"><div class="feat-grid">${PORTAL_FEATS.map(([ic, t, d]) => `<div class="feat"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>
   ${priceCard(true)}</div></section>
 
-  <section class="sec-block"><div class="sec-head"><h2>How Keyday works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for 1, 3 or 12 months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
+  <section class="sec-block"><div class="sec-head"><h2>How ${BRAND} works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for 1, 3 or 12 months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
 
   <section class="sec-block"><button type="button" class="video" data-site="demo" aria-label="Watch how the portal works: start the guided tour"><span class="play" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span><b>See how the portal works</b><small>Short how-to videos are coming. For now, take the 1-minute guided tour with a sample buyer.</small></span></button></section>
 
@@ -4014,7 +4019,7 @@ function siteHome() {
 
   <section class="sec-block"><div class="sec-head"><h2>Questions</h2></div>${faqHTML(FAQ.slice(0, 5))}</section>`;
 }
-const FAQ = [['Is Keyday a lender or a real estate agent?', 'No. Keyday helps you understand and organize your purchase. Your lender sets your real rate, costs and approval, and your agent handles listings, showings and negotiating. Keyday helps you ask better questions and keep track of everything.'],
+const FAQ = [['Is ' + BRAND + ' a lender or a real estate agent?', 'No. ' + BRAND + ' helps you understand and organize your purchase. Your lender sets your real rate, costs and approval, and your agent handles listings, showings and negotiating. ' + BRAND + ' helps you ask better questions and keep track of everything.'],
   ['What do I get for free?', 'All the calculators and the full guide, as often as you like, with no account. With a free account you can also run your first house through the portal, including a public records check, 3 document reads and 3 questions.'],
   ['How do passes work?', 'Choose 1 month ($' + passById('m1').price + '), 3 months ($' + passById('m3').price + ') or 12 months ($' + passById('m12').price + '). Each is one payment. At checkout you choose whether it renews; it\'s off unless you turn it on, and we email you before it ends either way.'],
   ['What are AI credits?', 'Reading a document, checking public records and answering questions use AI, so each pass includes AI credits: ' + PASSES.map(p => p.credits + ' with ' + p.label).join(', ') + '. A question uses ' + AI_COST.question + ', a document ' + AI_COST.document + ' and a records check ' + AI_COST.records + '. Calculations, cost sheets and exports never use credits, and anything you start always finishes.'],
@@ -4183,12 +4188,12 @@ function guideSteps() {
    <div class="g2" style="margin-top:10px"><div><h3 style="font-size:17px;margin-bottom:6px">What you'll do</h3><ul class="plain">${s.tasks.map(t => `<li>${esc(t[1])}</li>`).join('')}</ul></div>
    <div><h3 style="font-size:17px;margin-bottom:6px">Learn more</h3>${s.topics.map(id => `<button type="button" class="linkrow" data-topic="${id}"><span><b>${esc(topicById(id).title)}</b><small>${esc(topicById(id).one)}</small></span><span aria-hidden="true">›</span></button>`).join('')}
    ${s.qs.map(([to, list]) => `<details class="qs"><summary>Questions for ${esc(to.charAt(0).toLowerCase() + to.slice(1))}</summary><ul>${list.map(q => `<li>${esc(q)}</li>`).join('')}</ul></details>`).join('')}</div></div></details>`).join('')}</div>
-  ${upsell('In the portal, these steps become your checklist: Keyday tracks where you are, shows your next step and opens the right tool.')}`;
+  ${upsell('In the portal, these steps become your checklist: ' + BRAND + ' tracks where you are, shows your next step and opens the right tool.')}`;
 }
 
 // ---------- Pricing ----------
-const FREE_LIST = ['What can I afford? (income, debts, savings, retirement, equity)', 'Monthly payment estimator', 'Home equity and sale calculator', 'Step-by-step guide to all six stages', '11 plain-English explainers and a glossary', 'Questions to ask your agent, lender and inspector'];
-const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Homes for sale that fit your all-in monthly budget, in the areas you choose', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
+const FREE_LIST = ['What can I afford? (income, debts, savings, retirement, equity)', 'Monthly payment estimator', 'Home equity and sale calculator', 'Home price trends for your county or state', 'Step-by-step guide to all six stages', '11 plain-English explainers and a glossary', 'Questions to ask your agent, lender and inspector'];
+const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Homes for sale that fit your all-in monthly budget, in the areas you choose', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: ' + BRAND + ' explains them and fills in your tools', 'Ask ' + BRAND + ' about your own purchase', 'Your team, documents, selling and first-year plans'];
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;margin-top:3px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function pricingPage() {
   const passCard = p => `<section class="card plan${p.best ? ' best' : ''}"><div class="row" style="justify-content:space-between"><div class="k">${p.label}</div>${p.best ? '<span class="pill brass">Most buyers</span>' : ''}</div>
@@ -4255,7 +4260,7 @@ function projectsDlg() {
   sdlg(`<h3 style="font-size:22px;margin:0 0 4px">Your projects</h3><p class="k" style="margin:0 0 12px">Your account holds one purchase: its houses, numbers and dates.</p>
   <div class="stack" style="gap:8px">${A.projects.map(p => `<button type="button" class="linkrow proj-row${p.id === A.active ? ' on' : ''}" data-projopen="${p.id}"><span><b>${esc(p.name)}</b><small>${p.id === A.active ? 'Open now' : 'Switch to this project'}</small></span><span aria-hidden="true">${p.id === A.active ? '✓' : '›'}</span></button>`).join('')}</div>
   <form id="proj-rename" style="margin-top:14px">${fieldT('id', 'pr-name', cur ? cur.name : '', 'Rename this project', 'text')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn sm">Save name</button></div></form>
-  ${A.projects.length < MAX_PROJECTS ? `<form id="proj-new" style="margin-top:6px;border-top:1px solid var(--line);padding-top:14px">${fieldT('id', 'pn-name', '', 'Start a new project', 'text', 'For example "Mom\'s condo" or "Beach house"', 'Project name')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn pri sm">Create project</button></div></form>` : `<p class="k" style="margin:14px 0 0">You're using all ${MAX_PROJECTS} projects on this pass.</p>`}
+  ${A.projects.length < MAX_PROJECTS ? `<form id="proj-new" style="margin-top:6px;border-top:1px solid var(--line);padding-top:14px">${fieldT('id', 'pn-name', '', 'Start a new project', 'text', 'For example "Mom\'s condo" or "Beach house"', 'Project name')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn pri sm">Create project</button></div></form>` : `<p class="k" style="margin:14px 0 0">${MAX_PROJECTS === 1 ? 'Each account holds one purchase.' : `You're using all ${MAX_PROJECTS} projects on this pass.`}</p>`}
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn sm" data-sclose="1">Close</button></div>`);
 }
 const projName = () => { const p = A.projects.find(x => x.id === A.active); return p ? p.name : 'My home purchase'; };
@@ -4324,7 +4329,7 @@ const ICONS = {
   ask: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
 };
 const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', find: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', ask: 'ask' };
-const NAV = [['home', 'Home', 'Home', 'home'], ['learn', 'Guide', 'Guide', 'learn'], ['houses', 'Houses', 'Houses', 'houses'], ['file', 'My file', 'My file', 'org'], ['ask', 'Ask Keyday', 'Ask', 'ask']];
+const NAV = [['home', 'Home', 'Home', 'home'], ['learn', 'Guide', 'Guide', 'learn'], ['houses', 'Houses', 'Houses', 'houses'], ['file', 'My file', 'My file', 'org'], ['ask', 'Ask ' + BRAND + '', 'Ask', 'ask']];
 let view = 'home';
 const navBtn = (id, label, cur, icon) => `<button type="button" class="nav" data-go="${id}"${cur ? ' aria-current="page"' : ''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon || id]}</svg>${label}</button>`;
 function drawNav() {
@@ -4378,7 +4383,7 @@ function previewMock() {
    <div class="mock-card"><b>Your home file</b><div class="mock-tiles"><span><small>Houses</small>2</span><span><small>Price range</small>$310K</span><span><small>Loan Estimates</small>2</span><span><small>Documents</small>3 of 14</span></div></div></div></div></div>`;
 }
 function onboarding() {
-  return `${H1('Set up your project', 'A few questions so Keyday can build your plan. About a minute. You can change any answer later.', ' ')}
+  return `${H1('Set up your project', 'A few questions so ' + BRAND + ' can build your plan. About a minute. You can change any answer later.', ' ')}
   <div class="card" id="ob-q" style="max-width:760px">
   <div style="margin-bottom:22px;max-width:420px">${fieldT('data-obt', 'pname', OB.pname, 'Name this project', 'text', 'For example "Our first home" or "Mom\'s condo"', 'My home purchase')}</div>
   ${choice('Is this your first home?', 'first', [['yes', 'Yes, first home'], ['no', 'No, I own one now']])}
@@ -4389,7 +4394,7 @@ function onboarding() {
   <label class="f" style="margin-bottom:22px;max-width:260px">Which state are you buying in?<select data-obt="state"><option value="">Not sure yet</option>${STATES.map(s => `<option${OB.state === s ? ' selected' : ''}>${s}</option>`).join('')}</select><small>Used to point you to local help</small></label>
   ${S.nums.income ? '<div class="fd info" style="margin:0 0 18px"><span><b>Your calculator numbers came with you</b>Income, debts and savings from What can I afford? are already in Money. Change them anytime.</span></div>' : ''}
   <div class="row"><button type="button" class="btn pri" id="ob-go"${OB.stage ? '' : ' disabled'}>Build my plan</button></div>
-  <p class="k" style="margin:14px 0 0">Keyday never asks for bank statements, account numbers or logins.</p></div>`;
+  <p class="k" style="margin:14px 0 0">${BRAND} never asks for bank statements, account numbers or logins.</p></div>`;
 }
 
 // ---------------- My file: one hub for the organizing tools ----------------
@@ -4428,7 +4433,7 @@ function home() {
   const open = s.tasks.filter(t => !S.done[t[0]]);
   const nxt = open[0], next = upcoming(3), { items, now } = fileItems();
   const hi = S.profile.cobuyer && names()[0] !== 'You' ? `${esc(names()[0])}${names()[1] !== 'Co-buyer' ? ' and ' + esc(names()[1]) : ''}` : (S.profile.names[0] && S.profile.names[0] !== 'You' ? esc(S.profile.names[0]) : '');
-  const toolLabel = tool => !tool ? '' : tool.startsWith('topic:') ? 'Show me how' : ({ money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask Keyday', lenders: 'Open Lenders', team: 'Open Your team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' })[tool];
+  const toolLabel = tool => !tool ? '' : tool.startsWith('topic:') ? 'Show me how' : ({ money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask ' + BRAND + '', lenders: 'Open Lenders', team: 'Open Your team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' })[tool];
   const toolAttr = tool => tool.startsWith('topic:') ? `data-topic="${tool.slice(6)}"` : `data-go="${tool}"`;
   const tiles = (S.houses.length || cur >= 2 ? ['houses'] : []).concat(now).slice(0, 4);
   const tileVal = k => k === 'houses' ? [S.houses.length + (S.houses.length === 1 ? ' house' : ' houses'), S.houses.filter(h => h.status === 'favorite').length ? 'Favorites saved' : 'Add as you tour'] : [items[k][0], items[k][2]];
@@ -4537,7 +4542,7 @@ document.addEventListener('click', e => {
   if (d.bigtext) { S.bigText = !S.bigText; save(); applyTextSize(); rerender(); return; }
   if (d.backup) { backup(); return; }
   if (d.show) { const [hid, k, v] = d.show.split(':'); const h = S.houses.find(x => x.id === hid); h.showing = h.showing || {}; h.showing[k] = h.showing[k] === v ? '' : v; save(); rerender(); return; }
-  if (d.csv) { closeDlg(); if (d.csv === 'all') downloadCSV(`Keyday houses ${todayISO()}.csv`, allCSV()); else { const h = S.houses.find(x => x.id === d.csv.split(':')[1]); downloadCSV(`${fileSafe(h.address)} cost sheet.csv`, houseCSV(h)); } return; }
+  if (d.csv) { closeDlg(); if (d.csv === 'all') downloadCSV(`${BRAND} houses ${todayISO()}.csv`, allCSV()); else { const h = S.houses.find(x => x.id === d.csv.split(':')[1]); downloadCSV(`${fileSafe(h.address)} cost sheet.csv`, houseCSV(h)); } return; }
   if (d.feereset) { S.fees = null; save(); rerender(); return; }
   if (d.round) { roundAction(d.round); return; }
   if (d.htab) { houseTab = d.htab; render(); window.scrollTo(0, 0); return; }
@@ -4580,7 +4585,7 @@ document.addEventListener('click', e => {
   if (d.explain || d.upload) { if (view !== 'docs') go('docs'); setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
   if (d.rdadd) { applyRead(d.rdadd); return; }
   if (d.ask) { ask(d.ask); return; }
-  if (d.reset) { confirmDlg('Start over?', 'This clears everything Keyday saved in this browser: houses, numbers, lenders, dates and notes. Back up first if you might want it later.', 'Clear everything', () => { S = normalize(null); Object.keys(OB).forEach(k => OB[k] = k === 'state' || k === 'n1' || k === 'n2' ? '' : null); houseId = null; topicOpen = null; endTour(); save(); applyTextSize(); go('home'); }); return; }
+  if (d.reset) { confirmDlg('Start over?', 'This clears everything ' + BRAND + ' saved in this browser: houses, numbers, lenders, dates and notes. Back up first if you might want it later.', 'Clear everything', () => { S = normalize(null); Object.keys(OB).forEach(k => OB[k] = k === 'state' || k === 'n1' || k === 'n2' ? '' : null); houseId = null; topicOpen = null; endTour(); save(); applyTextSize(); go('home'); }); return; }
   if (d.ob) { OB[d.ob] = d.val; render(); return; }
   if (t.id === 'ob-go' && OB.stage) {
     const carried = S.nums; S = normalize(null); S.onboarded = true; S.nums = { ...S.nums, ...carried };
@@ -4637,7 +4642,7 @@ else siteGo('');
 loadRates();
 window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
-if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">Keyday website</button>'; foot.appendChild(w); }
+if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">' + BRAND + ' website</button>'; foot.appendChild(w); }
 applyTextSize();
 
 }

@@ -105,14 +105,14 @@ async function packetDocx(list, meta) {
       kids.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: { ...nb, insideHorizontal: border, bottom: border }, rows: [0, 1, 2].map(() => new TableRow({ height: { value: 420, rule: 'atLeast' }, children: [new TableCell({ borders: { top: none, left: none, right: none, bottom: border }, children: [new Paragraph({ children: [] })] })] })) }));
     }
   });
-  const doc = new Document({ creator: 'Keyday', title: `${meta.title}: ${meta.project}`, styles: { default: { document: { run: { font: 'Arial', size: 22 } } } },
+  const doc = new Document({ creator: '' + BRAND + '', title: `${meta.title}: ${meta.project}`, styles: { default: { document: { run: { font: 'Arial', size: 22 } } } },
     sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1008, bottom: 1008, left: 1080, right: 1080 } } }, footers: { default: new Footer({ children: [new Paragraph({ children: [new TextRun({ text: PK_NOTE, size: 16, color: MUTE, font: 'Arial' })] })] }) }, children: kids }] });
   return await Packer.toBlob(doc);
 }
 
 // ----- PowerPoint -----
 async function packetPptx(list, meta) {
-  const P = new window.PptxGenJS(); P.layout = 'LAYOUT_WIDE'; P.title = `${meta.title}: ${meta.project}`; P.company = 'Keyday';
+  const P = new window.PptxGenJS(); P.layout = 'LAYOUT_WIDE'; P.title = `${meta.title}: ${meta.project}`; P.company = '' + BRAND + '';
   const G = '1E6B52', BR = 'B07415', INK = '17201B', MUTE = '566059', BG = 'F6F5F1', LINE = 'D9D6CE', F = 'Arial';
   const foot = s => s.addText(PK_NOTE, { x: 0.5, y: 7.0, w: 12.3, h: 0.3, fontSize: 10, color: MUTE, fontFace: F });
   const kv = rows => rows.map(([l, v], i) => [{ text: l, options: { color: INK } }, { text: v, options: { align: 'right', bold: i === rows.length - 1 && l === 'Total', color: INK } }]);

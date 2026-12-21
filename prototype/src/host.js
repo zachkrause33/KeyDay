@@ -1,4 +1,4 @@
-// ---------------- On Keyday's own site (Vercel): stand-ins for the Claude artifact capabilities ----------------
+// ---------------- On Keystimate's own site (Vercel): stand-ins for the Claude artifact capabilities ----------------
 // Inside a Claude artifact, window.claude already exists and none of this runs.
 const ON_SITE = !window.claude;
 let apiStatus = null;

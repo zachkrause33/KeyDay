@@ -17,7 +17,7 @@ const ICONS = {
   ask: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
 };
 const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', find: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', ask: 'ask' };
-const NAV = [['home', 'Home', 'Home', 'home'], ['learn', 'Guide', 'Guide', 'learn'], ['houses', 'Houses', 'Houses', 'houses'], ['file', 'My file', 'My file', 'org'], ['ask', 'Ask Keyday', 'Ask', 'ask']];
+const NAV = [['home', 'Home', 'Home', 'home'], ['learn', 'Guide', 'Guide', 'learn'], ['houses', 'Houses', 'Houses', 'houses'], ['file', 'My file', 'My file', 'org'], ['ask', 'Ask ' + BRAND + '', 'Ask', 'ask']];
 let view = 'home';
 const navBtn = (id, label, cur, icon) => `<button type="button" class="nav" data-go="${id}"${cur ? ' aria-current="page"' : ''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon || id]}</svg>${label}</button>`;
 function drawNav() {
@@ -71,7 +71,7 @@ function previewMock() {
    <div class="mock-card"><b>Your home file</b><div class="mock-tiles"><span><small>Houses</small>2</span><span><small>Price range</small>$310K</span><span><small>Loan Estimates</small>2</span><span><small>Documents</small>3 of 14</span></div></div></div></div></div>`;
 }
 function onboarding() {
-  return `${H1('Set up your project', 'A few questions so Keyday can build your plan. About a minute. You can change any answer later.', ' ')}
+  return `${H1('Set up your project', 'A few questions so ' + BRAND + ' can build your plan. About a minute. You can change any answer later.', ' ')}
   <div class="card" id="ob-q" style="max-width:760px">
   <div style="margin-bottom:22px;max-width:420px">${fieldT('data-obt', 'pname', OB.pname, 'Name this project', 'text', 'For example "Our first home" or "Mom\'s condo"', 'My home purchase')}</div>
   ${choice('Is this your first home?', 'first', [['yes', 'Yes, first home'], ['no', 'No, I own one now']])}
@@ -82,7 +82,7 @@ function onboarding() {
   <label class="f" style="margin-bottom:22px;max-width:260px">Which state are you buying in?<select data-obt="state"><option value="">Not sure yet</option>${STATES.map(s => `<option${OB.state === s ? ' selected' : ''}>${s}</option>`).join('')}</select><small>Used to point you to local help</small></label>
   ${S.nums.income ? '<div class="fd info" style="margin:0 0 18px"><span><b>Your calculator numbers came with you</b>Income, debts and savings from What can I afford? are already in Money. Change them anytime.</span></div>' : ''}
   <div class="row"><button type="button" class="btn pri" id="ob-go"${OB.stage ? '' : ' disabled'}>Build my plan</button></div>
-  <p class="k" style="margin:14px 0 0">Keyday never asks for bank statements, account numbers or logins.</p></div>`;
+  <p class="k" style="margin:14px 0 0">${BRAND} never asks for bank statements, account numbers or logins.</p></div>`;
 }
 
 // ---------------- My file: one hub for the organizing tools ----------------
@@ -121,7 +121,7 @@ function home() {
   const open = s.tasks.filter(t => !S.done[t[0]]);
   const nxt = open[0], next = upcoming(3), { items, now } = fileItems();
   const hi = S.profile.cobuyer && names()[0] !== 'You' ? `${esc(names()[0])}${names()[1] !== 'Co-buyer' ? ' and ' + esc(names()[1]) : ''}` : (S.profile.names[0] && S.profile.names[0] !== 'You' ? esc(S.profile.names[0]) : '');
-  const toolLabel = tool => !tool ? '' : tool.startsWith('topic:') ? 'Show me how' : ({ money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask Keyday', lenders: 'Open Lenders', team: 'Open Your team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' })[tool];
+  const toolLabel = tool => !tool ? '' : tool.startsWith('topic:') ? 'Show me how' : ({ money: 'Open Money', houses: 'Open Houses', compare: 'Compare houses', ask: 'Ask ' + BRAND + '', lenders: 'Open Lenders', team: 'Open Your team', deadlines: 'Open Deadlines', docs: 'Open Documents', firstyear: 'Open First year', selling: 'Open Selling' })[tool];
   const toolAttr = tool => tool.startsWith('topic:') ? `data-topic="${tool.slice(6)}"` : `data-go="${tool}"`;
   const tiles = (S.houses.length || cur >= 2 ? ['houses'] : []).concat(now).slice(0, 4);
   const tileVal = k => k === 'houses' ? [S.houses.length + (S.houses.length === 1 ? ' house' : ' houses'), S.houses.filter(h => h.status === 'favorite').length ? 'Favorites saved' : 'Add as you tour'] : [items[k][0], items[k][2]];
@@ -230,7 +230,7 @@ document.addEventListener('click', e => {
   if (d.bigtext) { S.bigText = !S.bigText; save(); applyTextSize(); rerender(); return; }
   if (d.backup) { backup(); return; }
   if (d.show) { const [hid, k, v] = d.show.split(':'); const h = S.houses.find(x => x.id === hid); h.showing = h.showing || {}; h.showing[k] = h.showing[k] === v ? '' : v; save(); rerender(); return; }
-  if (d.csv) { closeDlg(); if (d.csv === 'all') downloadCSV(`Keyday houses ${todayISO()}.csv`, allCSV()); else { const h = S.houses.find(x => x.id === d.csv.split(':')[1]); downloadCSV(`${fileSafe(h.address)} cost sheet.csv`, houseCSV(h)); } return; }
+  if (d.csv) { closeDlg(); if (d.csv === 'all') downloadCSV(`${BRAND} houses ${todayISO()}.csv`, allCSV()); else { const h = S.houses.find(x => x.id === d.csv.split(':')[1]); downloadCSV(`${fileSafe(h.address)} cost sheet.csv`, houseCSV(h)); } return; }
   if (d.feereset) { S.fees = null; save(); rerender(); return; }
   if (d.round) { roundAction(d.round); return; }
   if (d.htab) { houseTab = d.htab; render(); window.scrollTo(0, 0); return; }
@@ -273,7 +273,7 @@ document.addEventListener('click', e => {
   if (d.explain || d.upload) { if (view !== 'docs') go('docs'); setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
   if (d.rdadd) { applyRead(d.rdadd); return; }
   if (d.ask) { ask(d.ask); return; }
-  if (d.reset) { confirmDlg('Start over?', 'This clears everything Keyday saved in this browser: houses, numbers, lenders, dates and notes. Back up first if you might want it later.', 'Clear everything', () => { S = normalize(null); Object.keys(OB).forEach(k => OB[k] = k === 'state' || k === 'n1' || k === 'n2' ? '' : null); houseId = null; topicOpen = null; endTour(); save(); applyTextSize(); go('home'); }); return; }
+  if (d.reset) { confirmDlg('Start over?', 'This clears everything ' + BRAND + ' saved in this browser: houses, numbers, lenders, dates and notes. Back up first if you might want it later.', 'Clear everything', () => { S = normalize(null); Object.keys(OB).forEach(k => OB[k] = k === 'state' || k === 'n1' || k === 'n2' ? '' : null); houseId = null; topicOpen = null; endTour(); save(); applyTextSize(); go('home'); }); return; }
   if (d.ob) { OB[d.ob] = d.val; render(); return; }
   if (t.id === 'ob-go' && OB.stage) {
     const carried = S.nums; S = normalize(null); S.onboarded = true; S.nums = { ...S.nums, ...carried };
@@ -330,5 +330,5 @@ else siteGo('');
 loadRates();
 window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
-if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">Keyday website</button>'; foot.appendChild(w); }
+if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">' + BRAND + ' website</button>'; foot.appendChild(w); }
 applyTextSize();

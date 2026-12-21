@@ -1,5 +1,5 @@
 // ================= Public website: free tools, guide, pricing, sign in =================
-// The website is free and saves nothing. The portal (one payment) saves everything, per project.
+// The website is free and saves nothing. The portal (first house free, then a pass) saves everything for one purchase.
 let mode = 'site', route = '', routeArg = '';
 const MAX_PROJECTS = 1; // one purchase per account; prices and passes live in plans.js
 const FROM_PRICE = Math.min(...PASSES.map(p => p.price));
@@ -74,11 +74,11 @@ function drawSiteHead() {
   if (mode !== 'site') { h.innerHTML = ''; return; }
   const link = (r, l) => `<button type="button" class="sh-l" data-site="${r}"${(route === r || (r === 'guide' && ['explainers', 'topic', 'glossary'].includes(route)) || (r === 'tools' && ['afford', 'payment', 'equity', 'trends'].includes(route))) ? ' aria-current="page"' : ''}>${l}</button>`;
   const right = canPortal() ? `<button type="button" class="btn pri sm" data-site="portal">Open my portal</button>` : `<button type="button" class="sh-l hide-phone" data-site="signin">Sign in</button><button type="button" class="btn pri sm" data-site="afford">Try it free</button>`;
-  h.innerHTML = `<div class="sh-in"><button type="button" class="brand sh-brand" data-site="" aria-label="Keyday home">${LOGO}<span>Keyday</span></button>
+  h.innerHTML = `<div class="sh-in"><button type="button" class="brand sh-brand" data-site="" aria-label="${BRAND} home">${LOGO}<span>${BRAND}</span></button>
    <nav class="sh-links" aria-label="Website">${link('tools', 'Calculators')}${link('guide', 'Guide')}${link('pricing', 'Pricing')}<button type="button" class="sh-l" data-site="demo">See the portal</button>${canPortal() ? '' : '<button type="button" class="sh-l show-phone-inline" data-site="signin">Sign in</button>'}</nav>
    <div class="sh-r">${right}</div></div>`;
 }
-const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>Keyday</span></div><p class="k" style="margin:0;max-width:420px">Everything between now and key day. Estimates are for planning only: your lender sets your actual rate, costs and approval. Keyday is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
+const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>${BRAND}</span></div><p class="k" style="margin:0;max-width:420px">${TAGLINE} Estimates are for planning only: your lender sets your actual rate, costs and approval. ${BRAND} is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
   <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="trends">Home price trends</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
   <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button></div></div>
   <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
@@ -103,14 +103,14 @@ const TOOLS = [['afford', 'money', 'What can I afford?', 'Income, debts, savings
 const toolCards = () => `<div class="tgrid">${TOOLS.map(([r, ic, t, d]) => `<button type="button" class="card tool" data-site="${r}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><b>${t}</b><span>${d}</span><em>${r === 'guide' ? 'Read the guide' : r === 'trends' ? 'See the trends' : 'Open calculator'} ›</em></button>`).join('')}</div>`;
 const PORTAL_FEATS = [['houses', 'Every house, fully priced', 'Monthly payment and cash to close for each house, side by side, plus a Word or PowerPoint tour packet to take along.'],
   ['money', 'Offers and counteroffers', 'Seller credits, who pays what, escalation and appraisal gaps, with a check against your loan\'s limits.'],
-  ['docs', 'Upload and understand', 'Upload a Loan Estimate, inspection or contract. Keyday explains it and fills in your tools.'],
+  ['docs', 'Upload and understand', 'Upload a Loan Estimate, inspection or contract. ' + BRAND + ' explains it and fills in your tools.'],
   ['deadlines', 'Never miss a date', 'Contract deadlines, lender comparisons, your team and your documents in one place.'],
-  ['org', 'Projects that grow with you', 'Saved to your account. Start a new project for a different purchase and keep each one separate.'],
+  ['org', 'Your whole purchase in one place', 'Houses, numbers, documents, team and dates for your purchase, kept together in your account.'],
   ['ask', 'Ask about your purchase', 'Questions answered with your own numbers in view, with who to confirm it with.']];
 function siteHome() {
-  return `<section class="hero site-hero"><div><div class="kicker">Free calculators · plain-English guide · one-time portal</div>
-  <h1 class="display">Everything between now and key day.</h1>
-  <p class="lede">Just starting out? See what you can afford, what a payment really costs and what your current home could bring, free. Buying now? One payment unlocks a private portal that keeps every house, offer, number and deadline in one place.</p>
+  return `<section class="hero site-hero"><div><div class="kicker">Free calculators · plain-English guide · portal from $${FROM_PRICE}</div>
+  <h1 class="display">${TAGLINE}</h1>
+  <p class="lede"><b>${TAGLINE_2}</b> Start free: see what you can afford, what a payment really costs and what your home could sell for. Ready to buy? Your first house in the portal is free, with its true monthly cost, cash to close and every deadline in one place.</p>
   <div class="row"><button type="button" class="btn pri" data-site="afford">What can I afford? It's free</button><button type="button" class="btn" data-site="demo">Tour the portal (1 minute)</button></div>
   <p class="k" style="margin-top:12px">No sign-up, no documents and no bank logins for the free tools.</p></div>${previewMock()}</section>
 
@@ -120,7 +120,7 @@ function siteHome() {
   <div class="portal-split"><div class="feat-grid">${PORTAL_FEATS.map(([ic, t, d]) => `<div class="feat"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>
   ${priceCard(true)}</div></section>
 
-  <section class="sec-block"><div class="sec-head"><h2>How Keyday works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for 1, 3 or 12 months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
+  <section class="sec-block"><div class="sec-head"><h2>How ${BRAND} works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for 1, 3 or 12 months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
 
   <section class="sec-block"><button type="button" class="video" data-site="demo" aria-label="Watch how the portal works: start the guided tour"><span class="play" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span><b>See how the portal works</b><small>Short how-to videos are coming. For now, take the 1-minute guided tour with a sample buyer.</small></span></button></section>
 
@@ -128,7 +128,7 @@ function siteHome() {
 
   <section class="sec-block"><div class="sec-head"><h2>Questions</h2></div>${faqHTML(FAQ.slice(0, 5))}</section>`;
 }
-const FAQ = [['Is Keyday a lender or a real estate agent?', 'No. Keyday helps you understand and organize your purchase. Your lender sets your real rate, costs and approval, and your agent handles listings, showings and negotiating. Keyday helps you ask better questions and keep track of everything.'],
+const FAQ = [['Is ' + BRAND + ' a lender or a real estate agent?', 'No. ' + BRAND + ' helps you understand and organize your purchase. Your lender sets your real rate, costs and approval, and your agent handles listings, showings and negotiating. ' + BRAND + ' helps you ask better questions and keep track of everything.'],
   ['What do I get for free?', 'All the calculators and the full guide, as often as you like, with no account. With a free account you can also run your first house through the portal, including a public records check, 3 document reads and 3 questions.'],
   ['How do passes work?', 'Choose 1 month ($' + passById('m1').price + '), 3 months ($' + passById('m3').price + ') or 12 months ($' + passById('m12').price + '). Each is one payment. At checkout you choose whether it renews; it\'s off unless you turn it on, and we email you before it ends either way.'],
   ['What are AI credits?', 'Reading a document, checking public records and answering questions use AI, so each pass includes AI credits: ' + PASSES.map(p => p.credits + ' with ' + p.label).join(', ') + '. A question uses ' + AI_COST.question + ', a document ' + AI_COST.document + ' and a records check ' + AI_COST.records + '. Calculations, cost sheets and exports never use credits, and anything you start always finishes.'],
@@ -297,12 +297,12 @@ function guideSteps() {
    <div class="g2" style="margin-top:10px"><div><h3 style="font-size:17px;margin-bottom:6px">What you'll do</h3><ul class="plain">${s.tasks.map(t => `<li>${esc(t[1])}</li>`).join('')}</ul></div>
    <div><h3 style="font-size:17px;margin-bottom:6px">Learn more</h3>${s.topics.map(id => `<button type="button" class="linkrow" data-topic="${id}"><span><b>${esc(topicById(id).title)}</b><small>${esc(topicById(id).one)}</small></span><span aria-hidden="true">›</span></button>`).join('')}
    ${s.qs.map(([to, list]) => `<details class="qs"><summary>Questions for ${esc(to.charAt(0).toLowerCase() + to.slice(1))}</summary><ul>${list.map(q => `<li>${esc(q)}</li>`).join('')}</ul></details>`).join('')}</div></div></details>`).join('')}</div>
-  ${upsell('In the portal, these steps become your checklist: Keyday tracks where you are, shows your next step and opens the right tool.')}`;
+  ${upsell('In the portal, these steps become your checklist: ' + BRAND + ' tracks where you are, shows your next step and opens the right tool.')}`;
 }
 
 // ---------- Pricing ----------
-const FREE_LIST = ['What can I afford? (income, debts, savings, retirement, equity)', 'Monthly payment estimator', 'Home equity and sale calculator', 'Step-by-step guide to all six stages', '11 plain-English explainers and a glossary', 'Questions to ask your agent, lender and inspector'];
-const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Homes for sale that fit your all-in monthly budget, in the areas you choose', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
+const FREE_LIST = ['What can I afford? (income, debts, savings, retirement, equity)', 'Monthly payment estimator', 'Home equity and sale calculator', 'Home price trends for your county or state', 'Step-by-step guide to all six stages', '11 plain-English explainers and a glossary', 'Questions to ask your agent, lender and inspector'];
+const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Homes for sale that fit your all-in monthly budget, in the areas you choose', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: ' + BRAND + ' explains them and fills in your tools', 'Ask ' + BRAND + ' about your own purchase', 'Your team, documents, selling and first-year plans'];
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;margin-top:3px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function pricingPage() {
   const passCard = p => `<section class="card plan${p.best ? ' best' : ''}"><div class="row" style="justify-content:space-between"><div class="k">${p.label}</div>${p.best ? '<span class="pill brass">Most buyers</span>' : ''}</div>
@@ -369,7 +369,7 @@ function projectsDlg() {
   sdlg(`<h3 style="font-size:22px;margin:0 0 4px">Your projects</h3><p class="k" style="margin:0 0 12px">Your account holds one purchase: its houses, numbers and dates.</p>
   <div class="stack" style="gap:8px">${A.projects.map(p => `<button type="button" class="linkrow proj-row${p.id === A.active ? ' on' : ''}" data-projopen="${p.id}"><span><b>${esc(p.name)}</b><small>${p.id === A.active ? 'Open now' : 'Switch to this project'}</small></span><span aria-hidden="true">${p.id === A.active ? '✓' : '›'}</span></button>`).join('')}</div>
   <form id="proj-rename" style="margin-top:14px">${fieldT('id', 'pr-name', cur ? cur.name : '', 'Rename this project', 'text')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn sm">Save name</button></div></form>
-  ${A.projects.length < MAX_PROJECTS ? `<form id="proj-new" style="margin-top:6px;border-top:1px solid var(--line);padding-top:14px">${fieldT('id', 'pn-name', '', 'Start a new project', 'text', 'For example "Mom\'s condo" or "Beach house"', 'Project name')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn pri sm">Create project</button></div></form>` : `<p class="k" style="margin:14px 0 0">You're using all ${MAX_PROJECTS} projects on this pass.</p>`}
+  ${A.projects.length < MAX_PROJECTS ? `<form id="proj-new" style="margin-top:6px;border-top:1px solid var(--line);padding-top:14px">${fieldT('id', 'pn-name', '', 'Start a new project', 'text', 'For example "Mom\'s condo" or "Beach house"', 'Project name')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn pri sm">Create project</button></div></form>` : `<p class="k" style="margin:14px 0 0">${MAX_PROJECTS === 1 ? 'Each account holds one purchase.' : `You're using all ${MAX_PROJECTS} projects on this pass.`}</p>`}
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn sm" data-sclose="1">Close</button></div>`);
 }
 const projName = () => { const p = A.projects.find(x => x.id === A.active); return p ? p.name : 'My home purchase'; };

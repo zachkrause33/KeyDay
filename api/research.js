@@ -70,7 +70,7 @@ module.exports = async (req, res) => {
       messages.push({ role: 'assistant', content: j.content }); // let a long search finish
     }
     const research = pickJson(text);
-    if (!research) return res.status(502).json({ error: 'unreadable', message: 'The research came back in a form Keyday could not read.' });
+    if (!research) return res.status(502).json({ error: 'unreadable', message: 'The research came back in a form we could not read.' });
     research.sources = [...sources].slice(0, 12).map(([url, title]) => ({ url, title }));
     research.date = new Date().toISOString().slice(0, 10);
     return res.status(200).json({ research });

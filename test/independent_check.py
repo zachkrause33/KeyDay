@@ -1,4 +1,4 @@
-# Independent recomputation of the Keyday engine, written from the published rules, not from the JS.
+# Independent recomputation of the Keystimate engine, written from the published rules, not from the JS.
 import json, subprocess
 def pmt(r,n,pv): return pv*r/(1-(1+r)**-n)
 ARCH={760:[.0058,.0038,.0028,.0019],740:[.0070,.0053,.0038,.0020],720:[.0087,.0066,.0046,.0023],700:[.0099,.0078,.0055,.0025],

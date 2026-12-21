@@ -1,5 +1,5 @@
 // GET /api/lookup?q=<listing link or address>
-// Reads the address from the link's own text (Keyday never visits Zillow or Redfin), then asks RentCast
+// Reads the address from the link's own text (the site never visits Zillow or Redfin), then asks RentCast
 // for the property record and the active sale listing at that address.
 const { parseListingLink } = require('../lib/address.js');
 const { allow } = require('./_util.js');
