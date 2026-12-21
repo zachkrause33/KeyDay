@@ -56,18 +56,95 @@ function trendsCardHTML(h) {
   const vs = m.area && m.total != null ? `<div class="fd ${m.total >= m.area * 1.2 ? 'info' : 'ok'}" style="margin-top:12px"><span><b>This house: ${m.total} days on the market</b>Typical nearby is about ${m.area}. ${m.total >= m.area * 1.5 ? 'It\'s been sitting longer than most, which can mean room to negotiate, or a problem worth asking about.' : m.total <= m.area * 0.5 ? 'It\'s newer than most listings, so the seller may wait for offers.' : 'About normal for the area.'}</span></div>` : '';
   return `<section class="card" id="h-trends"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="font-size:19px;margin-bottom:2px">Home prices near this house</h2><p class="k" style="margin:0">${esc(place)}${a.sample ? ' · sample numbers for the demo' : ''}</p></div></div>
    <div class="trend-grid"><div>${lines.map(([t, d, s]) => `<div class="tline"><b>${t}</b><span>${esc(d)}</span><small>${esc(s)}</small></div>`).join('')}</div>${p && p.points ? `<div class="sparkbox"><small class="k">Home price index</small>${sparkSVG(p.points)}</div>` : ''}</div>
-   ${read ? `<p style="margin:12px 0 0">${esc(read)}</p>` : ''}${vs}
+   ${read ? `<p style="margin:12px 0 0">${esc(read)}</p>` : ''}${vs}${houseZipHTML(h)}
    <p class="k" style="margin:10px 0 0;font-size:13px">Area trends describe many homes, not this one. Sources: FHFA House Price Index, via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>, and listing data from <a href="https://www.redfin.com/news/data-center/" target="_blank" rel="noopener">Redfin</a>, a national real estate brokerage.</p></section>`;
 }
-// Free website page: the same read for any state.
+// ---- Zip codes, towns and counties (api/areas.js) ----
+// Market numbers only: prices, time to sell, price cuts, sales. Never anything about who lives there (fair housing).
+const TA = {}; // 'c:PA' -> county list; 'q:PA:18964,souderton' -> comparison; each data, 'loading' or 'fail'
+const TREND_MAX = 4;
+function taLoad(key, url) {
+  if (TA[key] !== undefined) return; TA[key] = 'loading';
+  fetch(url).then(r => r.ok ? r.json() : Promise.reject()).then(j => { TA[key] = j; }).catch(() => { TA[key] = 'fail'; })
+    .finally(() => { const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName); if (!busy && !document.querySelector('dialog[open]')) render(); });
+}
+const taCounties = st => { const k = 'c:' + st; if (st && TA[k] === undefined) setTimeout(() => taLoad(k, `/api/areas?state=${st}`), 0); return TA[k]; };
+const taCompare = (st, list) => { if (!st || !list.length) return null; const k = 'q:' + st + ':' + list.map(x => x.toLowerCase()).join(','); if (TA[k] === undefined) setTimeout(() => taLoad(k, `/api/areas?state=${st}&q=${encodeURIComponent(list.join(','))}`), 0); return TA[k]; };
+// Sample numbers for the demo portal, clearly labeled.
+const SAMPLE_ZIP = { q: '19446', type: 'zip', name: '19446', end: '2026-11-30', sale: 445000, saleYoY: 3.8, list: 459900, days: 24, daysYoY: 3, drops: 16.2, dropsYoY: 2.1, sold: 162, forSale: 88, sample: true };
+const periodText = a => a.type === 'county' ? monthName(a.end) : `90 days ending ${(parseD(a.end) || new Date()).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+const pctWord = (x, unit = '%') => x == null ? '' : x === 0 ? 'no change from a year ago' : `${x > 0 ? 'up' : 'down'} ${Math.abs(x)}${unit} from a year ago`;
+function areaCardHTML(a, removable) {
+  const label = a.type === 'zip' ? 'Zip code ' + esc(a.name || a.q) : a.type === 'county' ? esc(a.name) : esc(a.name || a.q);
+  const rm = removable ? `<button type="button" class="linkbtn" data-trdel="${esc(a.q)}" aria-label="Remove ${label}">Remove</button>` : '';
+  if (a.missing) return `<div class="card area-card"><div class="row" style="justify-content:space-between"><b>${esc(a.q)}</b>${rm}</div><p class="k" style="margin:6px 0 0">${a.noFile && a.type === 'zip' ? 'Zip code and town numbers arrive with the next monthly data update. Counties work now.' : a.noFile ? 'Town numbers arrive with the next monthly data update. Try the county name, like "Montgomery County".' : `No recent sales data for "${esc(a.q)}" in this state. Check the spelling, or try the zip code or county.`}</p></div>`;
+  const rows = [
+    a.sale ? ['Median sale price', money(a.sale), pctWord(a.saleYoY)] : null,
+    a.days != null ? ['Time to sell', `${Math.round(a.days)} days (median)`, Math.round(a.daysYoY) ? `${Math.abs(Math.round(a.daysYoY))} day${Math.abs(Math.round(a.daysYoY)) === 1 ? '' : 's'} ${a.daysYoY > 0 ? 'longer' : 'faster'} than a year ago` : a.daysYoY != null ? 'about the same as a year ago' : ''] : null,
+    a.drops != null ? ['Listings with a price cut', `${Math.round(a.drops)}%`, a.dropsYoY != null ? `${a.dropsYoY === 0 ? 'same as' : Math.abs(Math.round(a.dropsYoY)) + (Math.abs(Math.round(a.dropsYoY)) === 1 ? ' point ' : ' points ') + (a.dropsYoY > 0 ? 'more than' : 'fewer than')} a year ago` : ''] : null,
+    a.sold != null ? ['Homes sold', Math.round(a.sold).toLocaleString('en-US'), a.type === 'county' ? 'that month' : 'in those 90 days'] : null,
+    a.forSale != null ? ['For sale', Math.round(a.forSale).toLocaleString('en-US'), 'at the end of the period'] : null].filter(Boolean);
+  return `<div class="card area-card"><div class="row" style="justify-content:space-between;align-items:baseline"><b>${label}</b>${rm}</div><small class="k">${periodText(a)}${a.sample ? ' · sample numbers' : ''}</small>
+   ${a.thin ? `<div class="fd info" style="margin:8px 0 0"><span>Only ${Math.round(a.sold)} sale${a.sold === 1 ? '' : 's'} in this period, so these numbers can swing a lot.</span></div>` : ''}
+   <div style="margin-top:8px">${rows.map(([t, v, n]) => `<div class="kv"><span>${t}${n ? `<small style="display:block;color:var(--mute)">${esc(n)}</small>` : ''}</span><b>${v}</b></div>`).join('')}</div></div>`;
+}
+function trendCompareHTML(st) {
+  const list = (W.trendSt === st && W.trendQ) || [];
+  const cmp = taCompare(st, list);
+  const cards = !list.length ? '' : cmp && typeof cmp === 'object' ? cmp.results.map(a => areaCardHTML(a, true)).join('') : cmp === 'fail' ? `<p class="k">Couldn't load those ${ON_SITE ? 'right now. Try again in a minute.' : 'in this preview.'}</p>` : '<p class="k">Loading…</p>';
+  return `<section class="card" id="trend-cmp"><h2 style="font-size:20px;margin-bottom:4px">Compare zip codes and towns</h2>
+   <p class="k" style="margin:0 0 12px">Add up to ${TREND_MAX} places in ${esc(stateName(st))} you're thinking about: zip codes, towns or counties.</p>
+   ${list.length < TREND_MAX ? `<form id="trend-add" class="row" style="gap:8px;flex-wrap:nowrap"><label class="vh" for="trend-q">Zip code, town or county</label><span class="in" style="flex:1"><input id="trend-q" type="text" maxlength="40" placeholder="19446, Lansdale or Montgomery County" autocomplete="off"></span><button type="submit" class="btn pri">Add</button></form>` : ''}
+   <p id="trend-msg" class="k" style="margin:6px 0 0" aria-live="polite"></p>
+   ${list.length ? `<div class="area-grid">${cards}</div>` : ''}</section>`;
+}
+function countyTableHTML(st) {
+  const c = taCounties(st);
+  if (!c || c === 'loading') return '<p class="k">Loading counties…</p>';
+  if (c === 'fail' || !c.counties.length) return `<p class="k">County numbers aren't available ${ON_SITE ? 'right now' : 'in this preview'}.</p>`;
+  const list = (W.trendSt === st && W.trendQ) || [], full = list.length >= TREND_MAX;
+  return `<div class="tablewrap"><table class="ctable"><thead><tr><th scope="col">County</th><th scope="col">Median sale price</th><th scope="col">vs. a year ago</th><th scope="col">Days to sell</th><th scope="col">Price cuts</th><th scope="col"><span class="vh">Compare</span></th></tr></thead><tbody>
+   ${c.counties.map(a => `<tr><th scope="row">${esc(a.name)}</th><td>${a.sale ? money(a.sale) : '—'}</td><td>${a.saleYoY == null ? '—' : (a.saleYoY > 0 ? '+' : '') + a.saleYoY + '%'}</td><td>${a.days == null ? '—' : Math.round(a.days)}</td><td>${a.drops == null ? '—' : Math.round(a.drops) + '%'}</td><td>${list.some(x => x.toLowerCase() === a.name.toLowerCase()) ? '<small class="k">Added</small>' : full ? '' : `<button type="button" class="btn sm" data-tradd="${esc(a.name)}">Compare</button>`}</td></tr>`).join('')}
+   </tbody></table></div><p class="k" style="margin:8px 0 0;font-size:13px">${esc(monthName((c.counties[0] || {}).end))}, from Redfin. Listed A to Z.</p>`;
+}
+function trendAdd(q) {
+  const st = W.state, v = String(q || '').trim().replace(/\s+/g, ' '), msg = $('trend-msg');
+  if (!st) return;
+  if (!/^(\d{5}|[A-Za-z][A-Za-z .'-]{1,39})$/.test(v)) { if (msg) msg.textContent = 'Type a 5-digit zip code or a town or county name.'; return; }
+  if (W.trendSt !== st) { W.trendSt = st; W.trendQ = []; }
+  if (W.trendQ.some(x => x.toLowerCase() === v.toLowerCase())) { if (msg) msg.textContent = 'That one is already in the list.'; return; }
+  if (W.trendQ.length >= TREND_MAX) return;
+  W.trendQ = [...W.trendQ, v]; saveW(); render();
+  setTimeout(() => { const i = $('trend-q'); if (i) i.focus(); }, 0);
+}
+function trendClick(d) {
+  if (d.trdel != null) { W.trendQ = (W.trendQ || []).filter(x => x !== d.trdel); saveW(); render(); return true; }
+  if (d.tradd != null) { trendAdd(d.tradd); const el = $('trend-cmp'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
+  return false;
+}
+// The zip code line on a house's Summary: the house's own zip, the last 90 days.
+const houseZip = h => (String(h.zip || '').match(/^\d{5}$/) || String(h.address || '').match(/\b(\d{5})(?:-\d{4})?\s*$/) || [])[1] || (String(h.zip || '').match(/^\d{5}$/) || [])[0] || '';
+function houseZipHTML(h) {
+  const z = houseZip(h), st = houseState(h); if (!z || !st) return '';
+  let a = null;
+  if (S.demo || S.sample) a = { ...SAMPLE_ZIP, q: z, name: z };
+  else { const r = taCompare(st, [z]); a = r && typeof r === 'object' ? r.results[0] : null; }
+  if (!a || a.missing || !a.sale) return '';
+  return `<div class="fd ${a.thin ? 'info' : 'ok'}" style="margin-top:12px"><span><b>In zip code ${esc(z)}${a.sample ? ' (sample numbers)' : ''}</b>Homes sold for a median ${money(a.sale)}${a.saleYoY != null ? ', ' + pctWord(a.saleYoY) : ''}, and took a median ${Math.round(a.days)} days to sell, over the ${periodText(a)}.${a.thin ? ' Few sales, so treat this loosely.' : ''}</span></div>`;
+}
+
+// Free website page: the state, then counties, zip codes and towns.
 function trendsPage() {
   const st = W.state, a = st ? (AREA[areaKey(st, '')] && typeof AREA[areaKey(st, '')] === 'object' ? AREA[areaKey(st, '')] : null) : null;
   if (st && AREA[areaKey(st, '')] === undefined) setTimeout(() => loadArea(st, ''), 0);
   const state = AREA[areaKey(st, '')];
-  const body = !st ? '<p class="k">Choose a state to see how home prices and the pace of sales are moving.</p>'
+  const body = !st ? '<p class="k">Choose a state to start. Then compare zip codes, towns and counties.</p>'
     : a ? `${trendLines(a, stateName(st)).map(([t, d, s]) => `<div class="tline"><b>${t}</b><span>${esc(d)}</span><small>${esc(s)}</small></div>`).join('')}${a.prices && a.prices.state && a.prices.state.points ? `<div class="sparkbox" style="margin-top:10px"><small class="k">Home price index, ${esc(stateName(st))}</small>${sparkSVG(a.prices.state.points)}</div>` : ''}${trendRead(a) ? `<p style="margin:12px 0 0">${esc(trendRead(a))}</p>` : ''}`
     : state === 'loading' ? '<p class="k">Loading the latest numbers…</p>' : `<p class="k">Live trends aren't available ${ON_SITE ? 'right now' : 'in this preview'}. On the live site this shows the latest public numbers for ${esc(stateName(st))}.</p>`;
-  return `${H1('Home price trends', 'How home values and the pace of sales are moving, from public data updated monthly. Add a house in the portal to see its county.', ' ')}
-   <section class="card">${wStateField()}<div style="margin-top:14px">${body}</div>
-   <p class="k" style="margin:14px 0 0;font-size:13px">Sources: FHFA House Price Index (U.S. Federal Housing Finance Agency), via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>, and listing data from <a href="https://www.redfin.com/news/data-center/" target="_blank" rel="noopener">Redfin</a>, a national real estate brokerage. Area trends describe many homes, not any one house.</p></section>`;
+  return `${H1('Home price trends', 'How prices and the pace of sales are moving: your state, then the counties, zip codes and towns you\'re looking at. Public data, updated monthly.', ' ')}
+   <div class="stack">
+   <section class="card">${wStateField()}<h2 style="font-size:20px;margin:16px 0 4px">${st ? esc(stateName(st)) + ' overall' : 'Your state'}</h2><div>${body}</div></section>
+   ${st ? trendCompareHTML(st) : ''}
+   ${st ? `<section class="card"><details${(W.trendQ || []).length ? '' : ' open'}><summary class="sum" style="font-size:18px;font-weight:600">Every county in ${esc(stateName(st))}</summary><div style="margin-top:10px">${countyTableHTML(st)}</div></details></section>` : ''}
+   <p class="k" style="margin:0;font-size:13px">Sources: FHFA House Price Index (U.S. Federal Housing Finance Agency), via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>, and sales and listing data from <a href="https://www.redfin.com/news/data-center/" target="_blank" rel="noopener">Redfin</a>, a national real estate brokerage. Area numbers describe many homes, not any one house, and say nothing about who lives there.</p></div>`;
 }

@@ -12,7 +12,7 @@ const WDEF = { income: null, car: null, student: null, cards: null, otherDebt: n
   own: 'no', ownPlan: 'sell', homeValue: null, homeBal: null, homePay: null, sellState: '', listPct: 2.76, buyerPct: 2.70, payBuyer: true, transfer: 1,
   titleWho: 'unsure', settle: 1000, attorney: 0, hoaFee: 0, credits: 1, prep: 1500, state: '', buyTransfer: 1, loanTax: 0,
   program: 'conventional', rate: 7.25, taxRate: 1.25, insMo: 150, score: 700, firstTime: true, closing: 3,
-  price: 400000, downPct: 10, term: 30, insYear: 1800, hoa: 0 };
+  price: 400000, downPct: 10, downMode: 'pct', downAmt: null, term: 30, insYear: 1800, hoa: 0 };
 let W;
 try { W = { ...WDEF, ...(JSON.parse(sessionStorage.getItem(WKEY)) || {}) }; } catch (e) { W = { ...WDEF }; }
 const saveW = () => { try { sessionStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) {} };
@@ -49,8 +49,11 @@ function wAfford(limits) {
     closingCostRate: n0(W.closing) / 100, movingBuffer: n0(W.cushion), cashForPurchase: wCash().total, grossMonthlyIncome: n0(W.income) / 12,
     housingRatioLimit: limits[0], debtRatioLimit: limits[1], monthlyDebts: wDebts(), takeHomeMonthly: 1e9, monthlySpending: 0, monthlyCushion: 0 });
 }
+// The down payment, typed as a percent or in dollars.
+const wDownIs = d => { const p = n0(W.price); if (!p) return W.downMode === 'usd' ? 'The dollar amount you plan to put down.' : 'Percent of the price.'; const dd = d == null ? wDown(p) : d; return W.downMode === 'usd' ? (W.downAmt ? `That's ${(dd / p * 100).toFixed(1)}% of the price.` : 'The dollar amount you plan to put down.') : `That's ${money(dd)}.`; };
+const wDown = price => W.downMode === 'usd' ? Math.min(n0(W.downAmt), price) : price * n0(W.downPct) / 100;
 function wPayment() {
-  const price = n0(W.price), down = price * n0(W.downPct) / 100;
+  const price = n0(W.price), down = wDown(price);
   return C.houseCost({ price, annualTax: price * n0(W.taxRate) / 100, insuranceYear: n0(W.insYear), hoaMonthly: n0(W.hoa), sellerCredit: 0 },
     { program: W.program, firstTime: !!W.firstTime, score: n0(W.score), cash: down, cashCovers: 'down payment only', rate: n0(W.rate) / 100, pointsRate: 0, termYears: n0(W.term) || 30,
       fixedFees: DEFAULT_FEES, ownerTitleRate: PLAN.ownerTitle, buyerTransferTaxRate: n0(W.buyTransfer) / 100, loanTaxRate: n0(W.loanTax) / 100, insurancePrepaidMonths: PLAN.insPre, taxDueMonths: 0, insuranceEscrowMonths: PLAN.insEsc,
@@ -257,7 +260,10 @@ function paymentPage() {
   <div class="g2 tool-grid"><section class="card"><div class="stack">
    ${wStateField()}
    ${wf('price', 'Home price', '$', '', '400,000')}
-   <div class="grid2 tight">${wf('downPct', 'Down payment', '%', 'Percent of the price', '10')}${wf('rate', 'Interest rate', '%', rateHint('w'), '7.25')}</div>
+   <div class="f"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:600;font-size:14px">Down payment</span>${wseg('downMode', [['pct', '%'], ['usd', '$']])}</div>
+    ${W.downMode === 'usd' ? fieldN('data-w', 'downAmt', W.downAmt, '<span class="vh">Down payment in dollars</span>', '$', '', '40,000') : fieldN('data-w', 'downPct', W.downPct, '<span class="vh">Down payment as a percent of the price</span>', '%', '', '10')}
+    <small id="p-downnote"><span id="p-downis">${wDownIs()}</span> <b>The down payment is only part of your cash to close.</b> Closing costs and prepaids usually add about 2% to 5% of the price; the total is under Cash to close.</small></div>
+   ${wf('rate', 'Interest rate', '%', rateHint('w'), '7.25')}
    <div class="f"><span style="font-weight:600;font-size:14px">Loan length</span>${wseg('term', [[30, '30 years'], [15, '15 years']])}</div>
    ${progSelect()}
    <div class="grid2 tight">${wf('taxRate', 'Property tax per year', '%', 'Of price. Listings show the real tax bill.', '1.25')}${wf('insYear', 'Homeowners insurance per year', '$', 'Get quotes for real numbers', '1,800')}${wf('hoa', 'HOA or condo dues', 'mo', 'If any', '0')}${scoreSelect()}</div>
@@ -270,6 +276,7 @@ function updatePayment() {
   const out = $('p-out'); if (!out) return;
   if (!W.price) { out.innerHTML = '<div class="k">Monthly payment</div><div class="big" style="color:var(--mute)">$—</div><p style="color:var(--mute);margin:8px 0 0">Enter a price to see the payment.</p>'; return; }
   const r = wPayment(), m = r.monthly, parts = [['Principal and interest', m.principalInterest, 'var(--acc)'], ['Property tax', m.propertyTax, 'var(--brass)'], ['Homeowners insurance', m.insurance, 'color-mix(in srgb,var(--acc) 45%,var(--line))'], [W.program === 'fha' || W.program === 'usda' ? 'Mortgage insurance' : 'PMI', m.pmi, 'var(--warn)'], ['HOA dues', m.hoa, 'var(--mute)']].filter(p => p[1] > 0.5);
+  const dn = $('p-downis'); if (dn) dn.textContent = wDownIs(r.down);
   const mini = $('p-mini'); if (mini) mini.innerHTML = `<span>Per month</span><b>${money(m.total)}</b><span aria-hidden="true">Details ↓</span>`;
   out.innerHTML = `<div class="k">Monthly payment, all in</div><div class="big">${money(m.total)}</div>
   <div class="stackbar" aria-hidden="true">${parts.map(p => `<span style="flex:${p[1]};background:${p[2]}"></span>`).join('')}</div>
@@ -451,6 +458,8 @@ function siteClick(t, d) {
   if (d.unlock) { if (S.demo) exitDemo('pricing'); unlockDlg(d.unlock); return true; }
   if (d.google) { startAccount(A.email || 'google.user@gmail.com'); return true; }
   if (d.renew) { A.pass.autoRenew = !A.pass.autoRenew; saveAcct(); rerender(); return true; }
+  if (trendClick(d)) return true;
+  if (d.wset && d.wset.startsWith('downMode:')) { const to = d.wset.split(':')[1], p = n0(W.price); if (to !== W.downMode && p) { if (to === 'usd') W.downAmt = Math.round(p * n0(W.downPct) / 100); else W.downPct = Math.round(Math.min(n0(W.downAmt), p) / p * 1000) / 10; } W.downMode = to; saveW(); rerender(); return true; }
   if (d.wset) { const [k, v] = d.wset.split(':'); W[k] = isNaN(+v) || v === '' ? v : +v; saveW(); rerender(); return true; }
   if (d.wpay) { W.price = +d.wpay; saveW(); siteGo('payment'); return true; }
   if (d.useequity) { W.own = 'yes'; W.ownPlan = 'sell'; saveW(); siteGo('afford'); return true; }
@@ -469,6 +478,7 @@ function siteClick(t, d) {
   return false;
 }
 function siteSubmit(f) {
+  if (f.id === 'trend-add') { trendAdd($('trend-q').value); return true; }
   if (f.id === 'pk-form') { makePacket(f); return true; }
   if (f.id === 'pay-form') { const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
   if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } startAccount(em); return true; }

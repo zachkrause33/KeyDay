@@ -1,0 +1,26 @@
+# Refreshes data/areas/ (home sales by zip code and town, from Redfin's Data Center) once a month,
+# and whenever you press "Run workflow" on the Actions tab. Redfin's files are large, so this can take 20-40 minutes.
+# The push redeploys the site.
+name: Refresh zip code and town data
+on:
+  schedule:
+    - cron: '41 16 27 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: data-refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/area-refresh.js
+      - run: |
+          git config user.name "market-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/areas
+          git diff --cached --quiet || (git commit -m "Refresh zip code and town data" && git pull --rebase origin main && git push)
