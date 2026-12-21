@@ -13,7 +13,9 @@ const FREE_PLAN = { houses: 1, records: 1, document: 3, question: 3 };
 // AI credits per action, roughly in line with what each costs to run. Exports and calculations are free.
 const AI_COST = { question: 1, proscons: 1, document: 4, records: 8 };
 const AI_WHAT = { question: 'question', proscons: 'pros and cons review', document: 'document read', records: 'public records check' };
-const AI_NOTICE_AT = 0.8; // show a heads-up once 80% of a pass's credits are used
+const AI_NOTICE_AT = 0.8;
+// Homes that fit my budget: area searches per day for a pass holder (each uses one RentCast request; repeats within a day are cached).
+const FIND_PER_DAY = 10; // show a heads-up once 80% of a pass's credits are used
 
 const passById = id => PASSES.find(p => p.id === id) || null;
 function passActive() {

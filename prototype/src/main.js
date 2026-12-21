@@ -16,7 +16,7 @@ const ICONS = {
   firstyear: '<circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   ask: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
 };
-const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', ask: 'ask' };
+const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', find: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', ask: 'ask' };
 const NAV = [['home', 'Home', 'Home', 'home'], ['learn', 'Guide', 'Guide', 'learn'], ['houses', 'Houses', 'Houses', 'houses'], ['file', 'My file', 'My file', 'org'], ['ask', 'Ask Keyday', 'Ask', 'ask']];
 let view = 'home';
 const navBtn = (id, label, cur, icon) => `<button type="button" class="nav" data-go="${id}"${cur ? ' aria-current="page"' : ''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon || id]}</svg>${label}</button>`;
@@ -45,7 +45,7 @@ function render() {
   drawNav(); drawSiteHead(); lastFind = [];
   if (mode === 'site') { $('view').innerHTML = siteView(); afterSite(); return; }
   if (!S.onboarded) { $('view').innerHTML = onboarding(); return; }
-  const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
+  const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, find: findView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
   $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><label class="demostage">See step <select data-demostage="1" aria-label="See the sample at a different step">${STAGES.map((x, i) => `<option value="${x.id}"${x.id === S.stage ? ' selected' : ''}>${i + 1}. ${x.name}</option>`).join('')}</select></label><span class="row"><button type="button" class="btn sm" data-exitdemo="1"><span class="wide-only">Back to the website</span><span class="narrow-only">Exit</span></button><button type="button" class="btn sm pri" data-site="signin"><span class="wide-only">Try it free on your first house</span><span class="narrow-only">Try it free</span></button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
   if (view === 'ask') initAsk();
@@ -194,6 +194,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'g-q') { const q = t.value.toLowerCase(); document.querySelectorAll('.gl').forEach(el => el.classList.toggle('hidden', !!q && !el.dataset.txt.includes(q))); return; }
   if (t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'date') return;
+  if (findInput(t)) return;
   const k = setField(t); if (k === undefined) return; save(); liveUpdate(k);
 });
 document.addEventListener('change', e => {
@@ -202,6 +203,7 @@ document.addEventListener('change', e => {
   if (t.id === 'restore-file') { if (t.files && t.files[0]) restoreFile(t.files[0]); t.value = ''; return; }
   if (t.id === 'rd-file') { if (t.files && t.files.length) readDocument({ files: [...t.files] }); return; }
   if (t.id === 'rd-le') { drawCdCompare(); return; }
+  if (findInput(t)) return;
   if (t.dataset.w != null && t.type === 'text') return; // already applied on input; re-drawing here would swallow the next click
   const k = setField(t);
   if (k !== undefined) { save(); if (k === 'later') setTimeout(rerender, 0); else liveUpdate(k); }
@@ -217,6 +219,7 @@ document.addEventListener('click', e => {
   if (t.id === 'dlg-yes') { const f = pendingYes; closeDlg(); if (f) f(); return; }
   if (t.id === 'dlg-x') { closeDlg(); return; }
   if (rateClick(d)) return;
+  if (findClick(d)) return;
   if (dealClick(d)) return;
   if (d.useopt) { const [hid, id] = d.useopt.split(':'); useOption(hid, id); return; }
   if (d.tourgo) { tourStep += +d.tourgo; showStep(); return; }
@@ -325,7 +328,7 @@ else if (GROUP[start] && canPortal()) { view = start; mode = 'portal'; render();
 else if (GROUP[start]) siteGo('signin');
 else siteGo('');
 loadRates();
-window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; } }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
+window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">Keyday website</button>'; foot.appendChild(w); }
 applyTextSize();

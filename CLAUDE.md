@@ -69,11 +69,16 @@ The running plan, decisions and launch checklist live in "Keyday: automation and
 - UX review fixes: after a counter, offer options stay between the buyer's last offer and the seller's counter (plus "stand firm" and "their price with more credit"); credit options never exceed the loan's limit; the live decision card comes first and the options fold under "Help me think it through"; recording "accepted" asks for confirmation that both sides signed; "Undo the last entry" and "Change this answer" everywhere; earnest money is the first deal step and steps sort by deadline; ticking a date in Deadlines updates the tracker; repair requests take any amount and use the Repairs tab's choices; appraisal reconsideration; outcome buttons are neutral; compact sample bar and stepper on phones.
 - The sample portal has a "See step" picker in the demo bar (`sampleAt(stage)` in `core.js`), filled in for all six steps, including a deal mid-way and one ready to close.
 
+## Built (Dec 21, 2026)
+
+- Homes that fit my budget: `api/homes.js` (RentCast `/listings/sale`, one request per area, cached 24 hours at Vercel's edge, 40 a day per visitor, no agent or office names passed on) and `prototype/src/findhomes.js` (portal page `#find`, reached from Houses → "Find homes that fit"). The budget defaults to the comfortable payment from Money; each area's top price comes from the engine; each house gets its own true monthly and cash to close; Fits / Stretch labels; sorted by monthly cost only; "Add to my houses" (no automatic records check, so no AI credits spent). Pass holders only, checked in the browser; `FIND_PER_DAY` (10 area searches a day) is in `plans.js`. The sample portal and the Claude artifact show sample listings. The free "What can I afford?" result has a teaser that opens the search for pass holders and the pricing page for everyone else. Tests: `test/homes.test.js`.
+- Still to do for it: move the pass check and the daily limit to the server with accounts (step 4), confirm RentCast's display terms, and a paid RentCast plan before launch (the free plan's 50 requests a month won't cover it).
+
 ## Agreed but not built yet
 
 - Optional, low priority (Zach): add a free FRED API key as the GitHub secret `FRED_API_KEY` for daily rates by loan type; then check Optimal Blue's commercial-use terms.
 
-### Homes that fit my budget (paid only, agreed Dec 21, 2026)
+### Homes that fit my budget: built Dec 21, 2026 (see "Built (Dec 21, 2026)"); notes kept here for the design
 
 A reverse search: start from what the buyer can afford each month, all-in, and show houses for sale that fit. The point is that most buyers only count principal and interest; this counts taxes, insurance, mortgage insurance and HOA too, before they ever talk to an agent or lender.
 
@@ -123,9 +128,11 @@ Not adding: neighbor owner names (privacy, fair housing) and "fair price" / offe
 | `prototype/src/trends.js` | Home price trends card and free page |
 | `prototype/src/rates.js` | Today's rate in every calculator, and its explainer |
 | `prototype/src/scorecard.js` | Per-house scorecard |
+| `prototype/src/findhomes.js` | Homes that fit my budget (pass holders) |
 | `prototype/src/statedata.js` | State table: tax rate, insurance average, transfer tax and who pays, mortgage recording tax, reassessment on sale |
 | `lib/address.js` | Reads an address out of a Zillow, Redfin, Realtor.com or Trulia link |
 | `api/lookup.js` | RentCast property lookup |
+| `api/homes.js` | RentCast sale listings for one area and price range (Homes that fit my budget) |
 | `api/ai.js` | Claude API for document reading, pros and cons, questions |
 | `api/research.js` | Claude with web search for public records per house |
 | `api/status.js` | Which features are switched on |

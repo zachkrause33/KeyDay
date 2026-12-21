@@ -437,6 +437,14 @@ ul.plain{margin:4px 0 0;padding-left:20px}ul.plain li{margin:4px 0}
 .narrow-only{display:none}
 @media (max-width:640px){.wide-only{display:none}.narrow-only{display:inline}}
 
+/* Homes that fit my budget */
+.fh-card{padding:16px 18px}
+.fh-parts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--mute)}
+.fh-parts b{color:var(--ink,inherit);font-weight:600}
+.findteaser{display:flex;flex-direction:column;gap:4px;margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;font-size:14px}
+.findteaser span{color:var(--mute)}
+.findteaser .btn{align-self:flex-start;margin-top:4px}
+
 </style>
 
 <header id="site-head" class="sh"></header>
@@ -1012,7 +1020,9 @@ const FREE_PLAN = { houses: 1, records: 1, document: 3, question: 3 };
 // AI credits per action, roughly in line with what each costs to run. Exports and calculations are free.
 const AI_COST = { question: 1, proscons: 1, document: 4, records: 8 };
 const AI_WHAT = { question: 'question', proscons: 'pros and cons review', document: 'document read', records: 'public records check' };
-const AI_NOTICE_AT = 0.8; // show a heads-up once 80% of a pass's credits are used
+const AI_NOTICE_AT = 0.8;
+// Homes that fit my budget: area searches per day for a pass holder (each uses one RentCast request; repeats within a day are cached).
+const FIND_PER_DAY = 10; // show a heads-up once 80% of a pass's credits are used
 
 const passById = id => PASSES.find(p => p.id === id) || null;
 function passActive() {
@@ -1846,7 +1856,7 @@ function housesView() {
   }).join('');
   return `${H1('Houses', 'Every house you\'re considering, with its full monthly cost, pros and cons, documents, an offer plan and its repair list.')}
   ${S.houses.length ? housesStrip() : ''}
-  <div class="row" style="justify-content:space-between;margin-bottom:14px">${S.houses.some(x => x.status === 'passed') || S.houses.length > 4 ? `<div class="row" role="group" aria-label="Filter">${[['active', 'Active'], ['favorite', 'Top contenders'], ['passed', 'Passed'], ['all', 'All']].map(([k, l]) => `<button type="button" class="chipbtn" data-hfilter="${k}"${houseFilter === k ? ' aria-current="true"' : ''}>${l}</button>`).join('')}</div>` : '<span></span>'}<div class="row">${S.houses.length > 1 ? `<div class="seg" role="group" aria-label="View">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => `<button type="button" data-hview="${k}" aria-pressed="${hView === k}" class="${hView === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}${S.houses.length ? '<button type="button" class="btn" data-packet="">Tour packet</button>' : ''}${S.houses.length > 1 ? '<button type="button" class="btn" data-go="compare">Compare</button>' : ''}<button type="button" class="btn pri" id="h-add">Add a house</button></div></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:14px">${S.houses.some(x => x.status === 'passed') || S.houses.length > 4 ? `<div class="row" role="group" aria-label="Filter">${[['active', 'Active'], ['favorite', 'Top contenders'], ['passed', 'Passed'], ['all', 'All']].map(([k, l]) => `<button type="button" class="chipbtn" data-hfilter="${k}"${houseFilter === k ? ' aria-current="true"' : ''}>${l}</button>`).join('')}</div>` : '<span></span>'}<div class="row">${S.houses.length > 1 ? `<div class="seg" role="group" aria-label="View">${[['cards', 'Cards'], ['table', 'Table']].map(([k, l]) => `<button type="button" data-hview="${k}" aria-pressed="${hView === k}" class="${hView === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}${S.houses.length ? '<button type="button" class="btn" data-packet="">Tour packet</button>' : ''}${S.houses.length > 1 ? '<button type="button" class="btn" data-go="compare">Compare</button>' : ''}<button type="button" class="btn" data-go="find">Find homes that fit</button><button type="button" class="btn pri" id="h-add">Add a house</button></div></div>
   <form class="card hidden" id="h-form" style="margin-bottom:18px"><h2 style="font-size:20px;margin-bottom:12px">Add a house</h2>
    <div class="f lookbox"><label for="a-q">Paste a listing link or type the address</label><div class="row" style="flex-wrap:nowrap"><span class="in" style="flex:1"><input type="text" id="a-q" placeholder="zillow.com/homedetails/… or 123 Main St, Town, PA" autocomplete="off"></span><button type="button" class="btn pri" id="a-look">Look it up</button></div>
    <small id="a-qmsg" aria-live="polite">Zillow, Redfin, Realtor.com and Trulia links work. Keyday reads the address from the link and fills in the rest.</small></div>
@@ -3574,6 +3584,152 @@ function trendsPage() {
    <p class="k" style="margin:14px 0 0;font-size:13px">Sources: FHFA House Price Index (U.S. Federal Housing Finance Agency), via <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>, and listing data from <a href="https://www.redfin.com/news/data-center/" target="_blank" rel="noopener">Redfin</a>, a national real estate brokerage. Area trends describe many homes, not any one house.</p></section>`;
 }
 
+// ================= Homes that fit my budget (pass holders) =================
+// A reverse search: the buyer's all-in monthly budget becomes a top price for each area they type, RentCast lists the
+// homes for sale in that range, and each one gets its own true monthly cost (principal and interest, tax, insurance,
+// mortgage insurance, HOA) and cash to close. Sorted by monthly cost only; never a "best house".
+const FH_TYPES = [['', 'Any home type'], ['Single Family', 'Single family'], ['Townhouse', 'Townhouse'], ['Condo', 'Condo'], ['Multi-Family', 'Two to four units'], ['Manufactured', 'Manufactured']];
+const FH = { busy: false, msg: '', results: null };
+function fhPrefs() {
+  S.find = S.find || {};
+  const f = S.find;
+  if (!Array.isArray(f.areas) || !f.areas.length) f.areas = [{ q: '', st: buyStates()[0] || '' }];
+  return f;
+}
+// The budget: what the buyer typed here, else the comfortable all-in payment from their Money numbers.
+function fhBudget() { const f = fhPrefs(), b = num(f.budget); if (b) return b; const c = comfortPay(); return c ? Math.round(c / 25) * 25 : null; }
+const fhStub = (st, price, hoa) => ({ id: 'fh', address: ', ' + st, state: st, price, tax: 0, ins: null, hoa: hoa || 0, credit: 0, transfer: null, offer: {} });
+// Highest price whose all-in monthly fits the budget in a state, with no HOA (the search goes 10% higher for that).
+function fhCeiling(st, budget) {
+  const at = p => houseCostAt(fhStub(st, p), {}).monthly.total;
+  let lo = 0, hi = 3000000;
+  if (at(hi) <= budget) return hi;
+  for (let i = 0; i < 40 && hi - lo > 250; i++) { const mid = (lo + hi) / 2; if (at(mid) <= budget) lo = mid; else hi = mid; }
+  return Math.floor(lo / 1000) * 1000;
+}
+function fhCost(l) { return houseCostAt({ ...fhStub(l.state, l.price, l.hoa), address: l.address }, {}); }
+const fhLink = l => 'https://www.zillow.com/homes/' + encodeURIComponent(l.address).replace(/%20/g, '-') + '_rb/';
+// Sample listings for the sample portal (and inside a Claude artifact, where the live search can't run).
+function fhSample(area, st, min, max) {
+  const streets = ['Sample Way', 'Example Street', 'Demo Lane', 'Placeholder Road', 'Model Court', 'Test Avenue', 'Mock Drive', 'Specimen Place', 'Draft Circle'];
+  const kinds = [['Single Family', 3, 2, 1650, 1987, 0, 12], ['Townhouse', 3, 2.5, 1520, 2004, 165, 31], ['Single Family', 4, 2.5, 2100, 1978, 0, 6], ['Condo', 2, 2, 1180, 2011, 310, 44],
+    ['Single Family', 3, 1.5, 1400, 1962, 0, 58], ['Townhouse', 2, 1.5, 1300, 1996, 120, 19], ['Single Family', 4, 2, 1890, 1971, 0, 2], ['Single Family', 3, 2, 1560, 1993, 35, 27], ['Townhouse', 3, 2.5, 1740, 2015, 210, 9]];
+  return kinds.map((k, i) => {
+    const price = Math.round((min + (max - min) * (0.15 + i * 0.1)) / 1000) * 1000;
+    const zip = (area.match(/^\d{5}/) || [''])[0], town = zip ? `Sample Town, ${st} ${zip}` : area;
+    return { id: 's' + i, address: `${(i * 37 + 11) % 400 + 2} ${streets[i]}, ${town}`, state: st, price, type: k[0], beds: k[1], baths: k[2], sqft: k[3], year: k[4], hoa: k[5], dom: k[6], sample: true };
+  });
+}
+function fhUsedToday() { const u = A.findUse || {}; return u.day === todayISO() ? u.n || 0 : 0; }
+async function fhSearch() {
+  const f = fhPrefs(), budget = fhBudget();
+  if (!budget) { FH.msg = 'Add your monthly budget first.'; rerender(); return; }
+  const areas = f.areas.map(a => ({ q: String(a.q || '').trim(), st: a.st })).filter(a => a.q);
+  if (!areas.length) { FH.msg = 'Type at least one zip code or city.'; rerender(); return; }
+  if (areas.some(a => !a.st)) { FH.msg = 'Choose a state for each area.'; rerender(); return; }
+  const live = ON_SITE && !S.demo;
+  if (live && fhUsedToday() + areas.length > FIND_PER_DAY) { FH.msg = `You can search ${FIND_PER_DAY} areas a day, and you've used ${fhUsedToday()}. Results you've already seen stay below.`; rerender(); return; }
+  FH.busy = true; FH.msg = ''; rerender();
+  const out = [], notes = [];
+  for (const a of areas) {
+    const zip = /^\d{5}$/.test(a.q), ceiling = fhCeiling(a.st, budget), max = Math.round(ceiling * 1.1 / 1000) * 1000;
+    const min = num(f.min) != null && num(f.min) < max ? num(f.min) : Math.round(ceiling * 0.6 / 1000) * 1000;
+    const label = zip ? `${a.q}, ${a.st}` : `${a.q.replace(/\b\w/g, c => c.toUpperCase())}, ${a.st}`;
+    const note = { label, ceiling, min, max, count: 0 };
+    if (!live) { const s = fhSample(label, a.st, min, max); s.forEach(l => out.push(l)); note.count = s.length; note.sample = true; notes.push(note); continue; }
+    const p = new URLSearchParams({ state: a.st, min, max }); p.set(zip ? 'zip' : 'city', a.q);
+    if (f.beds) p.set('beds', f.beds); if (f.baths) p.set('baths', f.baths); if (f.type) p.set('type', f.type);
+    try {
+      const r = await fetch('/api/homes?' + p.toString()), j = await r.json();
+      if (!r.ok) note.error = j.message || 'The search did not answer.';
+      else if (j.demo) note.error = 'The home search isn\'t switched on yet.';
+      else { j.listings.forEach(l => out.push(l)); note.count = j.listings.length; note.checked = j.checked; }
+    } catch (e) { note.error = 'You seem to be offline.'; }
+    notes.push(note);
+  }
+  if (live) { A.findUse = { day: todayISO(), n: fhUsedToday() + areas.length }; saveAcct(); }
+  const seen = new Set(), list = [];
+  for (const l of out) {
+    const k = l.address.toLowerCase(); if (seen.has(k)) continue; seen.add(k);
+    const c = fhCost(l), total = c.monthly.total;
+    const fit = total <= budget ? 'fits' : total <= budget * 1.1 ? 'stretch' : null;
+    if (fit) list.push({ ...l, c, total, fit });
+  }
+  list.sort((x, y) => x.total - y.total);
+  FH.results = { budget, notes, list, at: todayISO() }; FH.busy = false; rerender();
+}
+function fhAdd(i) {
+  const l = FH.results && FH.results.list[i]; if (!l) return;
+  if (S.houses.some(h => (h.address || '').toLowerCase() === l.address.toLowerCase())) { go('houses', { house: S.houses.find(h => (h.address || '').toLowerCase() === l.address.toLowerCase()).id }); return; }
+  if (!houseAllowed()) { needPassDlg(); return; }
+  const h = { id: uid('h'), address: l.address, price: l.price, tax: 0, ins: null, hoa: l.hoa || 0, beds: l.beds || undefined, baths: l.baths || undefined, sqft: l.sqft || undefined, year: l.year || undefined,
+    dom: l.dom != null ? l.dom : undefined, county: l.county || undefined, state: l.state || undefined, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [],
+    zillow: l.sample ? '' : safeUrl(fhLink(l)), mls: '', from: 'find' };
+  if (h.hoa) h.hoaSrc = 'listing';
+  S.houses.push(h); save(); FH.msg = `Added ${l.address} to your houses. Open it to run its public records check.`; rerender();
+}
+function fhResultHTML(l, i) {
+  const m = l.c.monthly, cash = l.c.cashToClose, have = usableCash(), short = cash > have;
+  const inList = S.houses.some(h => (h.address || '').toLowerCase() === l.address.toLowerCase());
+  const facts = [l.beds && l.beds + ' bed', l.baths && l.baths + ' bath', l.sqft && l.sqft.toLocaleString('en-US') + ' sq ft', l.year && 'built ' + l.year, l.type && ((FH_TYPES.find(x => x[0] === l.type) || [0, l.type])[1]), l.dom != null && `${l.dom} day${l.dom === 1 ? '' : 's'} on market`].filter(Boolean).join(' · ');
+  const parts = [['Principal and interest', m.principalInterest], ['Property tax', m.propertyTax], ['Insurance', m.insurance + (m.flood || 0)], ['Mortgage insurance', m.pmi], ['HOA', m.hoa]].filter(p => p[1] > 0.5);
+  return `<div class="card fh-card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${esc(l.address)}</b><div class="k" style="margin-top:2px">${esc(facts)}</div></div>
+   <span class="fit ${l.fit === 'fits' ? 'ok' : 'warn'}">${l.fit === 'fits' ? 'Fits' : 'Stretch'}</span></div>
+   <div class="row" style="gap:18px;margin:10px 0 6px;align-items:baseline;flex-wrap:wrap"><span style="font:700 26px Fraunces,Inter,sans-serif">${money(l.total)}<small style="font:500 14px Inter;color:var(--mute)">/month all in</small></span><span>${money(l.price)} price</span><span class="${short ? 'warn-t' : ''}">${money(cash)} to close${short ? ` (${money(cash - have)} more than you have)` : ''}</span></div>
+   <div class="fh-parts">${parts.map(p => `<span>${p[0]} <b>${money(p[1])}</b></span>`).join('')}</div>
+   <div class="row" style="margin-top:10px">${inList ? `<button type="button" class="btn sm" data-fhadd="${i}">In your houses</button>` : `<button type="button" class="btn sm pri" data-fhadd="${i}">Add to my houses</button>`}${l.sample ? '' : `<a class="btn sm" href="${esc(fhLink(l))}" target="_blank" rel="noopener">See the listing</a>`}</div></div>`;
+}
+function findLocked() {
+  return `${H1('Homes that fit my budget', 'Homes for sale that fit what you can pay each month, all in.')}
+  <div class="card" style="max-width:720px"><p style="margin-top:0">Most people shop by price and only count the mortgage. This search starts from your whole monthly budget, with taxes, insurance, mortgage insurance and HOA included, and shows homes for sale in the areas you choose that actually fit, before you talk to an agent or lender.</p>
+  <p class="k">Included with a pass, for every area you search.</p><div class="row"><button type="button" class="btn pri" data-unlock="1">See passes</button><button type="button" class="btn" data-go="houses">Back to houses</button></div></div>`;
+}
+function findView() {
+  if (!S.demo && !hasPass()) return findLocked();
+  const f = fhPrefs(), b = fhBudget(), auto = !num(f.budget) && b, sts = Object.keys(STATE_DATA);
+  const stSel = (a, i) => `<select data-fharea="st:${i}" aria-label="State for area ${i + 1}" style="max-width:110px">${a.st ? '' : '<option value="">State</option>'}${sts.map(c => `<option value="${c}"${c === a.st ? ' selected' : ''}>${c}</option>`).join('')}</select>`;
+  const dp = S.nums.downPct, prog = { conventional: 'Conventional', fha: 'FHA', va: 'VA', usda: 'USDA' }[S.nums.program] || S.nums.program;
+  const R = FH.results;
+  return `${H1('Homes that fit my budget', 'Homes for sale that fit your whole monthly payment: principal and interest, property tax, insurance, mortgage insurance and HOA. Sorted by monthly cost only.')}
+  <section class="card" style="margin-bottom:16px"><div class="grid2">
+   <label class="f">Your all-in monthly budget<span class="in"><i>$</i><input type="text" inputmode="decimal" data-find="budget" value="${num(f.budget) ? num(f.budget).toLocaleString('en-US') : ''}" placeholder="${b ? b.toLocaleString('en-US') : '2,500'}"></span>
+    <small>${auto ? `From your Money numbers: the comfortable payment, about ${money(b)}. Type a number to change it.` : b ? 'Your own number. Clear it to use the comfortable payment from your Money numbers.' : 'Add your income and savings in Money to fill this in, or type a number.'}</small></label>
+   <div class="f"><span style="font-weight:600;font-size:14px">Your loan</span><p style="margin:6px 0 0">${esc(prog)} · ${dp ? dp + '% down' : 'your savings toward the down payment'} · ${rateUsed()}% rate · ${money(usableCash())} for buying</p><small><button type="button" class="term" data-go="money">Change these in Money</button></small></div>
+  </div>
+  <div class="f" style="margin-top:14px"><span style="font-weight:600;font-size:14px">Where to look <small class="k">(up to 3 zip codes or cities)</small></span>
+   ${f.areas.map((a, i) => `<div class="row" style="flex-wrap:nowrap;margin-top:8px"><span class="in" style="flex:1"><input type="text" data-fharea="q:${i}" value="${esc(a.q || '')}" placeholder="Zip code or city" aria-label="Area ${i + 1}"></span>${stSel(a, i)}${f.areas.length > 1 ? `<button type="button" class="btn sm" data-fhdel="${i}" aria-label="Remove area ${i + 1}">Remove</button>` : ''}</div>`).join('')}
+   ${f.areas.length < 3 ? '<button type="button" class="term" data-fhmore="1" style="margin-top:8px">+ Add another area</button>' : ''}</div>
+  <div class="grid2" style="margin-top:14px"><label class="f">Bedrooms, at least<select data-find="beds"><option value="">Any</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${String(f.beds) === String(n) ? ' selected' : ''}>${n}+</option>`).join('')}</select></label>
+   <label class="f">Bathrooms, at least<select data-find="baths"><option value="">Any</option>${[1, 1.5, 2, 3].map(n => `<option value="${n}"${String(f.baths) === String(n) ? ' selected' : ''}>${n}+</option>`).join('')}</select></label>
+   <label class="f">Home type<select data-find="type">${FH_TYPES.map(([v, l]) => `<option value="${v}"${(f.type || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+   <label class="f">Lowest price <small class="k">(optional)</small><span class="in"><i>$</i><input type="text" inputmode="decimal" data-find="min" value="${num(f.min) ? num(f.min).toLocaleString('en-US') : ''}" placeholder="60% of your top price"></span></label></div>
+  <div class="row" style="margin-top:14px;align-items:center"><button type="button" class="btn pri" data-fhgo="1"${FH.busy ? ' disabled' : ''}>${FH.busy ? 'Searching…' : 'Find homes that fit'}</button>${ON_SITE && !S.demo ? `<small class="k">${Math.max(0, FIND_PER_DAY - fhUsedToday())} of ${FIND_PER_DAY} area searches left today</small>` : ''}</div>
+  ${FH.msg ? `<p class="${/^Added/.test(FH.msg) ? 'ok-t' : 'warn-t'}" role="status" style="margin:10px 0 0">${esc(FH.msg)}</p>` : ''}</section>
+  ${R ? `<section aria-live="polite">${R.notes.map(n => `<p style="margin:0 0 6px">${n.error ? `<span class="warn-t">${esc(n.label)}: ${esc(n.error)}</span>` : `<b>${esc(n.label)}</b>: about <b>${money(n.ceiling)}</b> fits ${money(R.budget)}/month with no HOA. Searched ${money(n.min)} to ${money(n.max)}, ${n.count} for sale.`}</p>`).join('')}
+   ${R.notes.some(n => n.sample) ? '<p class="fd info" style="margin:8px 0"><span><b>Sample listings.</b> On the live site these are real homes for sale in the areas you choose.</span></p>' : ''}
+   <p class="k" style="margin:8px 0 14px">${R.list.length ? (() => { const a = R.list.filter(x => x.fit === 'fits').length, z = R.list.length - a; return `${a} ${a === 1 ? 'fits' : 'fit'} your budget${z ? ` and ${z} ${z === 1 ? 'is a stretch' : 'are a stretch'} (up to 10% over)` : ''}. `; })() : 'Nothing fits in these areas and filters yet. Try another area, fewer bedrooms, or check your budget in Money. '}Taxes use your state's rate for a new buyer until the house's own records come in; insurance uses the state average.</p>
+   <div class="stack" style="gap:12px">${R.list.map(fhResultHTML).join('')}</div>
+   <p class="k" style="margin-top:14px">Every number is an estimate; your lender's word is final. Listings come from RentCast and can be a day old. ${BRAND} doesn't pick or rank homes; the order is monthly cost only.</p></section>` : ''}`;
+}
+function findInput(t) {
+  const d = t.dataset || {};
+  if (d.find) { const f = fhPrefs(); f[d.find] = t.value; save(); return true; }
+  if (d.fharea) { const [k, i] = d.fharea.split(':'), f = fhPrefs(); if (f.areas[+i]) f.areas[+i][k] = t.value.slice(0, 40); save(); return true; }
+  return false;
+}
+function findClick(d) {
+  if (d.fhgo) { fhSearch(); return true; }
+  if (d.fhadd != null) { fhAdd(+d.fhadd); return true; }
+  if (d.fhmore) { const f = fhPrefs(); if (f.areas.length < 3) f.areas.push({ q: '', st: f.areas[f.areas.length - 1].st || '' }); save(); rerender(); return true; }
+  if (d.fhdel != null) { const f = fhPrefs(); f.areas.splice(+d.fhdel, 1); save(); rerender(); return true; }
+  if (d.findfrom) { // from the free affordability tool
+    if (canPortal() && hasPass()) { fhPrefs().budget = Number(d.findfrom) || ''; if (W.state) fhPrefs().areas[0].st = fhPrefs().areas[0].st || W.state; save(); go('find'); }
+    else siteGo('pricing');
+    return true;
+  }
+  return false;
+}
+
 // ---------------- Today's mortgage rates ----------------
 // The calculators start from today's average rate for the chosen loan type (api/rates.js, public data via FRED),
 // until the buyer types their own rate or picks a lender's quote. Without live data, a planning guess is used and labeled.
@@ -3949,7 +4105,8 @@ function updateAfford() {
   ${left > 1000 ? `<div class="kv"><span>Left over after closing</span><b>${money(left)}</b></div>` : ''}
   <p class="k" style="margin:12px 0 0">"Comfortable" keeps housing near 25% and all debts near 36% of income. "May allow" uses common lender limits of 28% and 43%. A ${T('preapproval', 'pre-approval')} gives you the real number.</p>
   <div id="w-flags"></div>
-  <button type="button" class="btn" data-wpay="${Math.round(lo.price / 5000) * 5000}" style="width:100%;margin-top:14px">See the monthly payment at ${money(Math.round(lo.price / 5000) * 5000)}</button>`;
+  <button type="button" class="btn" data-wpay="${Math.round(lo.price / 5000) * 5000}" style="width:100%;margin-top:14px">See the monthly payment at ${money(Math.round(lo.price / 5000) * 5000)}</button>
+  <div class="findteaser"><b>See homes for sale that fit ${money(lo.monthly)}/month, all in</b><span>Taxes, insurance, mortgage insurance and HOA counted for every house, in the areas you choose.</span><button type="button" class="btn sm" data-findfrom="${Math.round(lo.monthly)}">${canPortal() && hasPass() ? 'Find homes that fit' : 'Included with a pass'}</button></div>`;
   drawFindings($('w-flags'), hi.findings.filter(f => f.id !== 'housing-guide' && f.id !== 'dti-guide'), 'w');
 }
 
@@ -4024,7 +4181,7 @@ function guideSteps() {
 
 // ---------- Pricing ----------
 const FREE_LIST = ['What can I afford? (income, debts, savings, retirement, equity)', 'Monthly payment estimator', 'Home equity and sale calculator', 'Step-by-step guide to all six stages', '11 plain-English explainers and a glossary', 'Questions to ask your agent, lender and inspector'];
-const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
+const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Homes for sale that fit your all-in monthly budget, in the areas you choose', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;margin-top:3px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function pricingPage() {
   const passCard = p => `<section class="card plan${p.best ? ' best' : ''}"><div class="row" style="justify-content:space-between"><div class="k">${p.label}</div>${p.best ? '<span class="pill brass">Most buyers</span>' : ''}</div>
@@ -4159,7 +4316,7 @@ const ICONS = {
   firstyear: '<circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   ask: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
 };
-const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', ask: 'ask' };
+const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', find: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', ask: 'ask' };
 const NAV = [['home', 'Home', 'Home', 'home'], ['learn', 'Guide', 'Guide', 'learn'], ['houses', 'Houses', 'Houses', 'houses'], ['file', 'My file', 'My file', 'org'], ['ask', 'Ask Keyday', 'Ask', 'ask']];
 let view = 'home';
 const navBtn = (id, label, cur, icon) => `<button type="button" class="nav" data-go="${id}"${cur ? ' aria-current="page"' : ''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon || id]}</svg>${label}</button>`;
@@ -4188,7 +4345,7 @@ function render() {
   drawNav(); drawSiteHead(); lastFind = [];
   if (mode === 'site') { $('view').innerHTML = siteView(); afterSite(); return; }
   if (!S.onboarded) { $('view').innerHTML = onboarding(); return; }
-  const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
+  const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, find: findView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
   $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><label class="demostage">See step <select data-demostage="1" aria-label="See the sample at a different step">${STAGES.map((x, i) => `<option value="${x.id}"${x.id === S.stage ? ' selected' : ''}>${i + 1}. ${x.name}</option>`).join('')}</select></label><span class="row"><button type="button" class="btn sm" data-exitdemo="1"><span class="wide-only">Back to the website</span><span class="narrow-only">Exit</span></button><button type="button" class="btn sm pri" data-site="signin"><span class="wide-only">Try it free on your first house</span><span class="narrow-only">Try it free</span></button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
   if (view === 'ask') initAsk();
@@ -4337,6 +4494,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'g-q') { const q = t.value.toLowerCase(); document.querySelectorAll('.gl').forEach(el => el.classList.toggle('hidden', !!q && !el.dataset.txt.includes(q))); return; }
   if (t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'date') return;
+  if (findInput(t)) return;
   const k = setField(t); if (k === undefined) return; save(); liveUpdate(k);
 });
 document.addEventListener('change', e => {
@@ -4345,6 +4503,7 @@ document.addEventListener('change', e => {
   if (t.id === 'restore-file') { if (t.files && t.files[0]) restoreFile(t.files[0]); t.value = ''; return; }
   if (t.id === 'rd-file') { if (t.files && t.files.length) readDocument({ files: [...t.files] }); return; }
   if (t.id === 'rd-le') { drawCdCompare(); return; }
+  if (findInput(t)) return;
   if (t.dataset.w != null && t.type === 'text') return; // already applied on input; re-drawing here would swallow the next click
   const k = setField(t);
   if (k !== undefined) { save(); if (k === 'later') setTimeout(rerender, 0); else liveUpdate(k); }
@@ -4360,6 +4519,7 @@ document.addEventListener('click', e => {
   if (t.id === 'dlg-yes') { const f = pendingYes; closeDlg(); if (f) f(); return; }
   if (t.id === 'dlg-x') { closeDlg(); return; }
   if (rateClick(d)) return;
+  if (findClick(d)) return;
   if (dealClick(d)) return;
   if (d.useopt) { const [hid, id] = d.useopt.split(':'); useOption(hid, id); return; }
   if (d.tourgo) { tourStep += +d.tourgo; showStep(); return; }
@@ -4468,7 +4628,7 @@ else if (GROUP[start] && canPortal()) { view = start; mode = 'portal'; render();
 else if (GROUP[start]) siteGo('signin');
 else siteGo('');
 loadRates();
-window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; } }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
+window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">Keyday website</button>'; foot.appendChild(w); }
 applyTextSize();

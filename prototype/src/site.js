@@ -226,7 +226,8 @@ function updateAfford() {
   ${left > 1000 ? `<div class="kv"><span>Left over after closing</span><b>${money(left)}</b></div>` : ''}
   <p class="k" style="margin:12px 0 0">"Comfortable" keeps housing near 25% and all debts near 36% of income. "May allow" uses common lender limits of 28% and 43%. A ${T('preapproval', 'pre-approval')} gives you the real number.</p>
   <div id="w-flags"></div>
-  <button type="button" class="btn" data-wpay="${Math.round(lo.price / 5000) * 5000}" style="width:100%;margin-top:14px">See the monthly payment at ${money(Math.round(lo.price / 5000) * 5000)}</button>`;
+  <button type="button" class="btn" data-wpay="${Math.round(lo.price / 5000) * 5000}" style="width:100%;margin-top:14px">See the monthly payment at ${money(Math.round(lo.price / 5000) * 5000)}</button>
+  <div class="findteaser"><b>See homes for sale that fit ${money(lo.monthly)}/month, all in</b><span>Taxes, insurance, mortgage insurance and HOA counted for every house, in the areas you choose.</span><button type="button" class="btn sm" data-findfrom="${Math.round(lo.monthly)}">${canPortal() && hasPass() ? 'Find homes that fit' : 'Included with a pass'}</button></div>`;
   drawFindings($('w-flags'), hi.findings.filter(f => f.id !== 'housing-guide' && f.id !== 'dti-guide'), 'w');
 }
 
@@ -301,7 +302,7 @@ function guideSteps() {
 
 // ---------- Pricing ----------
 const FREE_LIST = ['What can I afford? (income, debts, savings, retirement, equity)', 'Monthly payment estimator', 'Home equity and sale calculator', 'Step-by-step guide to all six stages', '11 plain-English explainers and a glossary', 'Questions to ask your agent, lender and inspector'];
-const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
+const PAID_LIST = ['Everything saved to your account, on any device', 'Unlimited houses, each with a full cost sheet and monthly mock-up', 'Homes for sale that fit your all-in monthly budget, in the areas you choose', 'Each house at different prices and down payments', 'Side-by-side house comparison and spreadsheet export', 'Tour packet: a Word document or PowerPoint of your houses for showings and drive-bys', 'Offer planner: counteroffers, seller credits, who pays what', 'Lending-rule checks, like seller-credit limits', 'Loan Estimate comparison across lenders', 'Contract deadline tracker', 'Upload PDFs: Keyday explains them and fills in your tools', 'Ask Keyday about your own purchase', 'Your team, documents, selling and first-year plans'];
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;margin-top:3px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function pricingPage() {
   const passCard = p => `<section class="card plan${p.best ? ' best' : ''}"><div class="row" style="justify-content:space-between"><div class="k">${p.label}</div>${p.best ? '<span class="pill brass">Most buyers</span>' : ''}</div>
