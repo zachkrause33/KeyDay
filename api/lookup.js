@@ -42,6 +42,7 @@ module.exports = async (req, res) => {
       address: p.formattedAddress || l.formattedAddress || parsed.full,
       price: l.status === 'Active' ? num(l.price) : null, lastListPrice: l.status && l.status !== 'Active' ? num(l.price) : null, listingStatus: l.status || null, daysOnMarket: num(l.daysOnMarket), listedDate: l.listedDate || null,
       beds: num(p.bedrooms ?? l.bedrooms), baths: num(p.bathrooms ?? l.bathrooms), sqft: num(p.squareFootage ?? l.squareFootage), year: num(p.yearBuilt ?? l.yearBuilt),
+      sqftListing: num(l.squareFootage), sqftRecords: num(p.squareFootage), lat: num(p.latitude ?? l.latitude), lng: num(p.longitude ?? l.longitude), zip: p.zipCode || l.zipCode || null, propertyType: p.propertyType || l.propertyType || null,
       lot: num(p.lotSize ?? l.lotSize), type: p.propertyType || l.propertyType || null,
       tax: taxYears.length ? num(taxYears[0].total) : null, taxYear: taxYears.length ? taxYears[0].year : null,
       hoa: num(p.hoa && p.hoa.fee) ?? num(l.hoa && l.hoa.fee),

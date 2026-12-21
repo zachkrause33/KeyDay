@@ -41,15 +41,20 @@ function houseDetail(h) {
   const o = h.offer || {}, cont = o.cont || {};
   const facts = [h.beds && h.beds + ' bed', h.baths && h.baths + ' bath', h.sqft && Number(h.sqft).toLocaleString('en-US') + ' sq ft', h.year && 'built ' + h.year, h.sqft && h.price && money(h.price / h.sqft) + ' per sq ft'].filter(Boolean).join(' · ');
   let body = '';
-  if (houseTab === 'summary') body = `<div class="g2">
+  if (houseTab === 'summary') { if (S.demo || S.sample) sampleChecks(h); else if (ON_SITE && !h.fema && !h.comps && !CHK_BUSY.has(h.id) && (h.lat != null || /\d/.test(h.address || ''))) setTimeout(() => houseChecks(h), 0); }
+  const fold = (id, title, sum, inner) => `<details class="fold card" id="${id}"${window.innerWidth > 900 ? ' open' : ''}><summary><span class="fold-t">${title}</span><span class="fold-s">${esc(sum)}</span></summary><div class="fold-b">${inner}</div></details>`;
+  const nestFold = (id, title, sum, card) => `<details class="fold nest card" id="${id}"${window.innerWidth > 900 ? ' open' : ''}><summary><span class="fold-t">${title}</span><span class="fold-s">${esc(sum)}</span></summary><div class="fold-b">${card}</div></details>`;
+  if (houseTab === 'summary') body = `${flagsCardHTML(h)}<div class="g2" style="margin-top:18px">
    <section class="card"><h2 style="font-size:19px;margin-bottom:12px">The numbers</h2><div class="grid2 tight">
     ${hf(h, 'price', 'List price', '$')}${hf(h, 'tax', 'Property tax per year', '$')}${hf(h, 'hoa', 'HOA per month', '$')}${hf(h, 'ins', 'Insurance per year', '$', 'Blank uses the assumption in Money', Number((S.nums.insMo || 0) * 12).toLocaleString('en-US'))}</div>
     <details style="margin-top:12px"><summary class="sum">More details</summary><div class="grid2 tight" style="margin-top:8px">${hf(h, 'transfer', T('transfer', 'Transfer tax') + ' you pay', '%', 'Varies by state and town')}${hf(h, 'beds', 'Bedrooms', 'n')}${hf(h, 'baths', 'Bathrooms', 'n')}${hf(h, 'sqft', 'Square feet', 'n')}${hf(h, 'year', 'Year built', 'n')}</div></details>
     <p style="margin:16px 0 0"><button type="button" class="term" data-htab="costs">See every line of the cost →</button></p></section>
    <section class="card sticky" id="h-out" aria-live="polite">${houseOut(h)}</section></div>
    <div style="margin-top:18px">${houseGuideHTML(h)}</div>
-   <div style="margin-top:18px">${trendsCardHTML(h)}</div>
-   <div style="margin-top:18px">${prosConsCard(h)}</div>
+   <div style="margin-top:18px">${fold('h-comps', 'Similar homes listed nearby', compsSummary(h), compsCardHTML(h))}</div>
+   <div style="margin-top:18px">${fold('h-flood', 'Flood map', floodSummary(h), floodCardHTML(h))}</div>
+   ${trendsCardHTML(h) ? `<div style="margin-top:18px">${nestFold('h-trendsf', 'Home prices near this house', trendsSum(h), trendsCardHTML(h))}</div>` : ''}
+   <div style="margin-top:18px">${nestFold('h-pcf', 'Pros and cons', (() => { const pc = prosCons(h); return `${pc.pros.length} pros · ${pc.cons.length} cons and things to check`; })(), prosConsCard(h))}</div>
    <div style="margin-top:18px">${researchCardHTML(h)}</div>
    <p style="margin:18px 0 0"><button type="button" class="linkbtn danger" data-remove="${h.id}">Remove this house</button></p>`;
   if (houseTab === 'costs') body = `<div id="h-sheet">${costSheetHTML(h)}</div><div id="h-scen">${scenariosHTML(h)}</div>`;

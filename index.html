@@ -459,6 +459,30 @@ ul.plain{margin:4px 0 0;padding-left:20px}ul.plain li{margin:4px 0}
 /* Needs your attention: on phones the button goes under the text, so the text keeps the full width. */
 @media (max-width: 560px) { .gline:has(> .btn) { flex-wrap: wrap; } .gline > .btn { margin-left: 22px; } .gline > div { min-width: calc(100% - 30px); } }
 
+/* ---------- What to know about this house ---------- */
+.flagchip { font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--soft, #eef3ef); white-space: nowrap; }
+.flagchip.stop { background: color-mix(in srgb, var(--stop) 14%, var(--card)); color: var(--stop); }
+.flagchip.warn { background: color-mix(in srgb, var(--brass) 18%, var(--card)); color: color-mix(in srgb, var(--brass) 70%, #000); }
+.flagchip.info { background: color-mix(in srgb, var(--acc) 12%, var(--card)); color: var(--acc); }
+.flaggroup .fd { margin-top: 6px; }
+.spin { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--line); border-top-color: var(--acc); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -1px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rangebar { position: relative; height: 10px; border-radius: 6px; background: var(--line); margin: 4px 8px 0; }
+.rangebar .rb-in { position: absolute; inset: 0; border-radius: 6px; background: color-mix(in srgb, var(--acc) 30%, var(--card)); }
+.rangebar i { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--ink, #1b2a24); }
+/* Sections that fold on phones: the summary line says what's inside. */
+details.fold > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary .fold-t { font-weight: 700; font-size: 19px; font-family: inherit; }
+details.fold > summary .fold-t::after { content: ' ▾'; color: var(--mute); font-size: 14px; }
+details.fold[open] > summary .fold-t::after { content: ' ▴'; }
+details.fold > summary .fold-s { color: var(--mute); font-size: 14px; }
+details.fold[open] > summary .fold-s { display: none; }
+details.fold .fold-b { margin-top: 12px; }
+/* A card folded inside another: drop the inner card's frame and its repeated title. */
+details.fold.nest .fold-b > section.card { border: 0; box-shadow: none; padding: 0; margin: 0; background: transparent; }
+details.fold.nest .fold-b > section.card h2:first-of-type { display: none; }
+
 </style>
 
 <header id="site-head" class="sh"></header>
@@ -1348,7 +1372,7 @@ const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true
   costBasis: 'l2',
   scorePrefs: { top: ['space', 'condition', 'location'], musts: [{ id: 'm1', label: 'Main-floor laundry' }, { id: 'm2', label: 'Fenced yard for the dog' }, { id: 'm3', label: 'Under 30 minutes to work' }] },
   houses: [
-    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', dom: 24, mkt: { comp: 'normal' },
+    { id: 'h1', address: '12 Sample Lane', price: 365000, tax: 5400, taxSrc: 'listing', ins: 1500, floodZone: 'X', dom: 24, mkt: { comp: 'normal' }, sqftListing: 1650, sqftRecords: 1430, basementSqft: 220, lastSale: { price: 262000, date: '2024-08-16' },
       research: { sample: true, date: '2026-12-06', tax: { annual: 5650, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1400, annualHigh: 2100, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { none: true }, location: [{ title: 'Rail line', what: 'A freight line runs about a quarter mile north; ask how often trains pass at night.' }, { title: 'Park', what: 'A town park with a playground is a five-minute walk away.' }] },
       hoa: 0, credit: 0, transfer: 1, notes: 'Bright kitchen. Roof looked newer. Small yard but fenced. Basement smelled a little musty.', status: 'offer', ratings: [4, 5], tour: '2026-12-06',
       score: { space: 4, layout: 5, condition: 4, kitchen: 5, storage: 3, outdoor: 3, location: 5, street: 4, gut: 5 }, musts: { m1: true, m2: true, m3: true },
@@ -1360,7 +1384,7 @@ const SAMPLE = () => normalize({ ...fresh(), v: 2, onboarded: true, sample: true
       docs: [{ id: 'f1', kind: 'listing', name: 'Listing screenshot.png', date: '2026-12-04', summary: 'A 3-bedroom, 2-bath colonial with an updated kitchen and a fenced yard.', items: [] },
         { id: 'f2', kind: 'disclosure', name: 'Seller disclosure.pdf', date: '2026-12-08', summary: 'The seller reports water in the basement after heavy rain in 2019 and a sump pump added in 2020. Roof replaced in 2017.', items: [{ level: 'big', title: 'Past basement water', what: 'Water came in during heavy rain in 2019; a sump pump was added. Ask the inspector to check for moisture.' }, { level: 'info', title: 'Roof replaced in 2017', what: 'A newer roof should have years of life left.' }] },
         { id: 'f5', kind: 'other', name: 'Insurance quote.pdf', date: '2026-12-10', summary: 'A homeowners quote of $1,500 a year with a $1,000 deductible and $380,000 of dwelling coverage.', items: [] }] },
-    { id: 'h2', address: '48 Example Court', price: 410000, tax: 7200, ins: 1700, hoa: 45, floodZone: 'X', credit: 0, transfer: 1, dom: 63, mkt: { cut: 10000, comp: 'slow' }, notes: 'Bigger yard, older furnace. HOA covers snow removal. Laundry is in the basement.', status: 'toured', ratings: [4, 3], tour: '2026-12-07',
+    { id: 'h2', address: '48 Example Court', price: 410000, tax: 7200, ins: 1700, hoa: 45, floodZone: 'X', year: 1962, credit: 0, transfer: 1, dom: 63, mkt: { cut: 10000, comp: 'slow' }, notes: 'Bigger yard, older furnace. HOA covers snow removal. Laundry is in the basement.', status: 'toured', ratings: [4, 3], tour: '2026-12-07',
       research: { sample: true, date: '2026-12-07', tax: { annual: 7200, year: 2026, source: 'County tax records', url: '' }, insurance: { annualLow: 1500, annualHigh: 2300, basis: 'State averages for similar homes' }, flood: { zone: 'X' }, hoa: { monthly: 45, what: 'Snow removal and common areas' }, location: [{ title: 'Busy road', what: 'The corner lot faces a road that carries school traffic in the morning.' }] },
       score: { space: 5, layout: 3, condition: 2, kitchen: 3, storage: 5, outdoor: 5, location: 3, street: 2, gut: 3 }, musts: { m1: false, m2: true, m3: true },
       offer: {}, repairs: [], showing: { roof: 'ok', ceilings: 'ok', basement: 'ok', hvac: 'concern', light: 'ok' }, beds: 4, baths: 2.5, sqft: 2100, year: 1964, highlights: ['Large corner lot', 'Finished basement', 'Price reduced $10,000'],
@@ -1972,15 +1996,20 @@ function houseDetail(h) {
   const o = h.offer || {}, cont = o.cont || {};
   const facts = [h.beds && h.beds + ' bed', h.baths && h.baths + ' bath', h.sqft && Number(h.sqft).toLocaleString('en-US') + ' sq ft', h.year && 'built ' + h.year, h.sqft && h.price && money(h.price / h.sqft) + ' per sq ft'].filter(Boolean).join(' · ');
   let body = '';
-  if (houseTab === 'summary') body = `<div class="g2">
+  if (houseTab === 'summary') { if (S.demo || S.sample) sampleChecks(h); else if (ON_SITE && !h.fema && !h.comps && !CHK_BUSY.has(h.id) && (h.lat != null || /\d/.test(h.address || ''))) setTimeout(() => houseChecks(h), 0); }
+  const fold = (id, title, sum, inner) => `<details class="fold card" id="${id}"${window.innerWidth > 900 ? ' open' : ''}><summary><span class="fold-t">${title}</span><span class="fold-s">${esc(sum)}</span></summary><div class="fold-b">${inner}</div></details>`;
+  const nestFold = (id, title, sum, card) => `<details class="fold nest card" id="${id}"${window.innerWidth > 900 ? ' open' : ''}><summary><span class="fold-t">${title}</span><span class="fold-s">${esc(sum)}</span></summary><div class="fold-b">${card}</div></details>`;
+  if (houseTab === 'summary') body = `${flagsCardHTML(h)}<div class="g2" style="margin-top:18px">
    <section class="card"><h2 style="font-size:19px;margin-bottom:12px">The numbers</h2><div class="grid2 tight">
     ${hf(h, 'price', 'List price', '$')}${hf(h, 'tax', 'Property tax per year', '$')}${hf(h, 'hoa', 'HOA per month', '$')}${hf(h, 'ins', 'Insurance per year', '$', 'Blank uses the assumption in Money', Number((S.nums.insMo || 0) * 12).toLocaleString('en-US'))}</div>
     <details style="margin-top:12px"><summary class="sum">More details</summary><div class="grid2 tight" style="margin-top:8px">${hf(h, 'transfer', T('transfer', 'Transfer tax') + ' you pay', '%', 'Varies by state and town')}${hf(h, 'beds', 'Bedrooms', 'n')}${hf(h, 'baths', 'Bathrooms', 'n')}${hf(h, 'sqft', 'Square feet', 'n')}${hf(h, 'year', 'Year built', 'n')}</div></details>
     <p style="margin:16px 0 0"><button type="button" class="term" data-htab="costs">See every line of the cost →</button></p></section>
    <section class="card sticky" id="h-out" aria-live="polite">${houseOut(h)}</section></div>
    <div style="margin-top:18px">${houseGuideHTML(h)}</div>
-   <div style="margin-top:18px">${trendsCardHTML(h)}</div>
-   <div style="margin-top:18px">${prosConsCard(h)}</div>
+   <div style="margin-top:18px">${fold('h-comps', 'Similar homes listed nearby', compsSummary(h), compsCardHTML(h))}</div>
+   <div style="margin-top:18px">${fold('h-flood', 'Flood map', floodSummary(h), floodCardHTML(h))}</div>
+   ${trendsCardHTML(h) ? `<div style="margin-top:18px">${nestFold('h-trendsf', 'Home prices near this house', trendsSum(h), trendsCardHTML(h))}</div>` : ''}
+   <div style="margin-top:18px">${nestFold('h-pcf', 'Pros and cons', (() => { const pc = prosCons(h); return `${pc.pros.length} pros · ${pc.cons.length} cons and things to check`; })(), prosConsCard(h))}</div>
    <div style="margin-top:18px">${researchCardHTML(h)}</div>
    <p style="margin:18px 0 0"><button type="button" class="linkbtn danger" data-remove="${h.id}">Remove this house</button></p>`;
   if (houseTab === 'costs') body = `<div id="h-sheet">${costSheetHTML(h)}</div><div id="h-scen">${scenariosHTML(h)}</div>`;
@@ -2968,7 +2997,7 @@ function applyResearch(h, R) {
   if (t.reassessOnSale && posN(t.newOwnerEstimate) > (h.tax || 0) * 1.05) { h.taxSeller = h.tax || posN(t.annual); h.tax = posN(t.newOwnerEstimate); h.taxSrc = 'reassessed'; }
   if (!h.hoa && posN(hoa.monthly) && h.hoaSrc !== 'listing') { h.hoa = posN(hoa.monthly); h.hoaSrc = 'records'; }
   if ((h.ins == null || h.insSrc === 'records') && posN(ins.annualLow) && posN(ins.annualHigh)) { h.ins = Math.round((posN(ins.annualLow) + posN(ins.annualHigh)) / 2); h.insSrc = 'records'; }
-  if (fl.zone) h.floodZone = String(fl.zone).toUpperCase().slice(0, 6);
+  if (fl.zone && !(h.fema && h.fema.mapped)) h.floodZone = String(fl.zone).toUpperCase().slice(0, 6); // FEMA's own map wins over a web search
 }
 // Cross-checks: the same number from two places should agree. Each one says what to do.
 function researchChecks(h) {
@@ -3009,6 +3038,119 @@ function researchCardHTML(h) {
    <div class="card mini" style="margin-top:10px">${rows}</div>${checks}${loc}<p class="k" id="rs-status" aria-live="polite" style="margin:8px 0 0">${status}</p></section>`;
 }
 function drawResearch(h) { const el = $('h-rs'); if (el) el.outerHTML = researchCardHTML(h); }
+
+// ---------------- What to know about this house: red flags by severity, flood map, similar homes nearby ----------------
+// Three plain levels, each with the number behind it. Facts about the house and the market only; never the neighborhood
+// or the people in it (fair housing), and never a "fair price" or an offer recommendation.
+const FLAG_LV = { major: ['Major issue', 'stop'], ask: ['Ask about this', 'warn'], know: ['Good to know', 'info'] };
+const CHK_BUSY = new Set();
+const CHECK_DAYS = 30; // re-check the flood map and similar listings after a month
+
+// Flood map (FEMA, free) and similar homes listed nearby (RentCast, one request). Runs right after a house is added.
+async function houseChecks(h, force) {
+  if (!h || CHK_BUSY.has(h.id)) return;
+  if (S.demo || S.sample) { sampleChecks(h); return; }
+  if (!ON_SITE) return;
+  const fresh = x => x && x.date && (Date.now() - Date.parse(x.date)) / 864e5 < CHECK_DAYS && !force;
+  const jobs = [];
+  if (h.lat != null && h.lng != null && !fresh(h.fema)) jobs.push(fetch(`/api/checks?kind=flood&lat=${h.lat}&lng=${h.lng}`).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+    h.fema = { zone: j.zone, subtype: j.subtype, sfha: !!j.sfha, moderate: !!j.moderate, mapped: !!j.mapped, date: todayISO() }; delete h.femaErr;
+    if (j.zone) h.floodZone = String(j.zone).toUpperCase().slice(0, 6);
+  }).catch(() => { h.femaErr = true; }));
+  if (/\d/.test(h.address || '') && !fresh(h.comps)) {
+    const qs = new URLSearchParams({ kind: 'comps', address: h.address });
+    if (h.beds) qs.set('beds', h.beds); if (h.baths) qs.set('baths', h.baths); if (h.sqft) qs.set('sqft', h.sqft); if (h.ptype) qs.set('type', h.ptype);
+    jobs.push(fetch('/api/checks?' + qs).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+      if (j.demo) return; h.comps = j.none ? { none: true, date: todayISO() } : { estimate: j.estimate, low: j.low, high: j.high, list: j.list || [], date: todayISO() }; delete h.compsErr;
+    }).catch(() => { h.compsErr = true; }));
+  }
+  if (!jobs.length) return;
+  CHK_BUSY.add(h.id); drawFlags(h);
+  await Promise.all(jobs); CHK_BUSY.delete(h.id); save();
+  if (view === 'houses' && houseId === h.id) rerender();
+}
+// The sample buyer gets clearly labeled sample results, made from the house's own numbers.
+function sampleChecks(h) {
+  if (h.comps && h.fema) return;
+  const p = h.price || 350000, n = (h.id || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  h.fema = h.fema || { zone: n % 4 === 1 ? 'X' : 'X', subtype: n % 4 === 1 ? '0.2 PCT ANNUAL CHANCE FLOOD HAZARD' : 'AREA OF MINIMAL FLOOD HAZARD', sfha: false, moderate: n % 4 === 1, mapped: true, date: todayISO(), sample: true };
+  const r = k => Math.round(p * k / 1000) * 1000;
+  h.comps = h.comps || { estimate: r(0.97), low: r(0.91), high: r(1.02), sample: true, date: todayISO(), list: [
+    { address: '18 Sample Court', beds: h.beds || 3, baths: h.baths || 2, sqft: h.sqft ? h.sqft - 80 : 1580, price: r(0.95), status: 'Inactive', removed: '2026-10-28', miles: 0.4 },
+    { address: '402 Example Avenue', beds: h.beds || 3, baths: 2, sqft: h.sqft ? h.sqft + 120 : 1760, price: r(1.04), status: 'Active', listed: '2026-11-19', miles: 0.7 },
+    { address: '9 Placeholder Lane', beds: (h.beds || 3) + 1, baths: 2.5, sqft: h.sqft ? h.sqft + 300 : 1950, price: r(1.09), status: 'Inactive', removed: '2026-09-30', miles: 1.1 }] };
+}
+
+function houseFlags(h) {
+  const out = [], add = (lv, t, d, src) => out.push({ lv, t, d, src }), price = h.price || priceUsed(h); // the asking price, not the buyer's offer
+  // Public records cross-checks (tax, insurance, HOA), mapped onto the three levels.
+  for (const c of researchChecks(h)) if (!/^Flood zone/.test(c.title)) add(c.level === 'stop' ? 'major' : c.level === 'warn' ? 'ask' : 'know', c.title, c.what, 'Public records check');
+  // Flood: FEMA's map when we have it, otherwise the records check.
+  const fz = h.fema && h.fema.mapped ? h.fema : null, zone = (fz && fz.zone) || h.floodZone || '';
+  if (/^[AV]/.test(zone)) add(h.flood > 0 ? 'know' : 'major', `Flood zone ${zone}: flood insurance required with a mortgage`, h.flood > 0 ? `Your flood insurance of ${money(h.flood)} a year is counted in the payment.` : 'Lenders require flood insurance here. Get a quote before you offer; it can add hundreds a month. Add it under Full costs once you have it.', fz ? 'FEMA flood map' : 'Public records check');
+  else if (fz && fz.moderate) add('know', 'Moderate flood risk (zone X, shaded)', 'Flood insurance isn\'t required, but this spot is in the 0.2% yearly-chance area. A policy here is usually inexpensive; ask your insurance agent.', 'FEMA flood map');
+  // Asking price compared with the automated estimate from similar homes listed nearby.
+  const cp = h.comps;
+  if (cp && cp.high && price > cp.high * 1.02) add('ask', `Asking price is above the estimate range`, `${money(price)} is ${Math.round((price / cp.high - 1) * 100)}% above the top of RentCast's automated range (${money(cp.low)} to ${money(cp.high)}). Ask your agent what recent sales of similar homes show.`, 'Similar homes listed nearby');
+  else if (cp && cp.low && price && price < cp.low * 0.98) add('know', 'Asking price is below the estimate range', `${money(price)} is under the automated range of ${money(cp.low)} to ${money(cp.high)}. That can mean a good price, or something the estimate can't see, like condition.`, 'Similar homes listed nearby');
+  // Square footage.
+  if (h.sqftListing && h.sqftRecords && Math.abs(h.sqftListing - h.sqftRecords) / h.sqftRecords > 0.1) add('ask', 'The listing and the records give different sizes', `The listing says ${h.sqftListing.toLocaleString('en-US')} sq ft; county records say ${h.sqftRecords.toLocaleString('en-US')}. Ask which is right; an addition without permits or a finished basement can explain it.`, 'Listing and records');
+  if (h.basementSqft > 0 && h.sqft) add('ask', `About ${Number(h.basementSqft).toLocaleString('en-US')} of the ${Number(h.sqft).toLocaleString('en-US')} sq ft is basement`, 'Appraisers usually count below-ground space separately, so the price per square foot of the main floors is higher than it looks.', 'Listing');
+  // Taxes and HOA as a share of the price.
+  const hoaYear = (h.hoa || 0) * 12;
+  if (hoaYear && price && hoaYear / price >= 0.01) add('ask', `HOA dues are ${(hoaYear / price * 100).toFixed(1)}% of the price each year`, `${money(h.hoa)} a month, ${money(hoaYear)} a year. Ask for the HOA budget, its reserve study and any planned special assessments.`, 'Listing');
+  else if (h.hoa >= 400) add('know', `HOA dues of ${money(h.hoa)} a month`, 'Ask what they cover and whether a special assessment is planned.', 'Listing');
+  // The listing's own history.
+  const ls = h.lastSale, yrs = ls && ls.date ? (Date.now() - Date.parse(ls.date)) / 31557600000 : null;
+  if (ls && ls.price && yrs != null && yrs < 3 && price > ls.price * 1.25) add('ask', `Sold for ${money(ls.price)} ${yrs < 1.2 ? 'about a year ago' : 'in ' + String(ls.date).slice(0, 4)}`, `It's now listed ${Math.round((price / ls.price - 1) * 100)}% higher. Ask what was updated, and whether permits were pulled for the work.`, 'Public records');
+  if (h.mkt && h.mkt.relisted) add('know', 'Taken off the market and relisted', `Relisting resets the day count on most sites. It has really been for sale about ${h.mkt.totalDays || '?'} days.`, 'Listing history');
+  if (h.mkt && h.mkt.cut > 0) add('know', `Price cut by ${money(h.mkt.cut)}`, `First listed at ${money(h.mkt.originalPrice || price + h.mkt.cut)}.`, 'Listing history');
+  if (h.listingStatus && h.listingStatus !== 'Active') add('ask', 'Not listed for sale right now', 'The listing service doesn\'t show it as active. Ask your agent whether it\'s still for sale.', 'Listing');
+  if (h.year && h.year < 1978) add('know', `Built in ${h.year}, before 1978`, 'Lead paint rules apply: the seller must disclose known lead paint, and you can ask for a 10-day lead inspection window.', 'Year built');
+  const order = { major: 0, ask: 1, know: 2 };
+  return out.sort((a, b) => order[a.lv] - order[b.lv]);
+}
+
+function flagsCardHTML(h) {
+  const f = houseFlags(h), n = lv => f.filter(x => x.lv === lv).length;
+  const busy = CHK_BUSY.has(h.id) || (typeof RS_BUSY !== 'undefined' && RS_BUSY.has(h.id));
+  const status = [h.fema ? 'flood map checked' : h.femaErr ? 'flood map unavailable right now' : h.lat == null && ON_SITE && !S.demo ? '' : CHK_BUSY.has(h.id) ? 'checking the flood map' : '',
+    h.comps ? 'similar homes checked' : h.compsErr ? 'similar homes unavailable right now' : CHK_BUSY.has(h.id) ? 'checking similar homes' : '',
+    typeof RS_BUSY !== 'undefined' && RS_BUSY.has(h.id) ? 'public records: checking (about a minute)' : h.research ? 'public records checked' : ''].filter(Boolean);
+  const chips = ['major', 'ask', 'know'].filter(n).map(lv => `<span class="flagchip ${FLAG_LV[lv][1]}">${n(lv)} ${FLAG_LV[lv][0].toLowerCase()}</span>`).join('');
+  const group = lv => { const items = f.filter(x => x.lv === lv); if (!items.length) return '';
+    return `<div class="flaggroup"><div class="k" style="margin:12px 0 4px">${FLAG_LV[lv][0]}</div>${items.map(x => `<div class="fd ${FLAG_LV[lv][1]}"><span><b>${esc(x.t)}</b>${esc(x.d)}<small class="k" style="display:block;margin-top:2px">${esc(x.src)}${(h.comps && h.comps.sample && /Similar/.test(x.src)) || (h.fema && h.fema.sample && /FEMA/.test(x.src)) ? ' · sample' : ''}</small></span></div>`).join('')}</div>`; };
+  return `<section class="card" id="h-flags-card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><h2 style="font-size:19px;margin-bottom:2px">What to know about this house</h2>
+    <p class="k" style="margin:0">Things worth asking your agent about, most serious first.</p></div>${chips ? `<div class="row" style="gap:6px;flex-wrap:wrap">${chips}</div>` : ''}</div>
+    ${f.length ? group('major') + group('ask') + group('know') : `<p style="margin:12px 0 0">${busy ? 'Checking now…' : 'Nothing stands out from the numbers so far. Your inspection and your agent\'s read of recent sales are still the real test.'}</p>`}
+    ${status.length ? `<p class="k" style="margin:10px 0 0;font-size:13px" aria-live="polite">${busy ? '<span class="spin" aria-hidden="true"></span> ' : ''}${esc(status.join(' · ').replace(/^./, c => c.toUpperCase()))}.${ON_SITE && !S.demo ? ` <button type="button" class="term" data-rechk="${h.id}">Check again</button>` : ''}</p>` : ''}</section>`;
+}
+function drawFlags(h) { const el = $('h-flags-card'); if (el && h && houseId === h.id) el.outerHTML = flagsCardHTML(h); }
+
+// Similar homes listed nearby: the automated range and the listings behind it. Listed prices, not confirmed sales.
+function compsSummary(h) { const c = h.comps; return c && c.low && c.high ? `Estimate range ${money(c.low)} to ${money(c.high)}` : c && c.none ? 'No similar listings found' : 'Not checked yet'; }
+function compsCardHTML(h) {
+  const c = h.comps, price = h.price || priceUsed(h);
+  if (!c) return `<p class="k" style="margin:0">${ON_SITE && !S.demo ? (CHK_BUSY.has(h.id) ? 'Looking for similar homes listed nearby…' : `<button type="button" class="btn sm" data-rechk="${h.id}">Look for similar homes nearby</button>`) : 'On the live site this shows similar homes listed nearby.'}</p>`;
+  if (c.none) return '<p class="k" style="margin:0">No similar listings were found nearby. Ask your agent for recent sales.</p>';
+  const lo = c.low, hi = c.high, span = Math.max(hi - lo, 1), pos = Math.max(0, Math.min(100, (price - lo) / span * 100));
+  const statusTxt = x => x.status === 'Active' ? `for sale${x.listed ? ' since ' + nice(x.listed) : ''}` : `off the market${x.removed ? ' ' + nice(x.removed) : ''}`;
+  return `<p style="margin:0 0 8px">RentCast's automated estimate for a home like this: <b>${money(lo)} to ${money(hi)}</b>${c.sample ? ' (sample numbers)' : ''}.</p>
+   ${price ? `<div class="rangebar" role="img" aria-label="Asking price compared with the estimate range"><span class="rb-in"></span><i style="left:${price < lo ? 0 : price > hi ? 100 : pos}%"></i></div><p class="k" style="margin:4px 0 10px;font-size:13px">Asking ${money(price)}${price > hi ? ', above the range' : price < lo ? ', below the range' : ', inside the range'}.</p>` : ''}
+   ${(c.list || []).length ? `<div class="tablewrap"><table class="ctable"><thead><tr><th scope="col">Similar home</th><th scope="col">Listed at</th><th scope="col">Size</th><th scope="col">Status</th><th scope="col">Away</th></tr></thead><tbody>${c.list.map(x => `<tr><th scope="row">${esc(x.address.split(',')[0])}</th><td>${money(x.price)}</td><td>${[x.beds && x.beds + ' bd', x.baths && x.baths + ' ba', x.sqft && x.sqft.toLocaleString('en-US') + ' sq ft'].filter(Boolean).join(' · ')}</td><td>${statusTxt(x)}</td><td>${x.miles != null ? x.miles + ' mi' : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+   <p class="k" style="margin:8px 0 0;font-size:13px">These are listed prices from RentCast, not confirmed sale prices, and the range is an automated estimate, not an appraisal or a fair price. Ask your agent for recent sales of similar homes before you decide on an offer.</p>`;
+}
+function floodSummary(h) { const z = (h.fema && h.fema.zone) || h.floodZone; return z ? `Zone ${z}${/^[AV]/.test(z) ? ' · insurance required' : ''}` : h.fema && !h.fema.mapped ? 'No digital flood map here' : 'Not checked yet'; }
+function floodCardHTML(h) {
+  const f = h.fema, z = (f && f.zone) || h.floodZone;
+  const what = !z ? (f && !f.mapped ? 'FEMA has no digital flood map for this spot. Ask your insurance agent or look up the address on FEMA\'s map.' : ON_SITE && !S.demo ? 'The flood map is checked when you add a house.' : 'On the live site this shows the FEMA flood zone for the house.')
+    : /^[AV]/.test(z) ? `Zone ${z} is a high-risk flood area (a 1% or higher chance of flooding each year). With a mortgage, flood insurance is required.`
+    : f && f.moderate ? 'Zone X (shaded): moderate risk, the 0.2% yearly-chance area. Flood insurance isn\'t required but is worth pricing.'
+    : `Zone ${z}: minimal flood risk on FEMA's map. Flood insurance isn't required; it's still available and usually inexpensive.`;
+  return `<p style="margin:0">${esc(what)}${f && f.sample ? ' (sample)' : ''}</p><p class="k" style="margin:8px 0 0;font-size:13px">From FEMA's National Flood Hazard Layer${f && f.date ? ', checked ' + nice(f.date) : ''}. Maps can be out of date; <a href="https://msc.fema.gov/portal/search" target="_blank" rel="noopener">look up the address on FEMA's map</a> to see it yourself.</p>`;
+}
+function trendsSum(h) { const a = areaFor(h); if (!a) return 'Public data, updated monthly'; const p = a.prices && (a.prices.county || a.prices.state); const L = a.listings;
+  return [p && p.change1y != null ? `Values ${p.change1y >= 0 ? 'up' : 'down'} ${Math.abs(p.change1y)}% in a year` : '', L && L.days ? `median ${Math.round(L.days.value)} days to sell` : ''].filter(Boolean).join(' · ') || 'Public data, updated monthly'; }
 
 // ---------------- Offer: plan, negotiation log, credit or lower price ----------------
 let roundForm = false, cvpAmount = null, countering = false;
@@ -4796,6 +4938,7 @@ document.addEventListener('click', e => {
   if (t.id === 'a-look') { runLookup(); return; }
   if (d.rmstate) { removeBuyState(d.rmstate); save(); rerender(); return; }
   if (d.autoassume) { S.nums.autoAssume = true; applyStateAssumptions(); save(); rerender(); return; }
+  if (d.rechk) { const h = S.houses.find(x => x.id === d.rechk); if (h) houseChecks(h, true); return; }
   if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
   if (d.rdhouse) { assignRead(d.rdhouse); return; }
@@ -4841,11 +4984,15 @@ document.addEventListener('submit', e => {
   if (siteSubmit(f)) return;
   if (f.id === 'h-form') {
     if (!houseAllowed()) { needPassDlg(); return; }
+    // One step: a pasted link or address is looked up first, then the house opens right away; the slower checks run behind it.
+    const qv = ($('a-q') || {}).value || '';
+    if (qv.trim() && !lastLookup && !$('a-address').value.trim() && !f.dataset.looking) { f.dataset.looking = '1'; const b = f.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = 'Looking it up…'; }
+      runLookup().finally(() => { delete f.dataset.looking; if (b) { b.disabled = false; b.textContent = 'Add house'; } if ($('a-address').value.trim()) f.requestSubmit(); }); return; }
     const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
-    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined, fips: lk.fips || undefined, county: lk.county || undefined, listHistory: lk.history || undefined, mkt: lk.history ? { cut: lk.history.cutTotal || 0, relisted: !!lk.history.relisted, totalDays: lk.history.totalDays, originalPrice: lk.history.originalPrice, cuts: lk.history.cuts, auto: true } : undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
+    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined, fips: lk.fips || undefined, county: lk.county || undefined, listHistory: lk.history || undefined, lat: lk.lat ?? undefined, lng: lk.lng ?? undefined, zip: lk.zip || undefined, sqftListing: lk.sqftListing || undefined, sqftRecords: lk.sqftRecords || undefined, ptype: lk.propertyType || undefined, listingStatus: lk.listingStatus || undefined, mkt: lk.history ? { cut: lk.history.cutTotal || 0, relisted: !!lk.history.relisted, totalDays: lk.history.totalDays, originalPrice: lk.history.originalPrice, cuts: lk.history.cuts, auto: true } : undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
     if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
-    S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
+    S.houses.push(h); save(); go('houses', { house: h.id }); houseChecks(h); researchHouse(h);
   }
   if (dealSubmit(f)) return;
   if (f.id === 'must-form') { const v = $('must-new').value.trim().slice(0, 60); if (v) { scorePrefs().musts.push({ id: uid('m'), label: v }); save(); rerender(); setTimeout(() => { const i = $('must-new'); if (i) i.focus(); }, 30); } return; }

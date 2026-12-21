@@ -253,6 +253,7 @@ document.addEventListener('click', e => {
   if (t.id === 'a-look') { runLookup(); return; }
   if (d.rmstate) { removeBuyState(d.rmstate); save(); rerender(); return; }
   if (d.autoassume) { S.nums.autoAssume = true; applyStateAssumptions(); save(); rerender(); return; }
+  if (d.rechk) { const h = S.houses.find(x => x.id === d.rechk); if (h) houseChecks(h, true); return; }
   if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
   if (d.rdhouse) { assignRead(d.rdhouse); return; }
@@ -298,11 +299,15 @@ document.addEventListener('submit', e => {
   if (siteSubmit(f)) return;
   if (f.id === 'h-form') {
     if (!houseAllowed()) { needPassDlg(); return; }
+    // One step: a pasted link or address is looked up first, then the house opens right away; the slower checks run behind it.
+    const qv = ($('a-q') || {}).value || '';
+    if (qv.trim() && !lastLookup && !$('a-address').value.trim() && !f.dataset.looking) { f.dataset.looking = '1'; const b = f.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = 'Looking it up…'; }
+      runLookup().finally(() => { delete f.dataset.looking; if (b) { b.disabled = false; b.textContent = 'Add house'; } if ($('a-address').value.trim()) f.requestSubmit(); }); return; }
     const price = num($('a-price').value) || 0; if (!price && !/\d/.test($('a-address').value)) { $('a-address').focus(); return; }
     const lk = lastLookup && lastLookup.address && lastLookup.address === $('a-address').value.trim() ? lastLookup : null;
-    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined, fips: lk.fips || undefined, county: lk.county || undefined, listHistory: lk.history || undefined, mkt: lk.history ? { cut: lk.history.cutTotal || 0, relisted: !!lk.history.relisted, totalDays: lk.history.totalDays, originalPrice: lk.history.originalPrice, cuts: lk.history.cuts, auto: true } : undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
+    const h = { id: uid('h'), address: $('a-address').value.trim() || 'New house', ...(lk ? { beds: lk.beds || undefined, baths: lk.baths || undefined, sqft: lk.sqft || undefined, year: lk.year || undefined, dom: lk.daysOnMarket, lastSale: lk.lastSale || undefined, fips: lk.fips || undefined, county: lk.county || undefined, listHistory: lk.history || undefined, lat: lk.lat ?? undefined, lng: lk.lng ?? undefined, zip: lk.zip || undefined, sqftListing: lk.sqftListing || undefined, sqftRecords: lk.sqftRecords || undefined, ptype: lk.propertyType || undefined, listingStatus: lk.listingStatus || undefined, mkt: lk.history ? { cut: lk.history.cutTotal || 0, relisted: !!lk.history.relisted, totalDays: lk.history.totalDays, originalPrice: lk.history.originalPrice, cuts: lk.history.cuts, auto: true } : undefined } : {}), price, tax: num($('a-tax').value) || 0, ins: null, hoa: num($('a-hoa').value) || 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], docs: [], zillow: safeUrl($('a-zillow').value), mls: safeUrl($('a-mls').value) };
     if (h.tax) h.taxSrc = lk && lk.tax === h.tax ? 'records' : 'user'; if (h.hoa) h.hoaSrc = 'user';
-    S.houses.push(h); save(); go('houses', { house: h.id }); researchHouse(h);
+    S.houses.push(h); save(); go('houses', { house: h.id }); houseChecks(h); researchHouse(h);
   }
   if (dealSubmit(f)) return;
   if (f.id === 'must-form') { const v = $('must-new').value.trim().slice(0, 60); if (v) { scorePrefs().musts.push({ id: uid('m'), label: v }); save(); rerender(); setTimeout(() => { const i = $('must-new'); if (i) i.focus(); }, 30); } return; }

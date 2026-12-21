@@ -28,7 +28,7 @@ function applyResearch(h, R) {
   if (t.reassessOnSale && posN(t.newOwnerEstimate) > (h.tax || 0) * 1.05) { h.taxSeller = h.tax || posN(t.annual); h.tax = posN(t.newOwnerEstimate); h.taxSrc = 'reassessed'; }
   if (!h.hoa && posN(hoa.monthly) && h.hoaSrc !== 'listing') { h.hoa = posN(hoa.monthly); h.hoaSrc = 'records'; }
   if ((h.ins == null || h.insSrc === 'records') && posN(ins.annualLow) && posN(ins.annualHigh)) { h.ins = Math.round((posN(ins.annualLow) + posN(ins.annualHigh)) / 2); h.insSrc = 'records'; }
-  if (fl.zone) h.floodZone = String(fl.zone).toUpperCase().slice(0, 6);
+  if (fl.zone && !(h.fema && h.fema.mapped)) h.floodZone = String(fl.zone).toUpperCase().slice(0, 6); // FEMA's own map wins over a web search
 }
 // Cross-checks: the same number from two places should agree. Each one says what to do.
 function researchChecks(h) {
