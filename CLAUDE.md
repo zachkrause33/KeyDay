@@ -4,7 +4,7 @@ A home-buying website for buyers: free calculators and a guide anyone can use, p
 
 The name is **Keystimate** (domain keystimate.app, bought Dec 21, 2026; formerly the working name Keyday). Never type the name in code: use `BRAND`, and `TAGLINE` / `TAGLINE_2` for the lines, all in `prototype/src/plans.js`. Saved-data keys (`keyday-account-v1`, `keyday-free-v1`) and `window.KeydayDebug` keep the old name on purpose so existing browsers keep their data and the tests keep working.
 
-- Lines (all in `plans.js`): headline `TAGLINE` "Plan today with your next home in mind."; supporting line `TAGLINE_2` "Every estimate between you and your keys." (says where the name comes from); `TAGLINE_3` "Know the numbers before you make the offer."; `LINE_KEYNUMS` "Key numbers. Real estimates." (logo, socials, calculators); `LINE_JOURNEY` "From first estimate to final key." (guide, portal, roadmap).
+- Lines (all in `plans.js`): headline `TAGLINE` "Every estimate between you and your keys." (says where the name comes from; hero, footer, page title, pricing; chosen Dec 21, 2026); supporting line `TAGLINE_2` "Know the numbers before you make the offer." (first in the hero text); `LINE_KEYNUMS` "Key numbers. Real estimates." (logo, socials, calculators); `LINE_JOURNEY` "From first estimate to final key." (guide, portal, roadmap). "Plan today with your next home in mind." was retired.
 - Still to do for the name: point keystimate.app at the Vercel project, claim @keystimate on Instagram, TikTok and X, file an intent-to-use trademark, optionally buy keystimate.net and keystamate.com as redirects.
 
 The owner (Zach) is not a full-time developer and doesn't like the Terminal. Explain steps in plain language and keep any command he must run copy-paste simple.

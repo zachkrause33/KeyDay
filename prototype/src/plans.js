@@ -3,9 +3,8 @@
 // The name and taglines live here so a change is one edit. Never type the name in code; use BRAND.
 const BRAND = 'Keystimate';
 const BRAND_DOMAIN = 'keystimate.app';
-const TAGLINE = 'Plan today with your next home in mind.'; // the main line: hero, footer, page title
-const TAGLINE_2 = 'Every estimate between you and your keys.'; // the supporting line: says where the name comes from
-const TAGLINE_3 = 'Know the numbers before you make the offer.'; // a third line, used lower on the page
+const TAGLINE = 'Every estimate between you and your keys.'; // the main line: hero, footer, page title, pricing; says where the name comes from
+const TAGLINE_2 = 'Know the numbers before you make the offer.'; // the supporting line, first in the hero text
 const LINE_KEYNUMS = 'Key numbers. Real estimates.'; // short line: logo, socials, the free calculators
 const LINE_JOURNEY = 'From first estimate to final key.'; // the whole path: guide, portal, roadmap
 

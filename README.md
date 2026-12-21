@@ -1,6 +1,6 @@
 # Keystimate
 
-Plan today with your next home in mind. Free calculators and a guide for people starting out, and a paid portal that keeps a home purchase organized.
+Every estimate between you and your keys. Free calculators and a guide for people starting out, and a paid portal that keeps a home purchase organized.
 
 ## What's here
 

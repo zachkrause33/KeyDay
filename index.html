@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keystimate: Plan today with your next home in mind</title>
+<title>Keystimate: Every estimate between you and your keys</title>
 <meta name="description" content="Keystimate: free home-buying calculators and a guide, plus a portal that shows the true cost of every house before you make an offer.">
 <meta name="claude:search" content="Keystimate, a home-buying website prototype in two parts. Free website: a What can I afford calculator using income, monthly debts, checking, savings, investments, retirement, gifts and equity from a home you own; a monthly payment estimator; a home equity and sale calculator; a six-stage step-by-step guide, explainers and glossary; pricing for 1-, 3- and 6-month passes with a free first house. Paid portal behind a simulated sign-in: projects, houses with full cost sheets, pros and cons, per-house documents and listing links, a pre-approval check, a tour packet exported as a Word document or PowerPoint, offers and counteroffers with seller credits, Loan Estimate comparison, contract deadlines, document upload and reader, team, documents and an AI helper. Green, cream and brass design with a key-and-house logo. Also called a homebuyer portal or mortgage calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1052,9 +1052,8 @@ function removeBuyState(c) {
 // The name and taglines live here so a change is one edit. Never type the name in code; use BRAND.
 const BRAND = 'Keystimate';
 const BRAND_DOMAIN = 'keystimate.app';
-const TAGLINE = 'Plan today with your next home in mind.'; // the main line: hero, footer, page title
-const TAGLINE_2 = 'Every estimate between you and your keys.'; // the supporting line: says where the name comes from
-const TAGLINE_3 = 'Know the numbers before you make the offer.'; // a third line, used lower on the page
+const TAGLINE = 'Every estimate between you and your keys.'; // the main line: hero, footer, page title, pricing; says where the name comes from
+const TAGLINE_2 = 'Know the numbers before you make the offer.'; // the supporting line, first in the hero text
 const LINE_KEYNUMS = 'Key numbers. Real estimates.'; // short line: logo, socials, the free calculators
 const LINE_JOURNEY = 'From first estimate to final key.'; // the whole path: guide, portal, roadmap
 
@@ -4157,7 +4156,7 @@ function siteHome() {
   <div class="portal-split"><div class="feat-grid">${PORTAL_FEATS.map(([ic, t, d]) => `<div class="feat"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>
   ${priceCard(true)}</div></section>
 
-  <section class="sec-block"><div class="sec-head"><h2>How ${BRAND} works</h2><p>${TAGLINE_3}</p></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for ' + PASSES.map(p => p.months).join(', ').replace(/, (\d+)$/, ' or $1') + ' months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
+  <section class="sec-block"><div class="sec-head"><h2>How ${BRAND} works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for ' + PASSES.map(p => p.months).join(', ').replace(/, (\d+)$/, ' or $1') + ' months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
 
   <section class="sec-block"><button type="button" class="video" data-site="demo" aria-label="Watch how the portal works: start the guided tour"><span class="play" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span><b>See how the portal works</b><small>Short how-to videos are coming. For now, take the 1-minute guided tour with a sample buyer.</small></span></button></section>
 
@@ -4389,7 +4388,7 @@ function pricingPage() {
    <div class="price">$${p.price}<small> one payment</small></div><p class="k" style="margin:2px 0 10px">${p.note} · ${p.credits.toLocaleString('en-US')} AI credits</p>
    <ul class="checks" style="margin:0 0 10px"><li>${check}<span>Unlimited houses</span></li><li>${check}<span>Everything saved until it ends</span></li></ul><p class="k" style="margin:0 0 14px;font-size:13px">About ${Math.floor(p.credits / AI_COST.document)} document reads, or ${Math.floor(p.credits / AI_COST.records)} records checks, or ${p.credits.toLocaleString('en-US')} questions, in any mix.</p>
    ${hasPass() ? '' : `<button type="button" class="btn${p.best ? ' pri' : ''}" data-unlock="${p.id}" style="width:100%;margin-top:auto">Choose ${p.label}</button>`}</section>`;
-  return `${H1('Pricing', TAGLINE_2 + ' Free while you figure it out. Try the portal free on one house. Choose a pass when you\'re really buying.', ' ')}
+  return `${H1('Pricing', TAGLINE + ' Free while you figure it out. Try the portal free on one house. Choose a pass when you\'re really buying.', ' ')}
   <div class="plans four"><section class="card plan"><div class="k">Free</div><div class="price">$0</div><p class="k" style="margin:2px 0 14px">Calculators and guide need no account. A free account adds your first house.</p>
    <ul class="checks"><li>${check}<span>All calculators: afford, monthly payment, equity</span></li><li>${check}<span>The step-by-step guide, explainers and glossary</span></li><li>${check}<span><b>Free account:</b> one house in the portal with ${FREE_PLAN.records} public records check, ${FREE_PLAN.document} document reads and ${FREE_PLAN.question} questions</span></li></ul>
    <button type="button" class="btn" data-site="${canPortal() ? 'portal' : 'signin'}" style="width:100%;margin-top:auto">${canPortal() ? 'Open my portal' : 'Make a free account'}</button></section>
