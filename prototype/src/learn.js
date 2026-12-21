@@ -99,7 +99,7 @@ const toolBtn = tool => !tool ? '' : tool.startsWith('topic:') ? `<button type="
 function roadmap() {
   const cur = stageIdx(S.stage), sel = stageIdx(S.viewStage || S.stage), s = STAGES[sel];
   const doneN = s.tasks.filter(t => S.done[t[0]]).length;
-  return `${H1('Guide', 'Six stages from getting ready to getting your keys. Tap a stage to look ahead.')}${subtabs('learn', 'roadmap')}
+  return `${H1('Guide', LINE_JOURNEY + ' Six stages from getting ready to getting your keys. Tap a stage to look ahead.')}${subtabs('learn', 'roadmap')}
   ${trackHTML(sel)}
   <div class="g2">
   <section class="card">

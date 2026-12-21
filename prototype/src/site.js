@@ -114,13 +114,13 @@ function siteHome() {
   <div class="row"><button type="button" class="btn pri" data-site="afford">What can I afford? It's free</button><button type="button" class="btn" data-site="demo">Tour the portal (1 minute)</button></div>
   <p class="k" style="margin-top:12px">No sign-up, no documents and no bank logins for the free tools.</p></div>${previewMock()}</section>
 
-  <section class="sec-block"><div class="sec-head"><span class="pill">Free</span><h2>Just starting out? Start here.</h2><p>Use these as often as you like. Nothing is saved, and nothing is asked of you.</p></div>${toolCards()}</section>
+  <section class="sec-block"><div class="sec-head"><span class="pill">Free</span><h2>Just starting out? Start here.</h2><p>${LINE_KEYNUMS} Use these as often as you like. Nothing is saved, and nothing is asked of you.</p></div>${toolCards()}</section>
 
-  <section class="sec-block"><div class="sec-head"><span class="pill brass">Portal · first house free</span><h2>Buying now? Keep it all in one place.</h2><p>The portal is where your purchase lives once you're really doing it. Try it free on your first house; passes start at $${FROM_PRICE}.</p></div>
+  <section class="sec-block"><div class="sec-head"><span class="pill brass">Portal · first house free</span><h2>Buying now? Keep it all in one place.</h2><p>${LINE_JOURNEY} The portal is where your purchase lives once you're really doing it. Try it free on your first house; passes start at $${FROM_PRICE}.</p></div>
   <div class="portal-split"><div class="feat-grid">${PORTAL_FEATS.map(([ic, t, d]) => `<div class="feat"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>
   ${priceCard(true)}</div></section>
 
-  <section class="sec-block"><div class="sec-head"><h2>How ${BRAND} works</h2></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for 1, 3 or 12 months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
+  <section class="sec-block"><div class="sec-head"><h2>How ${BRAND} works</h2><p>${TAGLINE_3}</p></div><div class="how">${[['Explore free', 'Use the calculators and the guide to figure out what you can do. No account needed.'], ['Try it on one house, free', 'Make a free account and run your first house through the portal. Your calculator numbers come with you.'], ['Choose a pass when you\'re ready', 'Houses, offers, lenders, deadlines and documents, saved and organized, for ' + PASSES.map(p => p.months).join(', ').replace(/, (\d+)$/, ' or $1') + ' months.']].map(([t, d], i) => `<div class="card"><span class="hownum">${i + 1}</span><h3 style="font-size:19px;margin:8px 0 4px">${t}</h3><p style="margin:0;color:var(--mute);font-size:15px">${d}</p></div>`).join('')}</div></section>
 
   <section class="sec-block"><button type="button" class="video" data-site="demo" aria-label="Watch how the portal works: start the guided tour"><span class="play" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span><b>See how the portal works</b><small>Short how-to videos are coming. For now, take the 1-minute guided tour with a sample buyer.</small></span></button></section>
 
@@ -130,7 +130,7 @@ function siteHome() {
 }
 const FAQ = [['Is ' + BRAND + ' a lender or a real estate agent?', 'No. ' + BRAND + ' helps you understand and organize your purchase. Your lender sets your real rate, costs and approval, and your agent handles listings, showings and negotiating. ' + BRAND + ' helps you ask better questions and keep track of everything.'],
   ['What do I get for free?', 'All the calculators and the full guide, as often as you like, with no account. With a free account you can also run your first house through the portal, including a public records check, 3 document reads and 3 questions.'],
-  ['How do passes work?', 'Choose 1 month ($' + passById('m1').price + '), 3 months ($' + passById('m3').price + ') or 12 months ($' + passById('m12').price + '). Each is one payment. At checkout you choose whether it renews; it\'s off unless you turn it on, and we email you before it ends either way.'],
+  ['How do passes work?', 'Choose 1 month ($' + passById('m1').price + '), 3 months ($' + passById('m3').price + ') or 6 months ($' + passById('m6').price + '). Each is one payment. At checkout you choose whether it renews; it\'s off unless you turn it on, and we email you before it ends either way.'],
   ['What are AI credits?', 'Reading a document, checking public records and answering questions use AI, so each pass includes AI credits: ' + PASSES.map(p => p.credits + ' with ' + p.label).join(', ') + '. A question uses ' + AI_COST.question + ', a document ' + AI_COST.document + ' and a records check ' + AI_COST.records + '. Calculations, cost sheets and exports never use credits, and anything you start always finishes.'],
   ['What happens when my pass ends?', 'Your file becomes read-only and you can download everything. If you\'re still searching, you can buy another pass.'],
   ['Is my information safe?', 'The calculators never ask for documents, account numbers or logins, only totals you type. Documents you upload are read to fill in your tools and are never stored; account and Social Security numbers are hidden before anything is analyzed. We never sell your data. See the privacy page for details.'],
@@ -146,7 +146,7 @@ function priceCard(withTour) {
 }
 
 function toolsPage() {
-  return `${H1('Free calculators', 'Use them as often as you like. Nothing is saved and nothing is uploaded. Every number is an estimate; your lender gives you the real ones.', ' ')}${toolCards()}
+  return `${H1('Free calculators', LINE_KEYNUMS + ' Use them as often as you like. Nothing is saved and nothing is uploaded. Every number is an estimate; your lender gives you the real ones.', ' ')}${toolCards()}
   ${upsell('Found a few houses you like? The portal prices each one, compares them and tracks your offer.')}`;
 }
 const upsell = text => `<section class="card upsell"><div><div class="k">When you're buying</div><p style="margin:4px 0 0;font-size:16px">${text}</p></div><div class="row"><button type="button" class="btn pri" data-site="pricing">See the portal</button><button type="button" class="btn" data-site="demo">Take the tour</button></div></section>`;
@@ -291,7 +291,7 @@ function updateEquity() {
 
 // ---------- Free guide: the six stages ----------
 function guideSteps() {
-  return `${H1('Guide', 'Six stages from getting ready to getting your keys, in plain English. Free, no account needed.', ' ')}${subtabs('learn', 'roadmap')}
+  return `${H1('Guide', LINE_JOURNEY + ' Six stages from getting ready to getting your keys, in plain English. Free, no account needed.', ' ')}${subtabs('learn', 'roadmap')}
   <div class="stack">${STAGES.map((s, i) => `<details class="card stagecard"${i === 0 ? ' open' : ''}><summary><span class="hownum">${i + 1}</span><span><b>${esc(s.name)}</b><small>Typical time: ${esc((TIMES[s.id] || ['varies'])[0])}</small></span></summary>
    <p style="margin:12px 0 10px">${linkTerms(s.about)}</p><div class="note ${s.note.kind}"><b>${esc(s.note.title)}</b>${linkTerms(s.note.text)}</div>
    <div class="g2" style="margin-top:10px"><div><h3 style="font-size:17px;margin-bottom:6px">What you'll do</h3><ul class="plain">${s.tasks.map(t => `<li>${esc(t[1])}</li>`).join('')}</ul></div>
@@ -309,7 +309,7 @@ function pricingPage() {
    <div class="price">$${p.price}<small> one payment</small></div><p class="k" style="margin:2px 0 10px">${p.note} · ${p.credits.toLocaleString('en-US')} AI credits</p>
    <ul class="checks" style="margin:0 0 10px"><li>${check}<span>Unlimited houses</span></li><li>${check}<span>Everything saved until it ends</span></li></ul><p class="k" style="margin:0 0 14px;font-size:13px">About ${Math.floor(p.credits / AI_COST.document)} document reads, or ${Math.floor(p.credits / AI_COST.records)} records checks, or ${p.credits.toLocaleString('en-US')} questions, in any mix.</p>
    ${hasPass() ? '' : `<button type="button" class="btn${p.best ? ' pri' : ''}" data-unlock="${p.id}" style="width:100%;margin-top:auto">Choose ${p.label}</button>`}</section>`;
-  return `${H1('Pricing', 'Free while you figure it out. Try the portal free on one house. Choose a pass when you\'re really buying.', ' ')}
+  return `${H1('Pricing', TAGLINE_2 + ' Free while you figure it out. Try the portal free on one house. Choose a pass when you\'re really buying.', ' ')}
   <div class="plans four"><section class="card plan"><div class="k">Free</div><div class="price">$0</div><p class="k" style="margin:2px 0 14px">Calculators and guide need no account. A free account adds your first house.</p>
    <ul class="checks"><li>${check}<span>All calculators: afford, monthly payment, equity</span></li><li>${check}<span>The step-by-step guide, explainers and glossary</span></li><li>${check}<span><b>Free account:</b> one house in the portal with ${FREE_PLAN.records} public records check, ${FREE_PLAN.document} document reads and ${FREE_PLAN.question} questions</span></li></ul>
    <button type="button" class="btn" data-site="${canPortal() ? 'portal' : 'signin'}" style="width:100%;margin-top:auto">${canPortal() ? 'Open my portal' : 'Make a free account'}</button></section>

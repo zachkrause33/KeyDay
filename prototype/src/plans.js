@@ -4,14 +4,18 @@
 const BRAND = 'Keystimate';
 const BRAND_DOMAIN = 'keystimate.app';
 const TAGLINE = 'Plan today with your next home in mind.'; // the main line: hero, footer, page title
-const TAGLINE_2 = 'Know the numbers before you make the offer.'; // the supporting line
+const TAGLINE_2 = 'Every estimate between you and your keys.'; // the supporting line: says where the name comes from
+const TAGLINE_3 = 'Know the numbers before you make the offer.'; // a third line, used lower on the page
+const LINE_KEYNUMS = 'Key numbers. Real estimates.'; // short line: logo, socials, the free calculators
+const LINE_JOURNEY = 'From first estimate to final key.'; // the whole path: guide, portal, roadmap
 
 // Passes are one payment each. Auto-renew is off unless the buyer turns it on at checkout.
 const PASSES = [
-  { id: 'm1', months: 1, price: 20, credits: 250, label: '1 month', note: 'Try it on a few houses' },
-  { id: 'm3', months: 3, price: 40, credits: 600, label: '3 months', note: 'A typical search and closing', best: true },
-  { id: 'm12', months: 12, price: 60, credits: 1500, label: '12 months', note: 'Starting early or taking your time' }
+  { id: 'm1', months: 1, price: 25, credits: 350, label: '1 month', note: 'Try it on a few houses' },
+  { id: 'm3', months: 3, price: 50, credits: 800, label: '3 months', note: 'A typical search and closing', best: true },
+  { id: 'm6', months: 6, price: 75, credits: 1250, label: '6 months', note: 'A longer search, through closing' }
 ];
+const PASS_RENAMED = { m12: 'm6' }; // passes bought before Dec 21, 2026 (browser-only test accounts)
 // The free first house: enough to see how it works on a real house.
 const FREE_PLAN = { houses: 1, records: 1, document: 3, question: 3 };
 // AI credits per action, roughly in line with what each costs to run. Exports and calculations are free.

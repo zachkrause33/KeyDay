@@ -56,7 +56,7 @@ const settingsHTML = () => `<section class="card" style="margin-top:22px"><h2 st
 
 // ---------------- Guided tour ----------------
 const TOUR = [
-  { view: 'home', sel: '.track, .minibar', title: 'Your roadmap', text: 'Six stages from getting ready to getting your keys. ' + BRAND + ' always shows where you are and what comes next.' },
+  { view: 'home', sel: '.track, .minibar', title: 'Your roadmap', text: LINE_JOURNEY + ' Six stages from getting ready to getting your keys. ' + BRAND + ' always shows where you are and what comes next.' },
   { view: 'home', sel: '.nextstep', title: 'One next step at a time', text: '' + BRAND + ' always shows the one thing to do next, with a button that takes you to the right tool.' },
   { view: 'file', sel: '.filelist', title: 'My file', text: 'Your budget, lenders, deadlines, documents and team, in one place. What matters now is at the top.' },
   { view: 'houses', house: true, sel: '#h-out', title: 'The true cost of every house', text: 'Monthly payment, cash to close and first-year cost. If a number breaks a lending rule, ' + BRAND + ' tells you why.' },

@@ -4,7 +4,7 @@ A home-buying website for buyers: free calculators and a guide anyone can use, p
 
 The name is **Keystimate** (domain keystimate.app, bought Dec 21, 2026; formerly the working name Keyday). Never type the name in code: use `BRAND`, and `TAGLINE` / `TAGLINE_2` for the lines, all in `prototype/src/plans.js`. Saved-data keys (`keyday-account-v1`, `keyday-free-v1`) and `window.KeydayDebug` keep the old name on purpose so existing browsers keep their data and the tests keep working.
 
-- Main tagline: "Plan today with your next home in mind." Supporting line: "Know the numbers before you make the offer."
+- Lines (all in `plans.js`): headline `TAGLINE` "Plan today with your next home in mind."; supporting line `TAGLINE_2` "Every estimate between you and your keys." (says where the name comes from); `TAGLINE_3` "Know the numbers before you make the offer."; `LINE_KEYNUMS` "Key numbers. Real estimates." (logo, socials, calculators); `LINE_JOURNEY` "From first estimate to final key." (guide, portal, roadmap).
 - Still to do for the name: point keystimate.app at the Vercel project, claim @keystimate on Instagram, TikTok and X, file an intent-to-use trademark, optionally buy keystimate.net and keystamate.com as redirects.
 
 The owner (Zach) is not a full-time developer and doesn't like the Terminal. Explain steps in plain language and keep any command he must run copy-paste simple.
@@ -17,7 +17,7 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 - **Insurance** works like a lender's: state average adjusted for the house until the buyer drops in a real quote, then the quote wins.
 - **Launch nationwide:** calculators and public records checks in every state (state rules table in `prototype/src/statedata.js`).
 - **Free first house:** a free account (email now, Google soon) gets one house with 1 public records check, 3 document reads and 3 questions (pros and cons counts as a question). A second house needs a pass. One project per account.
-- **Passes (locked for now, all in `prototype/src/plans.js`):** 1 month $20 with 250 AI credits; 3 months $40 with 600; 12 months $60 with 1,500. One payment each.
+- **Passes (all in `prototype/src/plans.js`; raised Dec 21, 2026 after comparing with TelloHome's $40 a month):** 1 month $25 with 350 AI credits; 3 months $50 with 800; 6 months $75 with 1,250. One payment each. The 12-month pass became 6 months; old `m12` test passes carry over as `m6`.
 - **Auto-renew** is a choice at checkout, unchecked by default, and can be turned off any time from the account page. Email a reminder a week before a pass ends either way.
 - **AI credits:** question 1, pros and cons 1, document read 4, records check 8. Calculations, cost sheets and exports use none. Anything already started always finishes, even past the limit; the meter turns to a "running low" notice at 80%. Roughly cost-based: a document is about 6.5 cents of AI, a records check about 17.5 cents, a question about 1.6 cents.
 - **Refunds** by request for mistakes and double charges only.
@@ -81,6 +81,11 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 
 - Renamed to Keystimate everywhere a person can see it: site header and footer, page title and description, hero (main tagline as the headline, supporting line first in the lede), portal, Ask (`Ask Keystimate`, and the AI's own instructions), document reader, tour, exports (Word, PowerPoint, CSV, backup file name), README and package name.
 - Accuracy fixes in the same pass: hero kicker says "portal from $20" (not "one-time portal"); the portal feature card no longer promises several projects (one purchase per account); the free list on Pricing includes Home price trends; the page description lists the 1-, 3- and 12-month passes and the free first house.
+
+## Built (Dec 21, 2026, prices and lines)
+
+- New passes and credits (see Plan and decisions). FAQ and "How it works" read the pass lengths from `PASSES`.
+- Supporting line is now "Every estimate between you and your keys."; "Key numbers. Real estimates." leads the free calculators; "From first estimate to final key." leads the guide, the portal section and the tour's roadmap step; "Know the numbers before you make the offer." sits under "How Keystimate works".
 
 ## Agreed but not built yet
 
