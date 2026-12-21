@@ -202,6 +202,8 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.task) { if (t.checked) S.done[t.dataset.task] = 1; else delete S.done[t.dataset.task]; save(); setTimeout(rerender, 0); return; }
   if (t.id === 'restore-file') { if (t.files && t.files[0]) restoreFile(t.files[0]); t.value = ''; return; }
+  if (t.id === 'a-shot') { if (t.files && t.files.length) { if (!houseAllowed()) { needPassDlg(); t.value = ''; return; }
+      readDocument({ files: [...t.files], name: [...t.files].map(f => f.name).join(', '), kind: 'listing', statusId: 'a-shotmsg', then: r => { if (r && r.house) go('houses', { house: r.house }); } }); } t.value = ''; return; }
   if (t.id === 'rd-file') { if (t.files && t.files.length) readDocument({ files: [...t.files] }); return; }
   if (t.id === 'rd-le') { drawCdCompare(); return; }
   if (findInput(t)) return;

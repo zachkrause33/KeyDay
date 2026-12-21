@@ -68,7 +68,7 @@ function shapeFor(kind) {
   if (kind === 'le') return `{${base},"fields":{${FIELDS_LOAN}}}`;
   if (kind === 'cd') return `{${base},"fields":{${FIELDS_LOAN}}}`;
   if (kind === 'contract') return `{${base},"fields":{"price":0,"earnest":0,"sellerCredit":0,"signedDate":"YYYY-MM-DD or empty","closingDate":"YYYY-MM-DD or empty","deadlines":[{"label":"plain name, like Inspection contingency ends","date":"YYYY-MM-DD or empty","days":0,"from":"signing|closing"}]}}`;
-  if (kind === 'listing') return `{${base},"fields":{"address":"street address with town","price":0,"tax":0,"hoa":0,"beds":0,"baths":0,"sqft":0,"yearBuilt":0,"highlights":["up to 4 selling points the listing states, each under 12 words"]}}`;
+  if (kind === 'listing') return `{${base},"fields":{"address":"street address with town","price":0,"tax":0,"hoa":0,"beds":0,"baths":0,"sqft":0,"basementSqft":0,"yearBuilt":0,"daysOnMarket":0,"originalPrice":0,"priceCuts":0,"highlights":["up to 4 selling points the listing states, each under 12 words"]}}`;
   if (kind === 'preapproval') return `{${base},"fields":{"lender":"name","approvedAmount":0,"loanType":"conventional|fha|va|usda|other","rate":0,"expires":"YYYY-MM-DD or empty"}}`;
   if (kind === 'agreement') return `{${base},"checks":{"pay":true,"notopen":true,"cap":true,"negot":true,"term":true,"tail":true,"dual":true,"scope":true}}`;
   return `{${base}}`;
@@ -81,7 +81,7 @@ const KIND_TIPS = {
   agreement: 'checks: true only if the agreement clearly does it, false if it clearly doesn\'t, null if unclear. pay = states the agent\'s pay as an amount, rate or formula; notopen = pay is not open-ended (not "whatever the seller offers"); cap = agent can\'t collect more than that from any source; negot = says commissions are negotiable and not set by law; term = length and how to end it; tail = any period after it ends when a fee is still owed; dual = explains dual agency or representing the seller too; scope = lists services.',
   disclosure: 'Items: everything the seller disclosed that a buyer should look into, and any question left blank or answered "unknown".',
   hoa: 'Items: dues, special assessments, reserve fund health, rules that limit use (rentals, pets, fences, parking), and pending lawsuits.',
-  listing: 'Use the listing\'s numbers exactly. price is the asking price. tax is the yearly property tax (if only a monthly amount is shown, multiply by 12). hoa is monthly HOA or condo dues (convert yearly or quarterly to monthly). Items: things worth asking about, such as the age of the roof and systems, "as is" wording, price cuts, days on market and anything unusual. Summary: one plain sentence describing the home.',
+  listing: 'Use the listing\'s numbers exactly. price is the asking price. tax is the yearly property tax (if only a monthly amount is shown, multiply by 12). hoa is monthly HOA or condo dues (convert yearly or quarterly to monthly). basementSqft is finished below-ground space that the listing counts in its square footage, if it says so; otherwise 0. daysOnMarket is the days on market or days on the site the listing shows. originalPrice is the first listed price if a price history or price cut is shown, otherwise 0; priceCuts is how many price drops it shows. Items: things worth asking about, such as the age of the roof and systems, "as is" wording, price cuts, days on market and anything unusual. Summary: one plain sentence describing the home.',
   appraisal: 'Items: the appraised value compared with the price, condition notes, and any required repairs.',
   floorplan: 'Items: room sizes and layout points a buyer should notice, such as bedroom sizes, a bedroom or full bath on the first floor, storage, and rooms that may be small. Use level info unless something is a real problem.',
   preapproval: 'approvedAmount is the purchase price (or, if only that is given, the loan amount) the letter approves. Items: conditions the letter lists, and when it expires.'
@@ -107,10 +107,10 @@ function matchHouse(address, kind) {
 }
 async function readDocument(input) {
   if (readerBusy) return;
-  const st = $('rd-status');
+  const st = $(input.statusId || 'rd-status');
   const say = s => { if (st) st.textContent = s; };
   if (!sample) { say('The AI reader isn\'t available in this view. Open this page on claude.ai to use it.'); return; }
-  const jobs = input.files ? input.files.map(f => ({ files: [f], name: f.name })) : [input];
+  const jobs = input.files ? (input.kind ? [{ ...input }] : input.files.map(f => ({ files: [f], name: f.name }))) : [input];
   const ok = aiCheck('document'); if (!ok.ok) { aiBlocked(ok, 'rd-out'); return; }
   readerBusy = true;
   try {
@@ -123,7 +123,7 @@ async function readDocument(input) {
 }
 async function readOne(input, tag) {
   const st = $('rd-status'), out = $('rd-out');
-  const say = s => { const e = $('rd-status'); if (e) e.textContent = tag + s; };
+  const say = s => { const e = $(input.statusId || 'rd-status'); if (e) e.textContent = tag + s; };
   if (out) out.innerHTML = '';
   try {
     let text = '', images = [], name = input.name || 'Pasted text', note = '';
@@ -146,7 +146,7 @@ async function readOne(input, tag) {
     }
     if (!text.trim() && !images.length) throw { code: 'empty' };
     say(`Working out what ${input.files ? name : 'this'} is…`);
-    const c = await classify(text, images), kind = c.kind;
+    const c = input.kind ? { kind: input.kind, address: '' } : await classify(text, images), kind = c.kind;
     say(`Reading your ${kindName(kind).toLowerCase()}…`);
     const prompt = RULES + `\n\nRead this ${kindName(kind)} for a home buyer. Reply with JSON only, no other text, in this shape: ${shapeFor(kind)}. ${KIND_TIPS[kind] || ''} At most 10 items, most important first. Use only what the document says; leave out anything it doesn't state, and use 0 or empty for unknown values. Never include any person's name (buyers, sellers, agents, inspectors, loan officers or anyone else); say the role instead, like "the seller" or "the inspector". Company names are fine. "[number hidden]" marks numbers removed for privacy; ignore them. Buyer context: ${S.profile.firstTime ? 'first-time buyer' : 'has bought before'}, ${S.nums.program} loan.\n\nDocument:\n${text}`;
     const opts = { cache: false }; if (images.length) opts.images = images.slice(0, 8);
@@ -159,6 +159,7 @@ async function readOne(input, tag) {
     say(note.trim());
     logDone(lastRead);
     showRead();
+    if (input.then) input.then(lastRead);
   } catch (e) {
     say(e && e.code === 'empty' ? '' + BRAND + ' couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : '' + BRAND + ' couldn\'t read that one. Try again, or paste the text.');
   }
@@ -198,6 +199,9 @@ function applyListing(r) {
   if (!h && !houseAllowed()) { r.house = ''; r.done.push(`Your free account holds one house. Get a pass to add ${f.address || r.address || 'this one'}`); return null; }
   if (!h) { h = { id: uid('h'), address: String(f.address || r.address || 'New house').slice(0, 120), price: 0, tax: 0, ins: null, hoa: 0, credit: 0, transfer: null, notes: '', status: 'considering', ratings: [0, 0], offer: {}, repairs: [], showing: {} }; S.houses.push(h); r.created = true; }
   if (num0(f.price)) h.price = num0(f.price); if (num0(f.tax)) { h.tax = num0(f.tax); h.taxSrc = 'listing'; } if (num0(f.hoa)) { h.hoa = num0(f.hoa); h.hoaSrc = 'listing'; }
+  if (num0(f.sqft)) h.sqftListing = num0(f.sqft); if (num0(f.basementSqft)) h.basementSqft = num0(f.basementSqft);
+  if (num0(f.daysOnMarket)) h.dom = num0(f.daysOnMarket);
+  if (num0(f.originalPrice) > (h.price || 0)) h.mkt = { ...(h.mkt || {}), cut: num0(f.originalPrice) - h.price, originalPrice: num0(f.originalPrice), cuts: num0(f.priceCuts) || 1, totalDays: num0(f.daysOnMarket) || (h.mkt || {}).totalDays };
   if (num0(f.beds)) h.beds = num0(f.beds); if (num0(f.baths)) h.baths = num0(f.baths); if (num0(f.sqft)) h.sqft = num0(f.sqft); if (num0(f.yearBuilt)) h.year = num0(f.yearBuilt);
   recordHouseDoc(h.id, 'listing', r.name, r.v);
   const asks = (r.v.items || []).map(it => it.title).filter(Boolean).slice(0, 5);

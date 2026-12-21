@@ -417,3 +417,13 @@ details.fold .fold-b { margin-top: 12px; }
 /* A card folded inside another: drop the inner card's frame and its repeated title. */
 details.fold.nest .fold-b > section.card { border: 0; box-shadow: none; padding: 0; margin: 0; background: transparent; }
 details.fold.nest .fold-b > section.card h2:first-of-type { display: none; }
+
+/* Add a house: the screenshot path, first on phones */
+.shotbox { display: flex; flex-direction: column; gap: 6px; }
+.shotbtn { display: inline-flex; align-items: center; gap: 8px; justify-content: center; align-self: flex-start; }
+.ordiv { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 13px; margin: 14px 0; }
+.ordiv::before, .ordiv::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+#h-form:not(.hidden) { display: flex; flex-direction: column; }
+#h-form > h2 { order: -1; }
+@media (min-width: 901px) { #h-form .ordiv { order: 1; } #h-form .shotbox { order: 2; } }
+@media (max-width: 560px) { .shotbtn { align-self: stretch; } }
