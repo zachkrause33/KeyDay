@@ -153,7 +153,7 @@ function siteHome() {
 const FAQ = [['Is ' + BRAND + ' a lender or a real estate agent?', 'No. ' + BRAND + ' helps you understand and organize your purchase. Your lender sets your real rate, costs and approval, and your agent handles listings, showings and negotiating. ' + BRAND + ' helps you ask better questions and keep track of everything.'],
   ['What do I get for free?', 'All the calculators and the full guide, as often as you like, with no account. With a free account you can also run your first house through the portal, including a public records check, 3 document reads and 3 questions.'],
   ['How do passes work?', 'Choose 1 month ($' + passById('m1').price + '), 3 months ($' + passById('m3').price + ') or 6 months ($' + passById('m6').price + '). Each is one payment. At checkout you choose whether it renews; it\'s off unless you turn it on, and we email you before it ends either way.'],
-  ['What are AI credits?', 'Reading a document, checking public records and answering questions use AI, so each pass includes AI credits: ' + PASSES.map(p => p.credits + ' with ' + p.label).join(', ') + '. A question uses ' + AI_COST.question + ', a document ' + AI_COST.document + ' and a records check ' + AI_COST.records + '. Calculations, cost sheets and exports never use credits, and anything you start always finishes.'],
+  ['What are AI credits?', 'Reading a document, checking public records and answering questions use AI, so each pass includes AI credits: ' + PASSES.map(p => p.credits + ' with ' + p.label).join(', ') + '. A question uses ' + AI_COST.question + ', a document ' + AI_COST.document + ' and a records check ' + AI_COST.records + '. Calculations, cost sheets and exports never use credits, and anything you start always finishes. Need more? Add ' + CREDIT_PACKS.map(k => k.credits + ' for $' + k.price).join(' or ') + ', one payment that lasts until your pass ends.'],
   ['What happens when my pass ends?', 'Your file becomes read-only and you can download everything. If you\'re still searching, you can buy another pass.'],
   ['Is my information safe?', 'The calculators never ask for documents, account numbers or logins, only totals you type. Documents you upload are read to fill in your tools and are never stored; account and Social Security numbers are hidden before anything is analyzed. We never sell your data. See the privacy page for details.'],
   ['Can I get a refund?', 'Try your first house free before you buy. If something goes wrong, like a double charge or a pass bought by mistake, ask us and we\'ll make it right.'],
@@ -446,7 +446,7 @@ function accountHTML() {
   <div class="kv"><span>Plan</span><b>${p ? `${p.label} pass, active until ${fmtDate(p.end)}` : 'Free: one house'}</b></div>
   ${p ? `<div class="kv"><span>Renews automatically</span><b>${p.autoRenew ? 'On' : 'Off'} <button type="button" class="term" data-renew="1">${p.autoRenew ? 'Turn off' : 'Turn on'}</button></b></div>` : ''}
   <div style="margin-top:10px">${aiMeterHTML()}</div>
-  <div class="row" style="margin-top:12px">${p ? '' : '<button type="button" class="btn pri" data-unlock="1">Get a pass</button>'}<button type="button" class="btn" data-proj="1">Rename this purchase</button><button type="button" class="btn" data-site="">Go to the website</button><button type="button" class="btn" data-signout="1">Sign out</button></div>
+  <div class="row" style="margin-top:12px">${p ? '<button type="button" class="btn" data-buycredits="1">Add AI credits</button>' : '<button type="button" class="btn pri" data-unlock="1">Get a pass</button>'}<button type="button" class="btn" data-proj="1">Rename this purchase</button><button type="button" class="btn" data-site="">Go to the website</button><button type="button" class="btn" data-signout="1">Sign out</button></div>
   <p class="k" style="margin:12px 0 0"><button type="button" class="linkbtn danger" data-deleteall="1">Delete my account and everything in it</button></p></section>`;
 }
 
@@ -457,6 +457,7 @@ function siteClick(t, d) {
   if (d.jump) { const el = $(d.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
   if (d.unlock) { if (S.demo) exitDemo('pricing'); unlockDlg(d.unlock); return true; }
   if (d.google) { startAccount(A.email || 'google.user@gmail.com'); return true; }
+  if (d.buycredits) { creditsDlg(); return true; }
   if (d.renew) { A.pass.autoRenew = !A.pass.autoRenew; saveAcct(); rerender(); return true; }
   if (trendClick(d)) return true;
   if (d.wset && d.wset.startsWith('downMode:')) { const to = d.wset.split(':')[1], p = n0(W.price); if (to !== W.downMode && p) { if (to === 'usd') W.downAmt = Math.round(p * n0(W.downPct) / 100); else W.downPct = Math.round(Math.min(n0(W.downAmt), p) / p * 1000) / 10; } W.downMode = to; saveW(); rerender(); return true; }
@@ -478,6 +479,7 @@ function siteClick(t, d) {
   return false;
 }
 function siteSubmit(f) {
+  if (f.id === 'credits-form') { const k = f.querySelector('input[name=pack]:checked'); buyCredits(k && k.value); return true; }
   if (f.id === 'trend-add') { trendAdd($('trend-q').value); return true; }
   if (f.id === 'pk-form') { makePacket(f); return true; }
   if (f.id === 'pay-form') { const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
