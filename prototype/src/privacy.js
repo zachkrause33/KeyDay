@@ -1,6 +1,6 @@
 // ================= Privacy page =================
 // Written to match what the site actually does. Update it whenever data handling changes.
-const PRIVACY_UPDATED = 'December 17, 2026';
+const PRIVACY_UPDATED = 'December 21, 2026';
 const CONTACT_EMAIL = ''; // add the brand email once the domain is set up
 function privacyPage() {
   const contact = CONTACT_EMAIL ? `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>` : 'the contact email we\'ll list here before launch';
@@ -12,7 +12,8 @@ function privacyPage() {
   <ul>
    <li><b>Numbers you type in</b>, like income, monthly debts, savings totals, price ranges and rates. We never ask for bank, brokerage or credit card logins, statements or pay stubs.</li>
    <li><b>Houses you add</b>: addresses, listing links you paste, prices and details, and your own notes and ratings.</li>
-   <li><b>Documents you drop in</b>, like listings, disclosures, inspection reports, Loan Estimates and pre-approval letters.</li>
+   <li><b>Documents and screenshots you drop in</b>, like listings, disclosures, inspection reports, Loan Estimates and pre-approval letters.</li>
+   <li><b>Projects and notes</b> you keep for each house, which go into the final report you can download.</li>
    <li><b>Your email address</b> if you make an account, sign in with Google, or ask us to email you results.</li>
   </ul>
 
@@ -31,9 +32,11 @@ function privacyPage() {
   <p>We share only what each service needs to do its job:</p>
   <ul>
    <li><b>Anthropic (Claude)</b> reads documents, checks public records and answers your questions. It receives the document text or the question with the house details needed to answer. Anthropic's commercial terms say it may not train its models on what we send.</li>
-   <li><b>RentCast</b> looks up public property facts, like beds, baths, taxes and listing price, for an address you add. It receives the address only.</li>
+   <li><b>RentCast</b> looks up public property facts, like beds, baths, taxes and listing price, for an address you add, and finds similar homes listed nearby. It receives the address and the home's basic details only. For "Homes that fit my budget" it receives the areas and price range you search, never your income or savings.</li>
+   <li><b>FEMA</b> (the U.S. Federal Emergency Management Agency) shows the flood zone at the house's spot on its public flood map. It receives the map coordinates of the house only.</li>
+   <li><b>Public data we download</b>, like Redfin's market data, the FHFA home price index and Freddie Mac's mortgage rate survey, is saved to our site ahead of time. Nothing about you is sent to get it.</li>
    <li><b>Vercel</b> hosts the website. Like most hosts, it keeps standard technical logs, such as IP addresses, for security and to limit misuse.</li>
-   <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for payments. Stripe handles card details directly; we never see or store your card number.</li>
+   <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for passes and extra AI credits. Stripe handles card details directly; we never see or store your card number.</li>
   </ul>
 
   <h2>What we don't do</h2>
@@ -63,6 +66,7 @@ function privacyPage() {
   <h2>Changes</h2>
   <p>If we change how we handle your information, we'll update this page and the date at the top. If a change is significant and you have an account, we'll tell you by email first.</p>
 
+  <p>See also our <button type="button" class="term" data-site="terms">terms of use</button>.</p>
   <p class="k" style="margin-top:22px">${BRAND} is not a lender, mortgage broker or real estate brokerage. Every number is an estimate for planning; your lender sets your actual rate, costs and approval.</p>
   </div>`;
 }

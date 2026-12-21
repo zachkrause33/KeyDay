@@ -4280,7 +4280,7 @@ function rateClick(d) {
 
 // ================= Privacy page =================
 // Written to match what the site actually does. Update it whenever data handling changes.
-const PRIVACY_UPDATED = 'December 17, 2026';
+const PRIVACY_UPDATED = 'December 21, 2026';
 const CONTACT_EMAIL = ''; // add the brand email once the domain is set up
 function privacyPage() {
   const contact = CONTACT_EMAIL ? `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>` : 'the contact email we\'ll list here before launch';
@@ -4292,7 +4292,8 @@ function privacyPage() {
   <ul>
    <li><b>Numbers you type in</b>, like income, monthly debts, savings totals, price ranges and rates. We never ask for bank, brokerage or credit card logins, statements or pay stubs.</li>
    <li><b>Houses you add</b>: addresses, listing links you paste, prices and details, and your own notes and ratings.</li>
-   <li><b>Documents you drop in</b>, like listings, disclosures, inspection reports, Loan Estimates and pre-approval letters.</li>
+   <li><b>Documents and screenshots you drop in</b>, like listings, disclosures, inspection reports, Loan Estimates and pre-approval letters.</li>
+   <li><b>Projects and notes</b> you keep for each house, which go into the final report you can download.</li>
    <li><b>Your email address</b> if you make an account, sign in with Google, or ask us to email you results.</li>
   </ul>
 
@@ -4311,9 +4312,11 @@ function privacyPage() {
   <p>We share only what each service needs to do its job:</p>
   <ul>
    <li><b>Anthropic (Claude)</b> reads documents, checks public records and answers your questions. It receives the document text or the question with the house details needed to answer. Anthropic's commercial terms say it may not train its models on what we send.</li>
-   <li><b>RentCast</b> looks up public property facts, like beds, baths, taxes and listing price, for an address you add. It receives the address only.</li>
+   <li><b>RentCast</b> looks up public property facts, like beds, baths, taxes and listing price, for an address you add, and finds similar homes listed nearby. It receives the address and the home's basic details only. For "Homes that fit my budget" it receives the areas and price range you search, never your income or savings.</li>
+   <li><b>FEMA</b> (the U.S. Federal Emergency Management Agency) shows the flood zone at the house's spot on its public flood map. It receives the map coordinates of the house only.</li>
+   <li><b>Public data we download</b>, like Redfin's market data, the FHFA home price index and Freddie Mac's mortgage rate survey, is saved to our site ahead of time. Nothing about you is sent to get it.</li>
    <li><b>Vercel</b> hosts the website. Like most hosts, it keeps standard technical logs, such as IP addresses, for security and to limit misuse.</li>
-   <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for payments. Stripe handles card details directly; we never see or store your card number.</li>
+   <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for passes and extra AI credits. Stripe handles card details directly; we never see or store your card number.</li>
   </ul>
 
   <h2>What we don't do</h2>
@@ -4343,7 +4346,87 @@ function privacyPage() {
   <h2>Changes</h2>
   <p>If we change how we handle your information, we'll update this page and the date at the top. If a change is significant and you have an account, we'll tell you by email first.</p>
 
+  <p>See also our <button type="button" class="term" data-site="terms">terms of use</button>.</p>
   <p class="k" style="margin-top:22px">${BRAND} is not a lender, mortgage broker or real estate brokerage. Every number is an estimate for planning; your lender sets your actual rate, costs and approval.</p>
+  </div>`;
+}
+
+// ================= Terms of use =================
+// Plain-language terms that match how the site works today. Have an attorney review before public launch,
+// and update the date whenever they change. Prices, credits and refunds come from plans.js so they stay in step.
+const TERMS_UPDATED = 'December 21, 2026';
+function termsPage() {
+  const contact = CONTACT_EMAIL ? `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>` : 'the contact email listed on our privacy page';
+  const passes = PASSES.map(p => `${p.label} for $${p.price}`).join(', '), packs = CREDIT_PACKS.map(k => `${k.credits} credits for $${k.price}`).join(' or ');
+  return `${H1('Terms of use', `The rules for using ${BRAND}, in plain words. Last updated ${TERMS_UPDATED}.`, ' ')}
+  <div class="card legal">
+  <p><b>The short version:</b> ${BRAND} helps you plan a home purchase with estimates. It is not a lender, a real estate agent or a lawyer, and every number is an estimate. Passes are one payment and renew only if you choose. Refunds are for mistakes and double charges. Be fair to others when you use the site.</p>
+
+  <h2>1. Agreeing to these terms</h2>
+  <p>By using ${BRAND}'s website or portal, you agree to these terms and to our <button type="button" class="term" data-site="privacy">privacy page</button>. You must be at least 18. ${BRAND} is operated as a sole proprietorship based in Pennsylvania ("we", "us").</p>
+
+  <h2>2. What ${BRAND} is, and what it isn't</h2>
+  <ul>
+   <li>${BRAND} gives you calculators, a guide and a portal to organize a home purchase and estimate its costs.</li>
+   <li>We are <b>not a lender, mortgage broker, real estate brokerage, appraiser, home inspector, insurance agent, attorney, or tax or financial advisor</b>. We don't negotiate for you, write contracts, or recommend a price to offer.</li>
+   <li><b>Every number is an estimate for planning.</b> Rates, taxes, insurance, loan rules and market data change and can be incomplete. Your lender sets your actual rate, costs and approval; your agent, attorney, inspector and insurer give the final word in their areas.</li>
+   <li>Some features use AI to read documents and search public records. AI can be wrong. Check anything important against the source before you rely on it.</li>
+  </ul>
+
+  <h2>3. Your account</h2>
+  <ul>
+   <li>Keep your sign-in secure and your email current. You're responsible for what happens under your account.</li>
+   <li>Each account holds one home purchase. A free account includes your first house with a limited amount of AI help; more houses need a pass.</li>
+  </ul>
+
+  <h2>4. Passes, AI credits and payments</h2>
+  <ul>
+   <li>Passes are ${passes}. Each is one payment for that length of time.</li>
+   <li><b>Automatic renewal is off unless you turn it on</b> at checkout. If it's on, we charge the same pass again when it ends, email you a week before, and you can turn it off anytime in your account.</li>
+   <li>Each pass includes AI credits. Reading a document, checking public records and answering questions use credits; calculations, cost sheets and exports don't. You can add more credits with one payment (${packs}). Credits have no cash value and end when your pass ends.</li>
+   <li>Prices include no hidden fees. Sales tax is added where the law requires it.</li>
+   <li><b>Refunds:</b> if you were charged by mistake or charged twice, contact us and we'll refund that charge. Otherwise, passes and credits aren't refundable once bought.</li>
+   <li>When your pass ends, your file stays readable and you can export it; adding and changing things needs a new pass.</li>
+  </ul>
+
+  <h2>5. Data from other sources</h2>
+  <p>Property facts and similar listings come from RentCast; flood zones from FEMA's public flood map; market trends from Redfin and the FHFA home price index; average rates from Freddie Mac. These sources can be incomplete, out of date or wrong, and we don't control them. Links to Zillow and other sites go to services we don't run; their own terms apply there.</p>
+
+  <h2>6. Your information and uploads</h2>
+  <ul>
+   <li>What you type and upload stays yours. You let us use it only to run ${BRAND} for you, as described on our privacy page. We keep what's found in a document, not the file.</li>
+   <li>Only upload documents you have the right to share. Please don't upload more personal information about other people than the task needs.</li>
+  </ul>
+
+  <h2>7. Using ${BRAND} fairly</h2>
+  <p>Don't use ${BRAND} to:</p>
+  <ul>
+   <li>break the law, including fair housing laws, or make decisions about people based on race, color, religion, sex, disability, familial status, national origin or any other protected trait;</li>
+   <li>copy, scrape, resell or bulk-download the site, its data or its reports, or use automated tools to run it at scale;</li>
+   <li>get around the limits on accounts, houses or AI credits, or interfere with the site or other people's use of it;</li>
+   <li>upload anything harmful, such as malware, or anything you don't have the right to share.</li>
+  </ul>
+
+  <h2>8. What's ours, and what's yours to keep</h2>
+  <p>The site, its design, text and software belong to us. Reports and files you export, like a cost sheet, a tour packet or a final report, are yours to keep and share for your own purchase.</p>
+
+  <h2>9. No warranties</h2>
+  <p>${BRAND} is provided "as is." To the fullest extent the law allows, we don't promise it will be error-free, always available, or that any estimate will match what your lender, the county, an insurer or the market says.</p>
+
+  <h2>10. Limits on our liability</h2>
+  <p>To the fullest extent the law allows, we aren't responsible for indirect or consequential losses, such as a missed deadline, a higher price or rate, or a lost deal, that come from relying on an estimate. Our total responsibility for any claim is limited to what you paid us in the 12 months before the claim, or $100, whichever is more.</p>
+
+  <h2>11. Ending your use</h2>
+  <p>You can stop using ${BRAND} and delete your account and everything in it anytime from your account page. We may suspend an account that breaks these terms, and we'll tell you why when we can.</p>
+
+  <h2>12. Changes to these terms</h2>
+  <p>If we change these terms, we'll update this page and the date at the top. If a change is significant and you have an account, we'll tell you by email first. Using ${BRAND} after a change means you accept it.</p>
+
+  <h2>13. The law that applies</h2>
+  <p>These terms are governed by the laws of Pennsylvania. Any dispute will be handled in the state or federal courts located in Pennsylvania, unless the law where you live gives you the right to bring it elsewhere.</p>
+
+  <h2>14. Contact</h2>
+  <p>Questions about these terms, or a charge you need fixed: ${contact}.</p>
   </div>`;
 }
 
@@ -4353,7 +4436,7 @@ let mode = 'site', route = '', routeArg = '';
 const MAX_PROJECTS = 1; // one purchase per account; prices and passes live in plans.js
 const FROM_PRICE = Math.min(...PASSES.map(p => p.price));
 const LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 14.5L10 8l7.5 6.5V24h-15z" fill="var(--acc)"/><circle cx="10" cy="17" r="2.3" fill="var(--card)"/><path d="M10 18.5v2.8" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><path d="M17.5 16.5h12v3h-1.8V23h-2.6v-3.5h-1.5V22h-2.6v-2.5h-3.5z" fill="var(--brass)"/></svg>';
-const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'trends', 'guide', 'explainers', 'topic', 'glossary', 'pricing', 'privacy'];
+const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'trends', 'guide', 'explainers', 'topic', 'glossary', 'pricing', 'privacy', 'terms'];
 
 // ---------- Free-tool numbers: kept only for this browser tab, never saved to an account ----------
 const WKEY = 'keyday-free-v1';
@@ -4451,11 +4534,11 @@ function drawSiteHead() {
 }
 const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>${BRAND}</span></div><p class="k" style="margin:0;max-width:420px">${TAGLINE} Estimates are for planning only: your lender sets your actual rate, costs and approval. ${BRAND} is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
   <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="trends">Home price trends</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
-  <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button></div></div>
+  <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button><button type="button" class="term" data-site="terms">Terms of use</button></div></div>
   <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
 
 function siteView() {
-  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, trends: trendsPage,
+  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, terms: termsPage, trends: trendsPage,
     topic: () => { const t = topicById(routeArg); return t ? topicDetail(t) : topicsView(); } }[route] || siteHome;
   return r() + siteFoot();
 }
@@ -4749,7 +4832,7 @@ function unlockDlg(pick) {
   <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend class="vh">Pass length</legend>${PASSES.map(p => `<label class="linkrow" style="cursor:pointer"><span><input type="radio" name="pass" value="${p.id}"${p.id === sel.id ? ' checked' : ''}> <b>${p.label} · $${p.price}</b><small>${p.note} · ${p.credits.toLocaleString('en-US')} AI credits</small></span></label>`).join('')}</fieldset>
   <div class="stack" style="margin-top:12px">${fieldT('id', 'pay-email', A.email, 'Email for your receipt', 'email', '', 'you@example.com')}
   <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="pay-renew" style="margin-top:4px"><span><b>Renew automatically</b><small class="k" style="display:block">Off unless you check it. If on, we charge the same pass again when it ends; we email you a week before, and you can turn it off anytime in your account.</small></span></label>
-  <div class="fd info"><span><b>Prototype</b>No card is charged here. On the real site this step opens a secure Stripe checkout.</span></div></div>
+  <div class="fd info"><span><b>Prototype</b>No card is charged here. On the real site this step opens a secure Stripe checkout.</span></div><p class="k" style="margin:0">By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button>, including how renewals and refunds work.</p></div>
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue to payment</button></div></form>`);
 }
 function signInDlg(msg) {
@@ -4758,7 +4841,7 @@ function signInDlg(msg) {
   <p class="k" style="text-align:center;margin:10px 0">or</p>
   ${fieldT('id', 'si-email', A.email, 'Email', 'email', '', 'you@example.com')}
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue with email</button></div>
-  <p class="k" style="margin:12px 0 0">We'll email you a sign-in link. By continuing you agree to how we handle data on our <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+  <p class="k" style="margin:12px 0 0">We'll email you a sign-in link. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
 }
 function startAccount(email) {
   A.email = email || A.email || 'you@example.com'; A.signedIn = true;

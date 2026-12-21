@@ -4,7 +4,7 @@ let mode = 'site', route = '', routeArg = '';
 const MAX_PROJECTS = 1; // one purchase per account; prices and passes live in plans.js
 const FROM_PRICE = Math.min(...PASSES.map(p => p.price));
 const LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 14.5L10 8l7.5 6.5V24h-15z" fill="var(--acc)"/><circle cx="10" cy="17" r="2.3" fill="var(--card)"/><path d="M10 18.5v2.8" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><path d="M17.5 16.5h12v3h-1.8V23h-2.6v-3.5h-1.5V22h-2.6v-2.5h-3.5z" fill="var(--brass)"/></svg>';
-const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'trends', 'guide', 'explainers', 'topic', 'glossary', 'pricing', 'privacy'];
+const SITE_ROUTES = ['', 'tools', 'afford', 'payment', 'equity', 'trends', 'guide', 'explainers', 'topic', 'glossary', 'pricing', 'privacy', 'terms'];
 
 // ---------- Free-tool numbers: kept only for this browser tab, never saved to an account ----------
 const WKEY = 'keyday-free-v1';
@@ -102,11 +102,11 @@ function drawSiteHead() {
 }
 const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>${BRAND}</span></div><p class="k" style="margin:0;max-width:420px">${TAGLINE} Estimates are for planning only: your lender sets your actual rate, costs and approval. ${BRAND} is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
   <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="trends">Home price trends</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
-  <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button></div></div>
+  <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button><button type="button" class="term" data-site="terms">Terms of use</button></div></div>
   <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
 
 function siteView() {
-  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, trends: trendsPage,
+  const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, terms: termsPage, trends: trendsPage,
     topic: () => { const t = topicById(routeArg); return t ? topicDetail(t) : topicsView(); } }[route] || siteHome;
   return r() + siteFoot();
 }
@@ -400,7 +400,7 @@ function unlockDlg(pick) {
   <fieldset class="stack" style="gap:8px;border:0;padding:0;margin:0"><legend class="vh">Pass length</legend>${PASSES.map(p => `<label class="linkrow" style="cursor:pointer"><span><input type="radio" name="pass" value="${p.id}"${p.id === sel.id ? ' checked' : ''}> <b>${p.label} · $${p.price}</b><small>${p.note} · ${p.credits.toLocaleString('en-US')} AI credits</small></span></label>`).join('')}</fieldset>
   <div class="stack" style="margin-top:12px">${fieldT('id', 'pay-email', A.email, 'Email for your receipt', 'email', '', 'you@example.com')}
   <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="pay-renew" style="margin-top:4px"><span><b>Renew automatically</b><small class="k" style="display:block">Off unless you check it. If on, we charge the same pass again when it ends; we email you a week before, and you can turn it off anytime in your account.</small></span></label>
-  <div class="fd info"><span><b>Prototype</b>No card is charged here. On the real site this step opens a secure Stripe checkout.</span></div></div>
+  <div class="fd info"><span><b>Prototype</b>No card is charged here. On the real site this step opens a secure Stripe checkout.</span></div><p class="k" style="margin:0">By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button>, including how renewals and refunds work.</p></div>
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue to payment</button></div></form>`);
 }
 function signInDlg(msg) {
@@ -409,7 +409,7 @@ function signInDlg(msg) {
   <p class="k" style="text-align:center;margin:10px 0">or</p>
   ${fieldT('id', 'si-email', A.email, 'Email', 'email', '', 'you@example.com')}
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue with email</button></div>
-  <p class="k" style="margin:12px 0 0">We'll email you a sign-in link. By continuing you agree to how we handle data on our <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+  <p class="k" style="margin:12px 0 0">We'll email you a sign-in link. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
 }
 function startAccount(email) {
   A.email = email || A.email || 'you@example.com'; A.signedIn = true;
