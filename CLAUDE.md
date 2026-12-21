@@ -33,19 +33,23 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 - **Not a brokerage:** no negotiating for the buyer, no contract drafting, no neighborhood or demographic judgments (fair housing). Every number is labeled an estimate; the lender's word is final.
 - **Business:** sole proprietor to start. Stripe as an individual. Pennsylvania sales tax license and Stripe Tax for PA before the first paid sale. Vercel Pro before public launch (Hobby is non-commercial only).
 
+## Pick up here (end of Dec 21, 2026)
+
+The same list is at the top of the build plan doc. Zach first: test adding a real house on the live site (flood zone and similar homes should fill in; FEMA reachability from Vercel is unverified), optionally run "Refresh zip code and town data" on GitHub Actions, confirm keystimate.app is attached in Vercel, set up the brand email (hello@keystimate.app), check RentCast has no card on the free plan and ask about display terms. Each house now uses 3 RentCast requests (lookup 2, similar homes 1), so the free plan covers about 16 houses a month. Then build, in order: accounts (Supabase, Google sign-in), emails (Resend), Stripe (passes, credit top-ups, auto-renew; test mode first), server-side limits, brand email on privacy and terms.
+
 ## Next build steps
 
 1. Real accounts: Supabase with Google sign-in, email and password, and email link. Move `A` (`prototype/src/core.js`) and projects off the browser. Delete-my-account must delete server data too.
 2. Resend emails: "email me these results" on every free tool (collects the email with an opt-in box), the pass-ending reminder, receipts.
 3. Stripe Checkout (test mode first) for the three passes, with the auto-renew choice passed through (subscription when checked, one-time payment when not); webhook sets the pass. Stripe Tax for PA.
 4. Enforce AI credits and the free-house allowance on the server (`api/ai.js`, `api/research.js`), not only in the browser. Reuse a house's records check for 30 days. Add a monthly RentCast cap (each lookup uses 2 requests; free plan has 50 a month).
-5. FEMA flood zone lookup; Loan Estimate decoder by section; insurance quote as a document type; insurance adjusted by house risks; "what changed" with the dollar impact; Verified / Estimated / Unconfirmed labels.
-6. Terms of use page; set `CONTACT_EMAIL` in `prototype/src/privacy.js` once there is a brand email; update the privacy page when accounts, email, Google sign-in and Stripe go live.
+5. Done Dec 21: FEMA flood zone. Still to do: Loan Estimate decoder by section; insurance quote as a document type; insurance adjusted by house risks; "what changed" with the dollar impact; Verified / Estimated / Unconfirmed labels.
+6. Done Dec 21: terms of use page. Still to do: set `CONTACT_EMAIL` in `prototype/src/privacy.js` once there is a brand email; update the privacy page when accounts, email, Google sign-in and Stripe go live.
 7. Done Dec 21, 2026: every visible name uses `BRAND`.
 8. Before public launch, if the FRED key is added: confirm the terms for showing Optimal Blue's daily index commercially (copyrighted by Optimal Blue). Without the key, the site uses Freddie Mac's weekly survey only.
 9. Outside data is saved into `data/` by GitHub Actions, not fetched by Vercel (Vercel's servers can't reach FRED): `data/rates.json` every weekday (`.github/workflows/rates.yml`: Freddie Mac's weekly survey from freddiemac.com; the daily Optimal Blue index by loan type is used instead when a free FRED API key is saved as the GitHub secret `FRED_API_KEY`, because only FRED's API answers cloud servers), `data/redfin.json` and `data/fhfa.json` monthly (`.github/workflows/market-data.yml`). Each can be run by hand from the Actions tab. Redfin's Data Center files are at `redfin-public-data.s3.us-west-2.amazonaws.com/redfin_data_center/` (reuse allowed with a citation and a link to Redfin; keep the credit line). FHFA files come from fhfa.gov (government data).
 10. Have a real estate attorney review `STATE_RULES` in `contingencies.js` before launch, and add more states over time. Keep a source link on every state note.
-11. Read days on market, price history and relisting out of listing screenshots and PDFs in the document reader too (the lookup already does this from RentCast's listing history).
+11. Done Dec 21: the document reader reads days on market, original price, price cuts and basement space from listing screenshots and PDFs.
 
 ## Built (Dec 17, 2026)
 
@@ -118,7 +122,6 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 
 - Tabled (Zach, Dec 21, 2026): read-only share link for an agent or lender; permit checks (skipped).
 
-- **Close and move-in, with a final report per house (Zach, Dec 21, 2026; build later):** build out the close and move-in stage, and an exportable final report for each house that lists everything that happened (the accepted offer and its terms, protections and how each went, repairs and credits, documents, the team) and a running list of home projects the buyer wants to do after moving in, captured for each house throughout the search (from tours, inspection, scorecard notes).
 - Optional, low priority (Zach): add a free FRED API key as the GitHub secret `FRED_API_KEY` for daily rates by loan type; then check Optimal Blue's commercial-use terms.
 
 ### Homes that fit my budget: built Dec 21, 2026 (see "Built (Dec 21, 2026)"); notes kept here for the design
@@ -153,8 +156,7 @@ Not adding: neighbor owner names (privacy, fair housing) and "fair price" / offe
 
 ### Other agreed items
 
-- Read-only share link for an agent or lender; optional cash reserves check.
-- Buying more AI credits mid-pass (the "out of credits" message says this is coming).
+- Optional cash reserves check. (Share link tabled; credit top-ups built Dec 21.)
 
 ## How the code is laid out
 
