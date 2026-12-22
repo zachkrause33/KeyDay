@@ -118,6 +118,12 @@ The same list is at the top of the build plan doc. Zach first: test adding a rea
 - **AI credit top-ups** (`CREDIT_PACKS` in `plans.js`): 100 credits for $5, 300 for $10, pass holders only, one payment, last until the pass ends; offered from the meter when running low, the out-of-credits message and the account page. Simulated until Stripe.
 - **Terms of use** at `#/terms` (`terms.js`, reads prices and credits from `plans.js`), linked in the footer, sign-in and payment dialogs. Privacy page updated Dec 21, 2026 (FEMA, nearby listings, public data downloads, screenshots, projects, credit top-ups). Both need an attorney review before launch and `CONTACT_EMAIL` once the brand email exists.
 
+## Marketing (Dec 21, 2026)
+
+- Zach doesn't want to do marketing himself; Claude makes the videos. Screen recordings of the real site with an AI voiceover, not AI-generated people or scenes (they look fake).
+- `marketing/make_video.py` builds a 1080x1920 video from a script file with no human work; every number is checked against the page (`expect`) so a wrong number stops the build. First video: `videos/01-cash-to-close.json`.
+- Plan: once @keystimate exists and keystimate.app is live, a weekly scheduled task makes 2 to 3 videos and sends them to Zach for a one-tap OK, then posts to TikTok, Instagram Reels and YouTube Shorts. Fully automatic posting only once he trusts it. Paid ads (Fastlane or a small Housing-labeled Meta campaign) after launch.
+
 ## Agreed but not built yet
 
 - Tabled (Zach, Dec 21, 2026): read-only share link for an agent or lender; permit checks (skipped).
@@ -187,6 +193,7 @@ Not adding: neighbor owner names (privacy, fair housing) and "fair price" / offe
 | `api/market.js` | Home price trends and pace of sales, from `data/fhfa.json` and `data/redfin.json` |
 | `scripts/redfin-refresh.js`, `scripts/fhfa-refresh.js`, `scripts/rates-refresh.js` | Build `data/redfin.json`, `data/fhfa.json` and `data/rates.json` (run by the GitHub workflows) |
 | `api/rates.js` | Today's average mortgage rates, from `data/rates.json` |
+| `marketing/` | Video maker (`make_video.py`): records the site in phone shape, free AI voice (Kokoro), captions; scripts in `marketing/videos/`, rules in `marketing/README.md` |
 | `test/` | Address reader, state table, server functions, and an independent Python recheck of the engine's math |
 
 ## Commands
