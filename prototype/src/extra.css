@@ -151,7 +151,7 @@ h1,h2,h3{letter-spacing:-.01em}
 .sh-in{max-width:1120px;margin:0 auto;padding:10px clamp(16px,4vw,48px);display:flex;align-items:center;gap:18px}
 .sh-brand{padding:0;font-size:22px}
 .sh-links{display:flex;gap:4px;flex:1;min-width:0}
-.sh-l{border:0;background:none;color:var(--ink);font:500 15px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.sh-l{border:0;background:none;color:var(--ink);font:500 15px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:none}
 .sh-l:hover{background:var(--field)}.sh-l[aria-current=page]{background:var(--soft);color:var(--acc);font-weight:600}
 .sh-r{display:flex;gap:6px;align-items:center}
 .show-phone-inline{display:none}
