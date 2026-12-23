@@ -32,7 +32,7 @@ module.exports = async (req, res) => {
   if (!parsed) return res.status(400).json({ error: 'no_address', message: 'Paste a Zillow, Redfin, Realtor.com or Trulia listing link, or type a street address.' });
   const key = process.env.RENTCAST_API_KEY;
   if (!key) return res.status(200).json({ address: parsed.full, demo: true, message: 'Address read from the link. The data lookup is not switched on yet.' });
-  if (!allow(req, 'lookup', 60)) return res.status(429).json({ error: 'limit', message: 'Daily lookup limit reached. Try again tomorrow.' });
+  if (!allow(req, 'lookup', 10)) return res.status(429).json({ error: 'limit', message: 'Daily lookup limit reached. Try again tomorrow.' });
   try {
     const a = encodeURIComponent(parsed.full);
     const [props, lists] = await Promise.all([rc(`/properties?address=${a}`, key), rc(`/listings/sale?address=${a}&limit=1`, key)]);

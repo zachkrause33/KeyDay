@@ -511,6 +511,10 @@ details.fold.nest .fold-b > section.card h2:first-of-type { display: none; }
   .score-grid > .row { justify-content: space-between !important; margin-bottom: 10px; flex-wrap: wrap; }
 }
 
+/* Estimate notice: one line on phones */
+.est-short{display:none}
+@media (max-width:700px){.est-more{display:none}.est-short{display:inline}.est{margin-bottom:12px;padding:7px 10px;font-size:12.5px}}
+
 </style>
 
 <header id="site-head" class="sh"></header>
@@ -521,7 +525,7 @@ details.fold.nest .fold-b > section.card h2:first-of-type { display: none; }
 <div class="foot">Prototype. Every number is an estimate. Your lender sets your actual rate, costs and approval.</div>
 </aside>
 <main id="main" tabindex="-1">
-<p class="est" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7v4M8 4.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Estimates for planning only. Your lender sets your real rate, costs and approval; your agent handles listings, showings and contracts.</span></p>
+<p class="est" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7v4M8 4.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Estimates for planning only.<span class="est-more"> Your lender sets your real rate, costs and approval; your agent handles listings, showings and contracts.</span><span class="est-short"> Your lender sets the real numbers.</span></span></p>
 <div id="view"><h1>Loading Keystimate…</h1></div>
 </main>
 </div>
@@ -1186,7 +1190,23 @@ function needPassDlg() {
 }
 
 // Buying more credits: one payment, added to the current pass (simulated in the browser until Stripe is live).
+// Payments switch. Until Stripe is live, the real site (keystimate.app, Vercel) never hands out a pass or credits:
+// the pass dialog says passes open soon. Off those domains (file, localhost, the Claude artifact) the simulated
+// checkout still works for testing, and ?dev=1 on the real site turns it on for this browser.
+const PAYMENTS_LIVE = false;
+function payOpen() {
+  if (PAYMENTS_LIVE) return true;
+  try { if (/[?&]dev=1\b/.test(location.search)) localStorage.setItem('keyday-dev', '1'); if (localStorage.getItem('keyday-dev') === '1') return true; } catch (e) {}
+  return !/(^|\.)keystimate\.app$|\.vercel\.app$/.test(location.hostname);
+}
+function passesSoonDlg() {
+  sdlg(`<h3 style="font-size:22px;margin:0 0 6px">Passes open soon</h3>
+  <p style="margin:0 0 12px">Payments aren't switched on yet, so nothing is charged and no pass is added. Until then, every calculator and the guide are free, and your free first house in the portal works as usual.</p>
+  <ul style="margin:0 0 12px;padding-left:20px">${PASSES.map(p => `<li>${p.label}: $${p.price}, ${p.credits.toLocaleString()} AI credits</li>`).join('')}</ul>
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="btn pri" data-sclose="1">Got it</button></div>`);
+}
 function creditsDlg() {
+  if (!payOpen()) { passesSoonDlg(); return; }
   const p = passActive(); if (!p) { unlockDlg(); return; }
   const u = aiUse(), left = Math.max(0, p.credits - u.credits);
   sdlg(`<form id="credits-form"><h3 style="font-size:22px;margin:0 0 6px">Add AI credits</h3>
@@ -1480,6 +1500,10 @@ function sampleAt(stage) {
   s.docs = { ...s.docs, contract: 'have', inspection: 'have', ...(close ? { commitment: 'have', insurance: 'have', cd: 'have' } : {}) };
   s.chat = [{ role: 'user', content: 'The inspection found about $3,700 of issues. Should we ask for a credit or for repairs?' },
     { role: 'assistant', content: 'Either can work. A credit lowers your cash to close and lets you pick your own contractors after closing; your loan lets the seller pay up to about $21,600 toward your costs here, so a $4,000 credit fits. Repairs keep your cash the same but you rely on the seller\'s contractor, so ask for receipts and check the work at the final walkthrough. The safety items (the outlets and the railing) are the strongest to ask about. Your agent can tell you what sellers nearby usually agree to.' }];
+  h.projects = [{ id: 'sp1', title: 'Replace the water heater (from the inspection)', when: 'before', cost: 1400, done: close, added: addDays(signed, 9) },
+    { id: 'sp2', title: 'Paint the two smaller bedrooms', when: 'before', cost: 900, done: false, added: addDays(signed, 10) },
+    { id: 'sp3', title: 'Seal the basement walls (musty smell)', when: 'first', cost: 2500, done: false, added: addDays(signed, 10) },
+    { id: 'sp4', title: 'Fence the back yard', when: 'later', cost: 6000, done: false, added: addDays(signed, 12) }];
   Object.assign(s.done, { 'c-dates': 1, 'c-inspect': 1, 'c-report': 1, 'c-decide': 1 });
   return s;
 }
@@ -3148,7 +3172,7 @@ function sampleChecks(h) {
 function houseFlags(h) {
   const out = [], add = (lv, t, d, src) => out.push({ lv, t, d, src }), price = h.price || priceUsed(h); // the asking price, not the buyer's offer
   // Public records cross-checks (tax, insurance, HOA), mapped onto the three levels.
-  for (const c of researchChecks(h)) if (!/^Flood zone/.test(c.title)) add(c.level === 'stop' ? 'major' : c.level === 'warn' ? 'ask' : 'know', c.title, c.what, 'Public records check');
+  for (const c of researchChecks(h)) if (!/^Flood zone/.test(c.title)) add(c.level === 'stop' ? 'major' : c.level === 'warn' ? 'ask' : 'know', c.title, c.what, h.research ? 'Public records check' : BRAND + ' check of this house\'s numbers');
   // Flood: FEMA's map when we have it, otherwise the records check.
   const fz = h.fema && h.fema.mapped ? h.fema : null, zone = (fz && fz.zone) || h.floodZone || '';
   if (/^[AV]/.test(zone)) add(h.flood > 0 ? 'know' : 'major', `Flood zone ${zone}: flood insurance required with a mortgage`, h.flood > 0 ? `Your flood insurance of ${money(h.flood)} a year is counted in the payment.` : 'Lenders require flood insurance here. Get a quote before you offer; it can add hundreds a month. Add it under Full costs once you have it.', fz ? 'FEMA flood map' : 'Public records check');
@@ -4838,6 +4862,7 @@ function sdlg(html) {
 function sdlgClose() { const d = $('sdlg'); if (d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } } }
 const xBtn = '<button type="button" class="btn sm" data-sclose="1">Cancel</button>';
 function unlockDlg(pick) {
+  if (!payOpen()) { passesSoonDlg(); return; }
   const sel = passById(pick) || PASSES.find(p => p.best);
   sdlg(`<form id="pay-form"><h3 style="font-size:22px;margin:0 0 6px">Choose your pass</h3>
   <p style="margin:0 0 12px">One payment. Your free house and calculator numbers come with you.</p>
@@ -4853,7 +4878,7 @@ function signInDlg(msg) {
   <p class="k" style="text-align:center;margin:10px 0">or</p>
   ${fieldT('id', 'si-email', A.email, 'Email', 'email', '', 'you@example.com')}
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue with email</button></div>
-  <p class="k" style="margin:12px 0 0">We'll email you a sign-in link. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+  <p class="k" style="margin:12px 0 0">For now your account is kept in this browser. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
 }
 function startAccount(email) {
   A.email = email || A.email || 'you@example.com'; A.signedIn = true;
@@ -4862,7 +4887,7 @@ function startAccount(email) {
   saveAcct(); save(); sdlgClose(); go('home');
 }
 function newProject(name) {
-  const id = uid('p'); A.projects.push({ id, name: name || 'New project' }); A.active = id; saveAcct();
+  const id = uid('p'); A.projects.push({ id, name: name || 'My home purchase' }); A.active = id; saveAcct();
   S = normalize(null); OB.pname = name || ''; return id;
 }
 function completePayment(email, passId, autoRenew) {
@@ -4923,13 +4948,13 @@ function siteClick(t, d) {
   return false;
 }
 function siteSubmit(f) {
-  if (f.id === 'credits-form') { const k = f.querySelector('input[name=pack]:checked'); buyCredits(k && k.value); return true; }
+  if (f.id === 'credits-form') { if (!payOpen()) { sdlgClose(); passesSoonDlg(); return true; } const k = f.querySelector('input[name=pack]:checked'); buyCredits(k && k.value); return true; }
   if (f.id === 'trend-add') { trendAdd($('trend-q').value); return true; }
   if (f.id === 'pk-form') { makePacket(f); return true; }
-  if (f.id === 'pay-form') { const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
+  if (f.id === 'pay-form') { if (!payOpen()) { sdlgClose(); passesSoonDlg(); return true; } const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
   if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } startAccount(em); return true; }
   if (f.id === 'proj-rename') { const p = A.projects.find(x => x.id === A.active), v = $('pr-name').value.trim(); if (p && v) { p.name = v; saveAcct(); } sdlgClose(); render(); return true; }
-  if (f.id === 'proj-new') { const v = $('pn-name').value.trim(); save(); newProject(v || 'New project'); save(); sdlgClose(); go('home'); return true; }
+  if (f.id === 'proj-new') { const v = $('pn-name').value.trim(); save(); newProject(v || 'My home purchase'); save(); sdlgClose(); go('home'); return true; }
   return false;
 }
 

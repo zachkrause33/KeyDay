@@ -43,7 +43,7 @@ function sampleChecks(h) {
 function houseFlags(h) {
   const out = [], add = (lv, t, d, src) => out.push({ lv, t, d, src }), price = h.price || priceUsed(h); // the asking price, not the buyer's offer
   // Public records cross-checks (tax, insurance, HOA), mapped onto the three levels.
-  for (const c of researchChecks(h)) if (!/^Flood zone/.test(c.title)) add(c.level === 'stop' ? 'major' : c.level === 'warn' ? 'ask' : 'know', c.title, c.what, 'Public records check');
+  for (const c of researchChecks(h)) if (!/^Flood zone/.test(c.title)) add(c.level === 'stop' ? 'major' : c.level === 'warn' ? 'ask' : 'know', c.title, c.what, h.research ? 'Public records check' : BRAND + ' check of this house\'s numbers');
   // Flood: FEMA's map when we have it, otherwise the records check.
   const fz = h.fema && h.fema.mapped ? h.fema : null, zone = (fz && fz.zone) || h.floodZone || '';
   if (/^[AV]/.test(zone)) add(h.flood > 0 ? 'know' : 'major', `Flood zone ${zone}: flood insurance required with a mortgage`, h.flood > 0 ? `Your flood insurance of ${money(h.flood)} a year is counted in the payment.` : 'Lenders require flood insurance here. Get a quote before you offer; it can add hundreds a month. Add it under Full costs once you have it.', fz ? 'FEMA flood map' : 'Public records check');

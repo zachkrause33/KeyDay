@@ -225,6 +225,10 @@ function sampleAt(stage) {
   s.docs = { ...s.docs, contract: 'have', inspection: 'have', ...(close ? { commitment: 'have', insurance: 'have', cd: 'have' } : {}) };
   s.chat = [{ role: 'user', content: 'The inspection found about $3,700 of issues. Should we ask for a credit or for repairs?' },
     { role: 'assistant', content: 'Either can work. A credit lowers your cash to close and lets you pick your own contractors after closing; your loan lets the seller pay up to about $21,600 toward your costs here, so a $4,000 credit fits. Repairs keep your cash the same but you rely on the seller\'s contractor, so ask for receipts and check the work at the final walkthrough. The safety items (the outlets and the railing) are the strongest to ask about. Your agent can tell you what sellers nearby usually agree to.' }];
+  h.projects = [{ id: 'sp1', title: 'Replace the water heater (from the inspection)', when: 'before', cost: 1400, done: close, added: addDays(signed, 9) },
+    { id: 'sp2', title: 'Paint the two smaller bedrooms', when: 'before', cost: 900, done: false, added: addDays(signed, 10) },
+    { id: 'sp3', title: 'Seal the basement walls (musty smell)', when: 'first', cost: 2500, done: false, added: addDays(signed, 10) },
+    { id: 'sp4', title: 'Fence the back yard', when: 'later', cost: 6000, done: false, added: addDays(signed, 12) }];
   Object.assign(s.done, { 'c-dates': 1, 'c-inspect': 1, 'c-report': 1, 'c-decide': 1 });
   return s;
 }

@@ -394,6 +394,7 @@ function sdlg(html) {
 function sdlgClose() { const d = $('sdlg'); if (d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } } }
 const xBtn = '<button type="button" class="btn sm" data-sclose="1">Cancel</button>';
 function unlockDlg(pick) {
+  if (!payOpen()) { passesSoonDlg(); return; }
   const sel = passById(pick) || PASSES.find(p => p.best);
   sdlg(`<form id="pay-form"><h3 style="font-size:22px;margin:0 0 6px">Choose your pass</h3>
   <p style="margin:0 0 12px">One payment. Your free house and calculator numbers come with you.</p>
@@ -409,7 +410,7 @@ function signInDlg(msg) {
   <p class="k" style="text-align:center;margin:10px 0">or</p>
   ${fieldT('id', 'si-email', A.email, 'Email', 'email', '', 'you@example.com')}
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue with email</button></div>
-  <p class="k" style="margin:12px 0 0">We'll email you a sign-in link. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+  <p class="k" style="margin:12px 0 0">For now your account is kept in this browser. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
 }
 function startAccount(email) {
   A.email = email || A.email || 'you@example.com'; A.signedIn = true;
@@ -418,7 +419,7 @@ function startAccount(email) {
   saveAcct(); save(); sdlgClose(); go('home');
 }
 function newProject(name) {
-  const id = uid('p'); A.projects.push({ id, name: name || 'New project' }); A.active = id; saveAcct();
+  const id = uid('p'); A.projects.push({ id, name: name || 'My home purchase' }); A.active = id; saveAcct();
   S = normalize(null); OB.pname = name || ''; return id;
 }
 function completePayment(email, passId, autoRenew) {
@@ -479,12 +480,12 @@ function siteClick(t, d) {
   return false;
 }
 function siteSubmit(f) {
-  if (f.id === 'credits-form') { const k = f.querySelector('input[name=pack]:checked'); buyCredits(k && k.value); return true; }
+  if (f.id === 'credits-form') { if (!payOpen()) { sdlgClose(); passesSoonDlg(); return true; } const k = f.querySelector('input[name=pack]:checked'); buyCredits(k && k.value); return true; }
   if (f.id === 'trend-add') { trendAdd($('trend-q').value); return true; }
   if (f.id === 'pk-form') { makePacket(f); return true; }
-  if (f.id === 'pay-form') { const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
+  if (f.id === 'pay-form') { if (!payOpen()) { sdlgClose(); passesSoonDlg(); return true; } const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
   if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } startAccount(em); return true; }
   if (f.id === 'proj-rename') { const p = A.projects.find(x => x.id === A.active), v = $('pr-name').value.trim(); if (p && v) { p.name = v; saveAcct(); } sdlgClose(); render(); return true; }
-  if (f.id === 'proj-new') { const v = $('pn-name').value.trim(); save(); newProject(v || 'New project'); save(); sdlgClose(); go('home'); return true; }
+  if (f.id === 'proj-new') { const v = $('pn-name').value.trim(); save(); newProject(v || 'My home purchase'); save(); sdlgClose(); go('home'); return true; }
   return false;
 }

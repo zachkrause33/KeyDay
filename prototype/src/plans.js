@@ -82,7 +82,23 @@ function needPassDlg() {
 }
 
 // Buying more credits: one payment, added to the current pass (simulated in the browser until Stripe is live).
+// Payments switch. Until Stripe is live, the real site (keystimate.app, Vercel) never hands out a pass or credits:
+// the pass dialog says passes open soon. Off those domains (file, localhost, the Claude artifact) the simulated
+// checkout still works for testing, and ?dev=1 on the real site turns it on for this browser.
+const PAYMENTS_LIVE = false;
+function payOpen() {
+  if (PAYMENTS_LIVE) return true;
+  try { if (/[?&]dev=1\b/.test(location.search)) localStorage.setItem('keyday-dev', '1'); if (localStorage.getItem('keyday-dev') === '1') return true; } catch (e) {}
+  return !/(^|\.)keystimate\.app$|\.vercel\.app$/.test(location.hostname);
+}
+function passesSoonDlg() {
+  sdlg(`<h3 style="font-size:22px;margin:0 0 6px">Passes open soon</h3>
+  <p style="margin:0 0 12px">Payments aren't switched on yet, so nothing is charged and no pass is added. Until then, every calculator and the guide are free, and your free first house in the portal works as usual.</p>
+  <ul style="margin:0 0 12px;padding-left:20px">${PASSES.map(p => `<li>${p.label}: $${p.price}, ${p.credits.toLocaleString()} AI credits</li>`).join('')}</ul>
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="btn pri" data-sclose="1">Got it</button></div>`);
+}
 function creditsDlg() {
+  if (!payOpen()) { passesSoonDlg(); return; }
   const p = passActive(); if (!p) { unlockDlg(); return; }
   const u = aiUse(), left = Math.max(0, p.credits - u.credits);
   sdlg(`<form id="credits-form"><h3 style="font-size:22px;margin:0 0 6px">Add AI credits</h3>

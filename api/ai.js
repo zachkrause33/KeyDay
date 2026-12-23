@@ -6,7 +6,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'post_only' });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return res.status(503).json({ error: 'ai_off', message: 'AI is not switched on yet.' });
-  if (!allow(req, 'ai', 80)) return res.status(429).json({ error: 'limit', message: 'Daily AI limit reached.' });
+  if (!allow(req, 'ai', 40)) return res.status(429).json({ error: 'limit', message: 'Daily AI limit reached.' });
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const prompt = String(body.prompt || '').slice(0, 120000);
   if (!prompt) return res.status(400).json({ error: 'no_prompt' });

@@ -445,3 +445,7 @@ details.fold.nest .fold-b > section.card h2:first-of-type { display: none; }
   .score-grid { grid-template-columns: 1fr !important; row-gap: 4px !important; }
   .score-grid > .row { justify-content: space-between !important; margin-bottom: 10px; flex-wrap: wrap; }
 }
+
+/* Estimate notice: one line on phones */
+.est-short{display:none}
+@media (max-width:700px){.est-more{display:none}.est-short{display:inline}.est{margin-bottom:12px;padding:7px 10px;font-size:12.5px}}

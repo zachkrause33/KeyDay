@@ -44,7 +44,7 @@ module.exports = async (req, res) => {
   if (b.error) return res.status(400).json({ error: 'bad_search', message: b.error });
   const key = process.env.RENTCAST_API_KEY;
   if (!key) return res.status(200).json({ area: b.area, demo: true, listings: [], message: 'The home search is not switched on yet.' });
-  if (!allow(req, 'homes', 40)) return res.status(429).json({ error: 'limit', message: 'Daily search limit reached. Try again tomorrow.' });
+  if (!allow(req, 'homes', 15)) return res.status(429).json({ error: 'limit', message: 'Daily search limit reached. Try again tomorrow.' });
   try {
     const r = await fetch(RC + b.path, { headers: { 'X-Api-Key': key, accept: 'application/json' } });
     if (r.status === 404) return res.status(200).json({ area: b.area, listings: [], source: 'RentCast' });

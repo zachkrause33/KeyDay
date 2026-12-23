@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
     if (!/\d/.test(address)) return res.status(400).json({ error: 'address' });
     const key = process.env.RENTCAST_API_KEY;
     if (!key) return res.status(200).json({ demo: true, message: 'The nearby-listings check is not switched on yet.' });
-    if (!allow(req, 'comps', 30)) return res.status(429).json({ error: 'limit' });
+    if (!allow(req, 'comps', 10)) return res.status(429).json({ error: 'limit' });
     const qs = new URLSearchParams({ address, compCount: '10' });
     const TYPES = ['Single Family', 'Condo', 'Townhouse', 'Manufactured', 'Multi-Family'];
     if (TYPES.includes(q.type)) qs.set('propertyType', q.type);

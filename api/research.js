@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'post_only' });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return res.status(503).json({ error: 'ai_off', message: 'AI is not switched on yet.' });
-  if (!allow(req, 'research', 30)) return res.status(429).json({ error: 'limit', message: 'Daily research limit reached.' });
+  if (!allow(req, 'research', 6)) return res.status(429).json({ error: 'limit', message: 'Daily research limit reached.' });
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const address = String(b.address || '').slice(0, 200);
   if (!/\d/.test(address)) return res.status(400).json({ error: 'no_address' });
