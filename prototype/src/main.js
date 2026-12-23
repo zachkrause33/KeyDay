@@ -49,6 +49,7 @@ function render() {
   $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><label class="demostage">See step <select data-demostage="1" aria-label="See the sample at a different step">${STAGES.map((x, i) => `<option value="${x.id}"${x.id === S.stage ? ' selected' : ''}>${i + 1}. ${x.name}</option>`).join('')}</select></label><span class="row"><button type="button" class="btn sm" data-exitdemo="1"><span class="wide-only">Back to the website</span><span class="narrow-only">Exit</span></button><button type="button" class="btn sm pri" data-site="signin"><span class="wide-only">Try it free on your first house</span><span class="narrow-only">Try it free</span></button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
   if (view === 'ask') initAsk();
+  drawUploads();
 }
 // Re-render without losing the field the person was in.
 function rerender() {
@@ -276,7 +277,9 @@ document.addEventListener('click', e => {
   if (d.rechk) { const h = S.houses.find(x => x.id === d.rechk); if (h) houseChecks(h, true); return; }
   if (d.research) { const h = S.houses.find(x => x.id === d.research); if (h) researchHouse(h); return; }
   if (d.aipc) { const h = S.houses.find(x => x.id === d.aipc); if (h) aiProsCons(h); return; }
-  if (d.rdhouse) { assignRead(d.rdhouse); return; }
+  if (d.rdhouse) { if (d.upl) { const u = UPLOADS.find(x => x.id === d.upl); if (u && u.r) lastRead = u.r; } assignRead(d.rdhouse); return; }
+  if (d.uplsee) { uploadSee(d.uplsee); return; }
+  if (d.uplask) { uploadAsk(d.uplask); return; }
   if (d.hdocdel) { const h = S.houses.find(x => x.id === houseId); if (h) { h.docs = (h.docs || []).filter(x => x.id !== d.hdocdel); save(); rerender(); } return; }
   if (d.setapproved) { go('money'); setTimeout(() => { const i = document.querySelector('[data-n=approved]'); if (i) { i.closest('details') && (i.closest('details').open = true); i.focus(); } }, 60); return; }
   if (d.remove) { const h = S.houses.find(x => x.id === d.remove); confirmDlg(`Remove ${h ? h.address : 'this house'}?`, 'Its numbers, ratings, offer plan and repair list will be deleted. To keep it but hide it, set its status to Passed instead.', 'Remove house', () => { S.houses = S.houses.filter(x => x.id !== d.remove); save(); go('houses'); }); return; }

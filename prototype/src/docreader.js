@@ -105,26 +105,34 @@ function matchHouse(address, kind) {
   if (S.houses.length === 1) return { id: S.houses[0].id };
   return S.houses.length ? { ask: true } : { id: '' };
 }
+// Every file gets a receipt the moment it arrives: Received → Reviewing → what was found and where it went.
+// Files dropped while another is being read wait their turn (nothing is ignored).
+const UPLOADS = [], READ_QUEUE = [];
 async function readDocument(input) {
-  if (readerBusy) return;
   const st = $(input.statusId || 'rd-status');
   const say = s => { if (st) st.textContent = s; };
   if (!sample) { say('The AI reader isn\'t available in this view. Open this page on claude.ai to use it.'); return; }
   const jobs = input.files ? (input.kind ? [{ ...input }] : input.files.map(f => ({ files: [f], name: f.name, statusId: input.statusId, then: input.then }))) : [input];
-  const ok = aiCheck('document'); if (!ok.ok) { aiBlocked(ok, 'rd-out'); return; }
+  jobs.forEach(j => { j.entry = { id: uid('u'), name: j.name || (j.files ? j.files.map(f => f.name).join(', ') : 'Pasted text'), state: 'waiting', msg: '' }; READ_QUEUE.push(j); });
+  UPLOADS.unshift(...jobs.map(j => j.entry)); UPLOADS.splice(12);
+  drawUploads();
+  if (readerBusy) return;
   readerBusy = true;
   try {
-    for (let i = 0; i < jobs.length; i++) {
-      if (i > 0) { const more = aiCheck('document'); if (!more.ok) { aiBlocked(more, 'rd-out'); break; } } // the file in progress always finishes; stop before the next one
-      await readOne(jobs[i], jobs.length > 1 ? `(${i + 1} of ${jobs.length}) ` : '');
+    while (READ_QUEUE.length) {
+      const job = READ_QUEUE.shift();
+      const ok = aiCheck('document'); // the file in progress always finishes; stop before the next one
+      if (!ok.ok) { [job].concat(READ_QUEUE.splice(0)).forEach(j => { j.entry.state = 'skipped'; j.entry.msg = ok.msg; }); drawUploads(); aiBlocked(ok, 'rd-out'); break; }
+      await readOne(job, '');
     }
   }
   finally { readerBusy = false; }
 }
 async function readOne(input, tag) {
   const st = $('rd-status'), out = $('rd-out');
-  const say = s => { const e = $(input.statusId || 'rd-status'); if (e) e.textContent = tag + s; };
-  if (out) out.innerHTML = '';
+  const entry = input.entry || { id: uid('u'), name: input.name || 'Document' };
+  const say = s => { const e = input.statusId && $(input.statusId); if (e) e.textContent = tag + s; entry.msg = s; drawUploads(); };
+  entry.state = 'reading';
   try {
     let text = '', images = [], name = input.name || 'Pasted text', note = '';
     if (input.files) {
@@ -156,11 +164,13 @@ async function readOne(input, tag) {
     lastRead = { kind, name, v, note, address: addr, house: m.id || '', ask: !!m.ask, done: [] };
     aiSpend('document');
     autoApply(lastRead);
+    entry.state = 'done'; entry.r = lastRead;
     say(note.trim());
-    logDone(lastRead);
-    showRead();
+    if ($('rd-out') && $('rd-out').dataset.upl) $('rd-out').innerHTML = '';
+    if (['docs', 'lenders', 'houses'].includes(view) && !input.then) rerender();
     if (input.then) input.then(lastRead);
   } catch (e) {
+    entry.state = 'failed';
     say(e && e.code === 'empty' ? '' + BRAND + ' couldn\'t find any text in that file. Try a photo of the page, or paste the text.' : e && e.code === 'no_images' ? 'That file is a picture, and pictures can\'t be read in this view. Paste the text instead.' : e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI reader needs your permission. Try again and allow it.' : '' + BRAND + ' couldn\'t read that one. Try again, or paste the text.');
   }
 }
@@ -210,11 +220,66 @@ function applyListing(r) {
   if (typeof researchHouse === 'function') researchHouse(h, { quiet: true });
   return h;
 }
-const DONE_LOG = [];
-function logDone(r) {
-  DONE_LOG.unshift({ name: r.name, kind: r.kind, lines: r.done.slice(), house: r.house });
+// A few key numbers per kind, so the receipt shows what was pulled without opening the details.
+function keyLine(r) {
+  const f = (r.v || {}).fields || {}, n = num0;
+  const parts = r.kind === 'le' || r.kind === 'cd' ? [f.lender, n(f.rate) && 'rate ' + f.rate + '%', n(f.origination) && 'lender fees ' + money(f.origination), n(f.cashToClose) && 'cash to close ' + money(f.cashToClose)]
+    : r.kind === 'preapproval' ? [f.lender, n(f.approvedAmount) && 'approved up to ' + money(f.approvedAmount), f.expires && 'expires ' + nice(f.expires)]
+    : r.kind === 'listing' ? [n(f.price) && money(f.price), n(f.beds) && f.beds + ' bed', n(f.baths) && f.baths + ' bath', n(f.sqft) && Number(f.sqft).toLocaleString('en-US') + ' sq ft', n(f.tax) && money(f.tax) + ' tax a year']
+    : r.kind === 'contract' ? [n(f.price) && 'price ' + money(f.price), n(f.earnest) && 'earnest money ' + money(f.earnest), f.closingDate && 'closing ' + nice(f.closingDate), (f.deadlines || []).length && f.deadlines.length + ' deadlines']
+    : [];
+  return parts.filter(Boolean).join(' · ');
+}
+function uploadCard(u) {
+  const pill = { waiting: ['var(--mute)', 'Received'], reading: ['var(--brass)', 'Reviewing…'], done: ['var(--acc)', '✓ Reviewed'], failed: ['var(--stop)', 'Couldn\'t read'], skipped: ['var(--stop)', 'Not read'] }[u.state] || ['var(--mute)', ''];
+  let body = '';
+  if (u.state === 'waiting') body = `<p class="k" style="margin:4px 0 0">Got it. Waiting for the file ahead of it.</p>`;
+  else if (u.state === 'reading') body = `<p class="k" style="margin:4px 0 0">${esc(u.msg || 'Reviewing…')}</p>`;
+  else if (u.state !== 'done') body = `<p class="k" style="margin:4px 0 0">${esc(u.msg || '')}</p>`;
+  else {
+    const r = u.r, v = r.v || {}, h = r.house && S.houses.find(x => x.id === r.house);
+    const where = h ? `Added to <b>${esc(h.address || 'your house')}</b>` : r.ask ? 'Which house is this about?' : HOUSE_KINDS.includes(r.kind) ? 'Not tied to a house' : 'Added to your plan';
+    const lv = { safety: 'Safety', big: 'Big-ticket', minor: 'Minor' };
+    const top = (v.items || []).filter(it => lv[it.level]).slice(0, 3), kl = keyLine(r);
+    const done = r.done.filter(x => !/^Saved to /.test(x));
+    body = `<p class="k" style="margin:2px 0 6px">${esc(kindName(r.kind))} · ${where}</p>
+    ${r.ask ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">${S.houses.map(x => `<button type="button" class="btn sm" data-rdhouse="${x.id}" data-upl="${u.id}">${esc(x.address || 'Untitled house')}</button>`).join('')}</div>` : ''}
+    ${v.summary ? `<p style="margin:0 0 6px">${esc(v.summary)}</p>` : ''}
+    ${kl ? `<p style="margin:0 0 6px;font-weight:600">${esc(kl)}</p>` : ''}
+    ${top.length ? `<ul style="margin:0 0 6px;padding-left:20px">${top.map(it => `<li><b>${lv[it.level]}:</b> ${esc(it.title || '')}${it.costText ? ` <span class="k">(${esc(it.costText)})</span>` : ''}</li>`).join('')}</ul>` : ''}
+    ${done.length ? `<p class="k" style="margin:0 0 6px">✓ ${done.map(esc).join('. ')}.</p>` : ''}
+    ${r.note ? `<p class="k" style="margin:0 0 6px">${esc(r.note.trim())}</p>` : ''}
+    <div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="btn sm" data-uplsee="${u.id}">${r.kind === 'contract' ? 'Check the dates' : r.kind === 'cd' ? 'Compare with my Loan Estimate' : 'See everything it found'}</button><button type="button" class="btn sm pri" data-uplask="${u.id}">Ask about this</button>${h && view !== 'houses' ? `<button type="button" class="btn sm" data-house="${h.id}">Open the house</button>` : ''}</div>`;
+  }
+  return `<div class="card mini upl" style="margin-top:8px" data-state="${u.state}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:nowrap"><b style="word-break:break-word">📄 ${esc(u.name)}</b><span style="flex:none;font-size:13px;font-weight:600;color:${pill[0]}">${pill[1]}</span></div>${body}</div>`;
+}
+function drawUploads() {
   const box = $('rd-done'); if (!box) return;
-  box.innerHTML = DONE_LOG.slice(0, 6).map(d => `<div class="fd info"><span><b>${esc(kindName(d.kind))}: ${esc(d.name)}</b>${esc(d.lines.join('. ') || 'Read and explained below.')}</span></div>`).join('');
+  const list = UPLOADS.slice(0, 8); if (!list.length) { box.innerHTML = ''; return; }
+  const left = UPLOADS.filter(u => u.state === 'waiting' || u.state === 'reading').length;
+  box.innerHTML = `<div aria-live="polite" style="margin-top:12px"><p style="margin:0;font-weight:600">${left ? `Reviewing your ${left === 1 ? 'document' : left + ' documents'}…` : 'Your documents'}</p>${list.map(uploadCard).join('')}</div>`;
+}
+function logDone() { drawUploads(); }
+function uploadSee(id) {
+  const u = UPLOADS.find(x => x.id === id); if (!u || !u.r) return;
+  lastRead = u.r; showRead(); const out = $('rd-out'); if (out) { out.dataset.upl = id; out.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+// "Ask about this": the document's results go to Ask, with a short recap in the chat.
+function docChatIntro(r) {
+  const v = r.v || {}, items = (v.items || []).slice(0, 10);
+  S.askDoc = { kind: kindName(r.kind), name: r.name, summary: String(v.summary || '').slice(0, 600), items: items.map(it => ({ title: it.title, level: it.level, what: it.what, cost: it.costText || undefined, ask: it.ask })), fields: v.fields || undefined, filled: r.done };
+  const lines = [kindName(r.kind) + ' · ' + r.name, '', v.summary || ''];
+  const kl = keyLine(r); if (kl) lines.push('', kl);
+  const top = items.filter(it => it.level !== 'info').slice(0, 4);
+  if (top.length) { lines.push('', 'What stands out:'); top.forEach(it => lines.push('• ' + it.title + (it.what ? ': ' + it.what : ''))); }
+  if (r.done && r.done.length) lines.push('', r.done.join('. ') + '.');
+  return lines.join('\n').trim();
+}
+function uploadAsk(id) {
+  const u = UPLOADS.find(x => x.id === id); if (!u || !u.r) return;
+  const intro = docChatIntro(u.r);
+  if (!S.chat.some(m => m.role === 'assistant' && m.content === intro)) { S.chat.push({ role: 'user', content: '📎 ' + u.r.name }); S.chat.push({ role: 'assistant', content: intro + '\n\nAsk me anything about it.' }); }
+  save(); go('ask'); setTimeout(() => { const q = $('ask-q'); if (q) q.focus(); }, 60);
 }
 const num0 = x => { const n = Number(String(x == null ? '' : x).replace(/[$,%\s]/g, '')); return isFinite(n) && n !== 0 ? n : null; };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -317,6 +382,6 @@ function applyRead(what) {
 function assignRead(hid) {
   if (!lastRead) return;
   lastRead.house = hid; lastRead.ask = false; lastRead.done = [];
-  autoApply(lastRead); DONE_LOG.shift(); logDone(lastRead); showRead();
+  autoApply(lastRead); drawUploads(); if ($('rd-out') && $('rd-out').innerHTML) showRead();
 }
 async function ensureSample() { if (!sampleChecked) { sampleChecked = true; try { sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { sample = null; } } return sample; }

@@ -7,7 +7,8 @@
     "build": "node build.js",
     "test": "node test/address.test.js && node test/states.test.js && node test/api.test.js && node test/redfin.test.js && node test/fhfa.test.js && node test/rates.test.js && node test/homes.test.js && node test/areas.test.js && node test/checks.test.js && node test/usage.test.js && python3 test/independent_check.py",
     "test:auth": "python3 test/auth_flow.py",
-    "test:ask": "python3 test/ask_flow.py"
+    "test:ask": "python3 test/ask_flow.py",
+    "test:uploads": "python3 test/uploads_flow.py"
   },
   "engines": {
     "node": ">=20"

@@ -31,15 +31,8 @@ function askDocument(files) {
   const f = files[0], typed = ($('ask-q') || {}).value ? $('ask-q').value.trim() : '';
   const st = $('ask-status'); if (st) st.textContent = 'Reading ' + f.name + '…';
   readDocument({ files: [f], statusId: 'ask-status', then: r => {
-    const v = r.v || {}, items = (v.items || []).slice(0, 10);
-    S.askDoc = { kind: kindName(r.kind), name: r.name, summary: String(v.summary || '').slice(0, 600), items: items.map(it => ({ title: it.title, level: it.level, what: it.what, cost: it.costText || undefined, ask: it.ask })), filled: r.done };
-    const lines = [kindName(r.kind) + ' · ' + r.name, '', v.summary || ''];
-    const top = items.filter(it => it.level !== 'info').slice(0, 4);
-    if (top.length) { lines.push('', 'What stands out:'); top.forEach(it => lines.push('• ' + it.title + (it.what ? ': ' + it.what : ''))); }
-    if (r.done && r.done.length) lines.push('', r.done.join('. ') + '.');
-    lines.push('', typed ? '' : 'Ask me anything about it.');
     S.chat.push({ role: 'user', content: '📎 ' + r.name });
-    S.chat.push({ role: 'assistant', content: lines.join('\n').trim() });
+    S.chat.push({ role: 'assistant', content: docChatIntro(r) + (typed ? '' : '\n\nAsk me anything about it.') });
     save(); drawChat(); if (st) st.textContent = '';
     if (typed) { $('ask-q').value = ''; ask(typed); }
   } });
