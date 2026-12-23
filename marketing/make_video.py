@@ -201,16 +201,22 @@ def main():
         else:
             nxt = beats_out[bi + 1][2] if bi + 1 < len(beats_out) else len(rec.frames)
             scr_list += [(f, d) for f, d in rec.frames[sf_i:nxt]]
-    def concat(items, name):
-        lines = []
-        for p, d in items: lines += [f"file '{p}'", f"duration {d:.4f}"]
-        lines.append(f"file '{items[-1][0]}'"); (work / name).write_text("\n".join(lines)); return str(work / name)
-    cl, sl = concat(cap_list, "cap.txt"), concat(scr_list, "scr.txt")
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", cl, "-f", "concat", "-safe", "0", "-i", sl,
+    def seq(items, name):
+        # Frame-exact timing: one numbered link per output frame at FPS, so nothing drifts or gets cut.
+        d = work / name; d.mkdir(); n = 0; t = 0.0
+        for p, dur in items:
+            t += dur; end = round(t * FPS)
+            while n < end:
+                (d / f"{n:06d}{Path(p).suffix}").symlink_to(p); n += 1
+        return str(d / ("%06d" + Path(items[0][0]).suffix)), n
+    cap_pat, n1 = seq(cap_list, "capseq"); scr_pat, n2 = seq(scr_list, "scrseq")
+    secs = max(n1, n2) / FPS
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", cap_pat, "-framerate", str(FPS), "-i", scr_pat,
            "-i", str(work / "voice.wav"), "-filter_complex",
-           f"[0:v]scale={W}:{CAP_H},fps={FPS},setsar=1[a];[1:v]scale={W}:{SCR_H},fps={FPS},setsar=1[b];[a][b]vstack,format=yuv420p[v]",
-           "-map", "[v]", "-map", "2:a", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k",
-           "-shortest", "-movflags", "+faststart", str(out)]
+           f"[0:v]scale={W}:{CAP_H},setsar=1,tpad=stop_mode=clone:stop_duration=2[a];[1:v]scale={W}:{SCR_H},setsar=1,tpad=stop_mode=clone:stop_duration=2[b];[a][b]vstack,format=yuv420p[v]",
+           "-map", "[v]", "-map", "2:a", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,apad", "-t", f"{secs:.3f}",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k",
+           "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True)
     print("Made", out, subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout.strip(), "seconds")
 
