@@ -9,6 +9,8 @@
 <!-- Privacy-friendly analytics by Plausible: counts visits and pages, no cookies, no personal data -->
 <script async src="https://plausible.io/js/pa-0u-V3FrCl3qXqStnjXIKZ.js"></script>
 <script>
+  // Open the site once with ?notrack=1 on a device to stop counting your own visits there (?notrack=0 undoes it).
+  try{var nt=new URLSearchParams(location.search).get('notrack');if(nt==='1')localStorage.setItem('plausible_ignore','true');if(nt==='0')localStorage.removeItem('plausible_ignore');}catch(e){}
   window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
   plausible.init({hashBasedRouting:true})
 </script>
