@@ -1,0 +1,12 @@
+{
+  "note": "Posting queue. status: review (waiting for Zach) -> approved (Zach said yes in chat) -> posted. hold = don't post yet. The Publisher posts the first approved item whose post_on date has arrived, one per day.",
+  "items": [
+    {"id": "02-what-is-keystimate", "post_on": "2026-12-27", "status": "approved", "approved": "Zach, Dec 23, 2026 (chat)", "caption": "Buying a home? Most buyers only see the loan payment. Keystimate shows the whole cost: taxes, insurance, mortgage insurance and cash to close. Free on your phone or computer at keystimate.app #firsttimehomebuyer #homebuying #mortgage #realestatetips"},
+    {"id": "03-free-tools", "post_on": "2026-12-28", "status": "approved", "approved": "Zach, Dec 23, 2026 (chat)", "caption": "Five free home-buying tools, no sign-up: what you can afford, your real monthly payment, your home's equity, price trends by zip code, and a step-by-step guide. keystimate.app #firsttimehomebuyer #mortgagecalculator #homebuying #personalfinance"},
+    {"id": "04-portal-tour", "post_on": "2026-12-29", "status": "approved", "approved": "Zach, Dec 23, 2026 (chat)", "caption": "A look inside the Keystimate portal (sample buyer): every house fully priced, what to ask your agent about, offers, documents and deadlines in one place. First house free at keystimate.app #homebuying #firsttimehomebuyer #househunting"},
+    {"id": "05-offer-to-keys", "post_on": "2026-12-30", "status": "approved", "approved": "Zach, Dec 23, 2026 (chat)", "caption": "Seller countered? See what each answer does to your payment and cash to close, with your state's contract rules in plain English. Options, not advice: you and your agent decide. keystimate.app #makinganoffer #firsttimehomebuyer #homebuying"},
+    {"id": "01-cash-to-close", "post_on": "2026-12-31", "status": "approved", "approved": "Zach, Dec 23, 2026 (chat)", "caption": "10% down on a $400K house isn't $40K. Closing costs and prepaids add about $16K more in Pennsylvania. Run your own numbers free at keystimate.app #closingcosts #firsttimehomebuyer #pennsylvania #mortgage"},
+    {"id": "06-free-vs-paid", "post_on": "", "status": "hold", "approved": "", "caption": "What's free and what's paid on Keystimate: every calculator and the guide are free, your first house in the portal is free, and passes are one payment from $25. No bank logins, ever. keystimate.app #homebuying #firsttimehomebuyer", "hold_reason": "Wait until Stripe payments are live (passes are simulated today)."}
+  ],
+  "posted": []
+}
