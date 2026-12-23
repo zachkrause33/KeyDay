@@ -68,6 +68,7 @@ The full list with time estimates is at the top of the build plan doc ("Pick up 
 ## Built (Dec 23, 2026, simpler start; Zach's first-use feedback)
 
 - Ask fix (Dec 23): on the live site the AI helper returns plain text, but Ask read `r.text`, so every answer showed blank and still used a question. Ask now accepts both, never counts an empty answer, and removes blank answers saved by the bug and gives their question back (`repairBlankAnswers`). Test: `npm run test:ask`.
+- Ask takes documents (Dec 23, Zach): a paperclip next to the question box (and dropping a file on the Ask card) runs the normal document reader (`askDocument` in `ask.js`), so the document is filed in Documents and fills in numbers, then explained in the chat. A question typed before adding the file is answered with it. The results (not the file) are kept in `S.askDoc` and passed to Ask's context as `documentJustAdded`. Uses one document read; follow-ups use questions. `readDocument` now passes `statusId` and `then` through to each file (they were dropped for files).
 
 - Principle (Zach, Dec 23): nothing is required. Upload where you can, type what you know, or skip it; the site works with imperfect information. Keep it obvious where to go and where to look.
 - Setup is two steps: the questions, then Money (`S.setup = 'money'`), laid out like What can I afford?: income, monthly debts, cash you have (one total), and "Keep in the bank after closing" (`buffer`, moved out of Refine). "See my plan" (`data-setupdone`) goes home.

@@ -110,7 +110,7 @@ async function readDocument(input) {
   const st = $(input.statusId || 'rd-status');
   const say = s => { if (st) st.textContent = s; };
   if (!sample) { say('The AI reader isn\'t available in this view. Open this page on claude.ai to use it.'); return; }
-  const jobs = input.files ? (input.kind ? [{ ...input }] : input.files.map(f => ({ files: [f], name: f.name }))) : [input];
+  const jobs = input.files ? (input.kind ? [{ ...input }] : input.files.map(f => ({ files: [f], name: f.name, statusId: input.statusId, then: input.then }))) : [input];
   const ok = aiCheck('document'); if (!ok.ok) { aiBlocked(ok, 'rd-out'); return; }
   readerBusy = true;
   try {

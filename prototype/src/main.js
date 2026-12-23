@@ -220,6 +220,7 @@ document.addEventListener('change', e => {
   if (projectsChange(t)) return;
   if (t.id === 'a-shot') { if (t.files && t.files.length) { if (!houseAllowed()) { needPassDlg(); t.value = ''; return; }
       readDocument({ files: [...t.files], name: [...t.files].map(f => f.name).join(', '), kind: 'listing', statusId: 'a-shotmsg', then: r => { if (r && r.house) go('houses', { house: r.house }); } }); } t.value = ''; return; }
+  if (t.id === 'ask-file') { if (t.files && t.files.length) askDocument([...t.files]); t.value = ''; return; }
   if (t.id === 'rd-file') { if (t.files && t.files.length) readDocument({ files: [...t.files] }); return; }
   if (t.id === 'rd-le') { drawCdCompare(); return; }
   if (findInput(t)) return;
@@ -341,9 +342,9 @@ document.addEventListener('submit', e => {
   if (f.id === 'ask-f') { const q = $('ask-q').value.trim(); if (q) { $('ask-q').value = ''; ask(q); } }
 });
 document.addEventListener('toggle', e => { const t = e.target; if (t.dataset && t.dataset.led) { if (t.open) LED_OPEN.add(t.dataset.led); else LED_OPEN.delete(t.dataset.led); } }, true);
-document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#rd-drop'); if (z) { e.preventDefault(); z.classList.add('over'); } });
-document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#rd-drop'); if (z) z.classList.remove('over'); });
-document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#rd-drop'); if (!z) return; e.preventDefault(); z.classList.remove('over'); const fs = [...(e.dataTransfer.files || [])]; if (fs.length) readDocument({ files: fs }); });
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#rd-drop, #ai-on'); if (z) { e.preventDefault(); z.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#rd-drop, #ai-on'); if (z) z.classList.remove('over'); });
+document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#rd-drop, #ai-on'); if (!z) return; e.preventDefault(); z.classList.remove('over'); const fs = [...(e.dataTransfer.files || [])]; if (!fs.length) return; if (z.id === 'ai-on') askDocument(fs); else readDocument({ files: fs }); });
 function routeFromHash() {
   const h = location.hash.slice(1);
   if (h !== '/signin') sdlgClose(); // the back button or a new page closes the sign-in box instead of leaving it on top
