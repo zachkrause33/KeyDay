@@ -34,9 +34,16 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 - **Not a brokerage:** no negotiating for the buyer, no contract drafting, no neighborhood or demographic judgments (fair housing). Every number is labeled an estimate; the lender's word is final.
 - **Business:** sole proprietor to start. Stripe as an individual. Pennsylvania sales tax license and Stripe Tax for PA before the first paid sale. Vercel Pro before public launch (Hobby is non-commercial only).
 
-## Pick up here (end of Dec 21, 2026)
+## Pick up here (saved Dec 23, 2026)
 
-The same list is at the top of the build plan doc. Zach first: test adding a real house on the live site (flood zone and similar homes should fill in; FEMA reachability from Vercel is unverified), optionally run "Refresh zip code and town data" on GitHub Actions, keystimate.app is attached in Vercel (confirmed Dec 22: bought through Vercel, Vercel DNS, keystimate.app redirects to www.keystimate.app, Google site verification TXT record added), brand email for now is keystimate.app@gmail.com (Google Workspace for hello@keystimate.app was tried and cancelled Dec 22, 2026 before the trial charged; before launch, add free forwarding so hello@keystimate.app reaches that Gmail and use it on the privacy and terms pages), check RentCast has no card on the free plan and ask about display terms. Each house now uses 3 RentCast requests (lookup 2, similar homes 1), so the free plan covers about 16 houses a month. Then build, in order: accounts (Supabase, Google sign-in), emails (Resend), Stripe (passes, credit top-ups, auto-renew; test mode first), server-side limits, brand email on privacy and terms.
+The full list with time estimates is at the top of the build plan doc ("Pick up here (saved Dec 23, 2026)").
+
+- Done Dec 23: full site sweep (`python3 test/site_sweep.py`, 482 page views, clean); FEMA flood checks confirmed working from Vercel; `PAYMENTS_LIVE = false` in `plans.js`: on keystimate.app and *.vercel.app the pass and credit dialogs say "Passes open soon" and grant nothing (`payOpen()`; off those domains, or with `?dev=1` once in a browser, the pretend checkout still works for testing); per-visitor daily caps tightened (AI 40, research 6, lookup 10, comps 10, homes 15); one-line estimate notice on phones; sample projects at close.
+- Zach before Sunday Dec 27: Anthropic Console monthly spend limit; RentCast no card on file; Vercel billing address and domain contact verification; TikTok Business switch and bio links; YouTube channel and X handle.
+- Zach accounts for the next builds: Supabase, Google Cloud OAuth, Resend, Stripe (individual, test mode), email forwarding for hello@keystimate.app.
+- Open questions: Redfin's download page now says "Data may be used for non-commercial purposes only, with attribution to Redfin" (ask economics@rocket.com before launch); RentCast display terms; PA sales tax on passes (accountant); a postal address for marketing emails; attorney review.
+- Zip code and town trends: the monthly job (`area-data.yml`) fails because Redfin moved its files (old `redfin_market_tracker/` paths answer 403); counties still work from `redfin_data_center/housing_market/monthly/`. Fix after the Redfin question is settled.
+- Then build, in order: accounts (Supabase, Google sign-in), emails (Resend, "email me these results" with an unchecked opt-in), Stripe (passes, credit top-ups, auto-renew; test mode first; then `PAYMENTS_LIVE = true`), server-side limits, brand email on privacy and terms.
 
 ## Next build steps
 
