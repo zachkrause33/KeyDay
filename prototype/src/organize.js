@@ -1,8 +1,8 @@
 // ---------------- Money ----------------
 function moneyView() {
   const N = S.nums, f = (k, l, u, h, p) => fieldN('data-n', k, N[k], l, u, h, p);
-  const setup = S.setup === 'money';
-  return `${setup ? '' : subtabs('org', 'money')}${H1(setup ? 'Your money' : 'Money', setup ? 'Step 2 of 2. The same questions as What can I afford?, so every house shows what it really costs you. Type totals only; no bank statements or logins.' : 'A few totals give you a price range. Type totals only; no bank statements or logins.')}
+  const setup = S.setup === 'money', steps = S.profile.selling ? 3 : 2;
+  return `${setup ? '' : subtabs('org', 'money')}${H1(setup ? 'Your money' : 'Money', setup ? 'Step 2 of ' + steps + '. The same questions as What can I afford?, so every house shows what it really costs you. Type totals only; no bank statements or logins.' : 'A few totals give you a price range. Type totals only; no bank statements or logins.')}
   ${setup ? `<p class="k noterms" style="margin:0 0 16px;font-size:15px">Have a pre-approval letter or Loan Estimate already? <button type="button" class="linkbtn" data-go="lenders">Drop it in Lenders</button> and ${BRAND} fills in your rate, fees and approved amount. Totally optional.</p>` : ''}
   <div class="g2">
   <section class="card"><div class="stack">
@@ -31,7 +31,7 @@ function moneyView() {
     <p style="font-size:14px;margin:14px 0 0">Want every line item? Open the ${ext(CALC_URL, 'detailed calculator')}.</p>
   </details></section>
   <section class="card" id="m-out" aria-live="polite"></section></div>
-  ${setup ? `<section class="card nextup"><div class="k">That's it</div><p style="margin:4px 0 12px;font-size:16px">${N.income && N.cash != null ? 'Your price range is set. Next, add a house to see its true monthly cost and cash to close.' : 'Fill in what you know. You can come back to Money anytime.'}</p><div class="row"><button type="button" class="btn pri" data-setupdone="1">See my plan</button></div></section>`
+  ${setup ? `<section class="card nextup"><div class="k">${S.profile.selling ? 'Next: selling your home' : 'That\'s it'}</div><p style="margin:4px 0 12px;font-size:16px">${S.profile.selling ? 'Next, what you\'d walk away with from your sale. It counts toward the cash for every house.' : N.income && N.cash != null ? 'Your price range is set. Next, add a house to see its true monthly cost and cash to close.' : 'Fill in what you know. You can come back to Money anytime.'}</p><div class="row" style="align-items:center;gap:14px"><button type="button" class="btn pri" data-setupdone="1">${S.profile.selling ? 'Next: selling your home' : 'See my plan'}</button>${N.income ? '' : '<button type="button" class="term" data-setupdone="1">Skip for now, add it later</button>'}</div><p class="k" style="margin:10px 0 0">Everything here is saved in My file → Your numbers. Change it anytime.</p></section>`
     : nextCard(S.lenders.length ? 'Your houses use your lender\'s rate and fees. Change which lender in Lenders.' : 'Take this range to a lender and get pre-approved. Then drop their Loan Estimate or pre-approval letter in Lenders and your houses use their real numbers.', 'lenders', 'Open Lenders')}`;
 }
 function updateMoney() {
@@ -163,26 +163,34 @@ function docsView() {
 }
 
 // ---------------- Selling your current home ----------------
+function saleCalc() {
+  const s = S.sale;
+  return s.value ? C.saleProceeds({ valueToday: s.value || 0, growthPerYear: 0, monthsUntilSale: s.months || 0, monthlyPrincipalInterest: s.pi || 0, extraPrincipal: 0, rate: (s.rate || 0) / 100, balanceToday: s.balance || 0, commissionRate: (s.commission || 0) / 100, sellerTransferTaxRate: (s.transfer || 0) / 100, otherSellingCosts: s.other || 0 }) : null;
+}
+// The estimated net goes straight into Money and every house's cash; no copying by hand.
+function syncSale() { const r = saleCalc(); S.nums.saleNet = r ? Math.round(r.net) : null; }
 function sellingView() {
   const s = S.sale;
-  const r = s.value ? C.saleProceeds({ valueToday: s.value || 0, growthPerYear: 0, monthsUntilSale: s.months || 0, monthlyPrincipalInterest: s.pi || 0, extraPrincipal: 0, rate: (s.rate || 0) / 100, balanceToday: s.balance || 0, commissionRate: (s.commission || 0) / 100, sellerTransferTaxRate: (s.transfer || 0) / 100, otherSellingCosts: s.other || 0 }) : null;
+  const r = saleCalc(), setup = S.setup === 'selling';
   const fav = S.houses.find(h => h.status === 'favorite' || h.status === 'offer' || h.status === 'contract') || S.houses[0];
   const both = fav && s.monthlyNow ? s.monthlyNow + houseCost(fav).monthly.total : null;
   const f = (k, l, u, h) => fieldN('data-s', k, s[k], l, u, h);
   const sc = buyStates()[0], avg = COMMISSION_AVG[sc] || COMMISSION_NATIONAL, where = sc ? 'in ' + stateName(sc) : 'nationally';
-  return `${subtabs('org', 'selling')}${H1('Selling your current home', S.profile.selling ? 'Estimate what you\'ll walk away with and how to line up two closings.' : 'Only for buyers who own a home now. Skip this if you don\'t.')}
+  return `${setup ? '' : subtabs('org', 'selling')}${H1(setup ? 'Selling your home' : 'Selling your current home', setup ? 'Step 3 of 3. Roughly what you\'d walk away with. It counts toward the cash for every house. Rough numbers are fine; skip anything you don\'t know.' : S.profile.selling ? 'Estimate what you\'ll walk away with and how to line up two closings. Saved here and used for every house.' : 'Only for buyers who own a home now. Skip this if you don\'t.')}
+  <label class="f" style="flex-direction:row;align-items:center;gap:10px;min-height:44px;margin:0 0 12px"><input type="checkbox" class="cb" data-sellon="1"${S.profile.selling ? ' checked' : ''}>I'll use money from selling my home toward this purchase</label>
   <div class="g2"><section class="card"><h2 style="font-size:20px;margin-bottom:10px">What you'd walk away with</h2><div class="grid2 tight">
    ${f('value', 'What your home could sell for', '$', 'Ask your agent for a price opinion')}${f('balance', 'Mortgage balance today', '$', 'From your latest statement')}${f('pi', 'Monthly principal and interest', '$', 'Not taxes or insurance')}${f('rate', 'Your mortgage rate', '%')}${f('months', 'Months until you sell', 'n')}${f('commission', 'Agent pay, both agents', '%', `Negotiable. Average ${where}: ${(avg[0] + avg[1]).toFixed(2)}% (${avg[0]}% yours, ${avg[1]}% the buyer's agent, which most sellers still offer to pay).`)}${f('transfer', 'Transfer tax you pay as seller', '%', sc ? sellerTransferNote(sc, s.value || 400000) : 'From 0% to about 2% depending on the state.')}${f('other', 'Other selling costs', '$', 'Title, settlement, attorney where used, credits to the buyer and getting the home ready: often 1% to 2.5% of the price.')}
   </div><p style="margin:12px 0 0"><button type="button" class="btn sm" data-saletypical="1">Fill in typical costs${sc ? ' for ' + esc(stateName(sc)) : ''}</button></p></section>
   <section class="card" aria-live="polite">${r ? `<div class="k">Estimated net from your sale</div><div class="big">${money(r.net)}</div>
    <div class="kv"><span>Sale price</span><b>${money(r.salePrice)}</b></div><div class="kv"><span>Mortgage payoff</span><b>−${money(r.payoff)}</b></div><div class="kv"><span>Commissions</span><b>−${money(r.commission)}</b></div><div class="kv"><span>Transfer tax</span><b>−${money(r.transferTax)}</b></div><div class="kv"><span>Other costs</span><b>−${money(r.otherCosts)}</b></div>
-   <button type="button" class="btn pri" data-usesale="${Math.round(r.net)}" style="margin-top:14px">Use ${money(r.net)} in Money</button>
+   <p class="fd info" style="margin-top:14px"><span>${S.profile.selling ? `<b>Counted toward every house</b>${money(r.net)} is added to your cash in Money and to each house's cash to close.` : '<b>Not counted yet</b>Tick the box at the top to add it to your cash for buying.'}</span></p>
    <p class="k" style="margin:10px 0 0">Your title company calculates the real payoff. Capital gains taxes aren't included; ask a tax professional.</p>` : '<div class="k">Estimated net from your sale</div><div class="big" style="color:var(--mute)">$—</div><p style="color:var(--mute)">Enter what your home could sell for to see an estimate.</p>'}
    <h3 style="font-size:17px;margin:20px 0 6px">If you buy before you sell</h3>${fieldN('data-s', 'monthlyNow', s.monthlyNow, 'Your full monthly payment now', '$', 'Including taxes and insurance')}
    ${both ? `<p style="margin:10px 0 0">Owning both with ${esc(fav.address)}: about <b>${money(both)}/month</b> until yours sells. Ask your lender whether you qualify carrying both.</p>` : ''}</section></div>
   <h2 class="sec">Four ways to line up two closings</h2><div class="grid2">${[['Sell first', 'Lowest risk. You may need a short-term place to live, or a rent-back from your buyer.'], ['Contingent offer', 'You only buy if yours sells. Safer for you, but sellers often prefer other offers.'], ['Buy first', 'A bridge loan or HELOC covers the down payment. You carry both payments until it sells.'], ['Same-day closings', 'No overlap, but a delay on either side affects both.']].map(([t, d]) => `<div class="card" style="padding:16px"><b>${t}</b><p style="margin:4px 0 0;font-size:15px;color:var(--mute)">${d}</p></div>`).join('')}</div>
   <p style="margin:12px 0 0"><button type="button" class="btn sm" data-topic="selling">Read the full explainer</button></p>
-  ${nextCard('Talk with your agent about which path fits your market, then put both sets of dates in Deadlines.', 'deadlines', 'Open Deadlines')}`;
+  ${setup ? `<section class="card nextup"><div class="k">That's it</div><p style="margin:4px 0 12px;font-size:16px">${r ? 'Your sale money is part of your plan. Next, add a house to see its true monthly cost and cash to close.' : 'Fill in what you know, or come back later. It\'s saved in My file → Your numbers.'}</p><div class="row" style="align-items:center;gap:14px"><button type="button" class="btn pri" data-setupdone="1">See my plan</button>${r ? '' : '<button type="button" class="term" data-setupdone="1">Skip for now, add it later</button>'}</div></section>`
+    : nextCard('Talk with your agent about which path fits your market, then put both sets of dates in Deadlines.', 'deadlines', 'Open Deadlines')}`;
 }
 
 // ---------------- First year ----------------
@@ -213,4 +221,39 @@ function firstYearView() {
   <section class="col"><div class="card"><h2 style="font-size:20px;margin-bottom:8px">When ${T('pmi', 'mortgage insurance')} could end</h2>${pmiHTML}</div>
   <div class="card"><h2 style="font-size:20px;margin-bottom:8px">Upkeep budget</h2>${h ? `<div class="big" style="font-size:34px">${money(upkeep / 12)}<small style="font:500 15px Inter;color:var(--mute)">/month</small></div><p class="k" style="margin:6px 0 0">A common planning rule: 1% of the price a year (${money(upkeep)}). Older homes often need more.</p>` : '<p style="color:var(--mute)">Add a house to see a budget.</p>'}</div></section></div>
   ${nextCard('That\'s the whole journey. Keep ' + BRAND + ' as your home file: documents, team and dates stay here.', 'home', 'Back to home')}`;
+}
+
+// ---------------- Monthly payment (the free calculator, inside the portal) ----------------
+// Any price, priced with the buyer's own saved numbers: loan type, rate (or lender's), cash, state taxes and insurance.
+function calcResult() {
+  const k = S.calc || {}; if (!k.price) return null;
+  const h = { id: 'calc', address: '', price: k.price, hoa: k.hoa || 0, tax: k.tax || null, offer: {}, docs: [], repairs: [] };
+  return { price: k.price, c: houseCostAt(h, k.downPct != null ? { downPct: k.downPct } : {}) };
+}
+function calcView() {
+  const k = S.calc || {}, lo = S.nums.income && S.nums.cash != null ? afford([0.25, 0.36]) : null;
+  const f = (key, l, u, hint, ph) => fieldN('data-calc', key, k[key], l, u, hint, ph);
+  return `${subtabs('org', 'calc')}${H1('Monthly payment', 'Try any price. It uses your saved numbers from Money, so the payment and cash to close match what each house will show.')}
+  <div class="g2"><section class="card"><div class="stack">
+   ${f('price', 'Home price', '$', lo ? `Your comfortable price is ${money(lo.price)}` : 'Any price you\'re curious about', lo ? Math.round(lo.price / 1000).toLocaleString('en-US') + ',000' : '350,000')}
+   ${f('downPct', 'Down payment', '%', S.nums.downPct != null ? `Blank uses your plan in Money (${S.nums.downPct}%)` : 'Blank puts your available cash toward it', S.nums.downPct != null ? String(S.nums.downPct) : '')}
+   ${f('hoa', 'HOA dues per month', '$', 'Blank if none', '0')}
+   ${f('tax', 'Property tax per year', '$', 'Blank uses your state\'s average', '')}
+  </div><p class="k" style="margin:14px 0 0">Also used: ${esc(({ conventional: 'Conventional', fha: 'FHA', va: 'VA', usda: 'USDA' })[S.nums.program] || 'Conventional')} loan, ${rateUsed()}% rate, ${money(usableCash())} cash${S.nums.buffer ? `, keeping ${money(S.nums.buffer)} in the bank` : ''}. <button type="button" class="term" data-go="money">Change these in Money</button></p></section>
+  <section class="card" id="calc-out" aria-live="polite"></section></div>`;
+}
+function updateCalc() {
+  const out = $('calc-out'); if (!out) return;
+  const cr = calcResult();
+  if (!cr) { out.innerHTML = `<div class="k">All-in monthly payment</div><div class="big" style="color:var(--mute)">$—</div><p style="color:var(--mute);margin:8px 0 0">Type a price to see it.</p>`; return; }
+  const c = cr.c, m = c.monthly, lo = S.nums.income && S.nums.cash != null ? afford([0.25, 0.36]) : null, left = usableCash() - c.cashToClose;
+  const row = (a, b) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+  out.innerHTML = `<div class="k">All-in monthly payment</div><div class="big">${money(m.total)}</div>
+  ${lo ? `<p style="margin:6px 0 12px">${m.total <= lo.monthly + 1 ? `Within your comfortable payment of about ${money(lo.monthly)}.` : `About ${money(m.total - lo.monthly)} over your comfortable payment of ${money(lo.monthly)}.`}</p>` : '<p class="k" style="margin:6px 0 12px">Add your income and cash in Money to see how this fits.</p>'}
+  ${row(T('pi', 'Principal and interest'), money(m.principalInterest))}${row(T('tax', 'Property tax'), money(m.propertyTax))}${row(T('insurance', 'Homeowners insurance'), money(m.insurance))}${m.pmi > 0.5 ? row(T('pmi', 'Mortgage insurance'), money(m.pmi)) : ''}${m.hoa ? row('HOA dues', money(m.hoa)) : ''}
+  <h3 style="font-size:17px;margin:16px 0 4px">${T('cashtoclose', 'Cash to close')}</h3>
+  ${row(T('downpayment', 'Down payment'), money(c.down) + ' · ' + pct(c.downRate))}${row('Closing costs and prepaids', money(c.closingCosts + c.prepaids))}<div class="kv total"><span>Cash to close</span><b>${money(c.cashToClose)}</b></div>
+  ${row('Left after closing', `<span class="${left < 0 ? 'late' : ''}">${money(left)}</span>`)}
+  <p class="k" style="margin:10px 0 0">Estimates. Taxes and insurance vary by house; your lender's numbers are final.</p>
+  <div class="row" style="margin-top:12px"><button type="button" class="btn" data-go="houses">Add a real house</button></div>`;
 }

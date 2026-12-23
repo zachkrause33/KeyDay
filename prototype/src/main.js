@@ -16,7 +16,7 @@ const ICONS = {
   firstyear: '<circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   ask: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
 };
-const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', find: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', ask: 'ask' };
+const GROUP = { home: 'home', settings: 'home', roadmap: 'learn', topics: 'learn', words: 'learn', houses: 'houses', compare: 'houses', find: 'houses', file: 'org', money: 'org', lenders: 'org', deadlines: 'org', team: 'org', docs: 'org', selling: 'org', firstyear: 'org', calc: 'org', ask: 'ask' };
 const NAV = [['home', 'Home', 'Home', 'home'], ['learn', 'Guide', 'Guide', 'learn'], ['houses', 'Houses', 'Houses', 'houses'], ['file', 'My file', 'My file', 'org'], ['ask', 'Ask ' + BRAND + '', 'Ask', 'ask']];
 let view = 'home';
 const navBtn = (id, label, cur, icon) => `<button type="button" class="nav" data-go="${id}"${cur ? ' aria-current="page"' : ''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon || id]}</svg>${label}</button>`;
@@ -45,9 +45,10 @@ function render() {
   drawNav(); drawSiteHead(); lastFind = [];
   if (mode === 'site') { $('view').innerHTML = siteView(); afterSite(); return; }
   if (!S.onboarded) { $('view').innerHTML = onboarding(); return; }
-  const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, find: findView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, ask: askView }[view] || home;
+  const r = { home, settings: settingsView, file: fileView, roadmap, topics: topicsView, words, houses: housesView, compare: compareView, find: findView, money: moneyView, lenders: lendersView, deadlines: deadlinesView, team: teamView, docs: docsView, selling: sellingView, firstyear: firstYearView, calc: calcView, ask: askView }[view] || home;
   $('view').innerHTML = (S.demo ? `<div class="demo"><span>You're exploring a sample buyer's portal. Nothing you change is saved.</span><label class="demostage">See step <select data-demostage="1" aria-label="See the sample at a different step">${STAGES.map((x, i) => `<option value="${x.id}"${x.id === S.stage ? ' selected' : ''}>${i + 1}. ${x.name}</option>`).join('')}</select></label><span class="row"><button type="button" class="btn sm" data-exitdemo="1"><span class="wide-only">Back to the website</span><span class="narrow-only">Exit</span></button><button type="button" class="btn sm pri" data-site="signin"><span class="wide-only">Try it free on your first house</span><span class="narrow-only">Try it free</span></button></span></div>` : '') + r();
   if (view === 'money') updateMoney();
+  if (view === 'calc') updateCalc();
   if (view === 'ask') initAsk();
   drawUploads();
 }
@@ -102,14 +103,27 @@ function fileItems() {
   };
   let now = [...(NOW_TOOLS[S.stage] || [])];
   if (S.profile.selling && ['search', 'offer', 'contract'].includes(S.stage)) now.splice(1, 0, 'selling');
-  const all = ['money', 'lenders', 'deadlines', 'docs', 'team'].concat(S.profile.selling ? ['selling'] : []).concat(['firstyear']);
+  const all = ['lenders', 'deadlines', 'docs', 'team', 'firstyear'];
   return { items, now, later: all.filter(k => !now.includes(k)) };
 }
+// The free calculators live here too, saved with the project; every house and estimate uses them.
+const NUM_TOOLS = ['money', 'calc', 'selling', 'trends'];
+function numCards() {
+  const lo = S.nums.income && S.nums.cash != null ? afford([0.25, 0.36]) : null, cr = calcResult();
+  const st = (S.profile.state || buyStates()[0]);
+  const cards = [
+    ['money', 'money', 'What you can afford', lo ? `Comfortable up to ${money(lo.price)}, about ${money(lo.monthly)}/month` : 'Income, debts, cash and what to keep in the bank'],
+    ['calc', 'houses', 'Monthly payment', cr ? `${money(cr.price)} → about ${money(cr.c.monthly.total)}/month, ${money(cr.c.cashToClose)} to close` : 'Try any price with your own numbers'],
+    ['selling', 'selling', 'Selling your home', S.profile.selling && S.sale.value ? `About ${money(S.nums.saleNet || 0)} toward this purchase` : S.profile.selling ? 'What you\'d walk away with' : 'Only if you own a home now'],
+    ['trends', 'roadmap', 'Home price trends', st ? `Prices and pace of sales in ${stateName(st)}` : 'Prices and pace of sales by state, county and zip code']];
+  return cards.map(([k, ic, t, sub]) => `<button type="button" class="filecard" ${k === 'trends' ? 'data-site="trends"' : `data-go="${k}"`}><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><span><b>${t}</b><small>${esc(sub)}</small></span><span class="chev" aria-hidden="true">›</span></button>`).join('');
+}
 function fileView() {
-  const { items, now, later } = fileItems();
+  const { items, later } = fileItems(), now = fileItems().now.filter(k => !NUM_TOOLS.includes(k));
   const card = (k, dim) => { const [t, ic, sub] = items[k]; return `<button type="button" class="filecard${dim ? ' dim' : ''}" data-go="${k}"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg><span><b>${t}</b><small>${esc(sub)}</small></span><span class="chev" aria-hidden="true">›</span></button>`; };
   return `${H1('My file', 'Everything for your purchase in one place. What matters now is at the top.')}
-  <h2 class="sec" style="margin-top:4px">Right now: ${esc(STAGES[stageIdx(S.stage)].name)}</h2><div class="filelist">${now.map(k => card(k)).join('')}</div>
+  <h2 class="sec" style="margin-top:4px">Your numbers</h2><p class="k" style="margin:-6px 0 10px">Saved here and used for every house and estimate. Change them anytime.</p><div class="filelist">${numCards()}</div>
+  <h2 class="sec">Right now: ${esc(STAGES[stageIdx(S.stage)].name)}</h2><div class="filelist">${now.map(k => card(k)).join('')}</div>
   <details class="later"><summary class="sum">Later in the process (${later.length})</summary><div class="filelist" style="margin-top:10px">${later.map(k => card(k, true)).join('')}</div></details>`;
 }
 function settingsView() {
@@ -149,9 +163,10 @@ function startHereHTML() {
   const lo = S.nums.income && S.nums.cash != null ? afford([0.25, 0.36]) : null, basis = basisLender();
   const steps = [
     ['money', 'Your money', lo ? `Comfortable up to ${money(lo.price)}` : 'Income, debts, cash and what to keep in the bank', !!lo],
+    ...(S.profile.selling ? [['selling', 'Selling your home', S.sale.value ? `About ${money(S.nums.saleNet || 0)} toward this purchase` : 'What you\'d walk away with. It counts toward every house\'s cash to close.', !!S.sale.value]] : []),
     ['houses', 'Add a house', S.houses.length ? `${S.houses.length} ${S.houses.length === 1 ? 'house' : 'houses'} added` : 'Paste a Zillow or Redfin link, or drop a listing screenshot', S.houses.length > 0],
     ['lenders', 'Your lender\'s numbers (optional)', basis ? `Using ${esc(basis.name || 'your lender')}'s rate and fees` : 'Drop a Loan Estimate or pre-approval letter. Until then houses use planning guesses.', !!basis]];
-  if (steps[0][3] && steps[1][3]) return '';
+  if (steps.filter(s => !/optional/.test(s[1])).every(s => s[3])) return '';
   return `<section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div class="k">Start here</div><button type="button" class="term" data-starthide="1">Hide this</button></div>
   <div class="stack" style="gap:8px;margin-top:10px">${steps.map(([go, t, sub, done], i) => `<button type="button" class="linkrow" data-go="${go}"><span><b>${done ? '✓ ' : (i + 1) + '. '}${t}</b><small>${sub}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>`;
 }
@@ -166,6 +181,7 @@ function setField(t) {
   if (d.w != null) { if (['taxRate', 'insMo', 'insYear', 'closing'].includes(d.w)) W.customAssume = true; W[d.w] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.w === 'rate') W.rateSrc = 'user'; if (d.w === 'program') rateForProgram('w'); saveW(); return d.wre ? 'later' : 'site'; }
   if (d.addstate != null) { if (val) addBuyState(val); return 'later'; }
   if (d.hstate != null) { const x = S.houses.find(y => y.id === d.hstate); if (x) x.state = val; return 'later'; }
+  if (d.calc != null) { S.calc = S.calc || {}; S.calc[d.calc] = n(); return 'calc'; }
   if (d.n != null) { if (['taxRate', 'insMo', 'closing'].includes(d.n)) S.nums.autoAssume = false; S.nums[d.n] = d.u === 'b' ? t.checked : d.u === 't' ? val : num(val); if (d.n === 'rate') S.nums.rateSrc = 'user'; if (d.n === 'program') rateForProgram('n'); return 'money'; }
   if (d.h != null) { const x = h(); if (!x) return; if (['zillow', 'mls', 'link2'].includes(d.h)) { x[d.h] = val.trim(); return 'links'; } x[d.h] = ['notes', 'status', 'tour'].includes(d.h) ? val : n(); return ['notes', 'status', 'tour'].includes(d.h) ? null : 'house'; }
   if (d.fee != null) { S.fees = (S.fees || DEFAULT_FEES).map(f => ({ ...f })); const f = S.fees.find(x => x.id === d.fee); if (f) f.amount = n() || 0; return 'house'; }
@@ -184,7 +200,8 @@ function setField(t) {
   if (d.t != null) { const [r, f] = d.t.split(':'); S.team[r] = S.team[r] || {}; S.team[r][f] = cb ? t.checked : val; return null; }
   if (d.dw != null) { S.docs[d.dw + ':where'] = val; return null; }
   if (d.ds != null) { S.docs[d.ds] = val; return 'later'; }
-  if (d.s != null) { S.sale[d.s] = n(); return 'later'; }
+  if (d.s != null) { S.sale[d.s] = n(); syncSale(); return 'later'; }
+  if (d.sellon != null) { S.profile.selling = t.checked; syncSale(); return 'later'; }
   if (d.fy != null) { if (t.checked) S.firstyear[d.fy] = 1; else delete S.firstyear[d.fy]; return 'later'; }
   if (d.agree != null) { if (t.checked) S.agreeCheck[d.agree] = 1; else delete S.agreeCheck[d.agree]; return 'later'; }
   if (d.prof != null) { S.profile[d.prof] = val; if (d.prof === 'state') applyStateAssumptions(); return 'later'; }
@@ -199,6 +216,7 @@ function liveUpdate(kind) {
   if (kind === 'site') { afterSite(); return; }
   if (kind === 'links') { const x = S.houses.find(y => y.id === houseId), el = $('h-links'); if (x && el) el.innerHTML = houseLinks(x); return; }
   if (kind === 'money') updateMoney();
+  if (kind === 'calc') updateCalc();
   if (kind === 'house') { const x = S.houses.find(y => y.id === houseId); if (!x) return;
     if ($('h-out')) $('h-out').innerHTML = houseOut(x);
     if ($('h-scen')) $('h-scen').innerHTML = scenariosHTML(x);
@@ -288,7 +306,7 @@ document.addEventListener('click', e => {
   if (d.rdel) { const h = S.houses.find(x => x.id === houseId); h.repairs = h.repairs.filter(r => r.id !== d.rdel); save(); liveUpdate('repairs'); return; }
   if (d.copyhouse) { closeDlg(); copyText(houseSummary(S.houses.find(h => h.id === d.copyhouse)), 'House summary'); return; }
   if (d.addlender) { const nid = uid('l'); LED_OPEN.add(nid); S.lenders.push({ id: nid, name: 'Lender ' + (S.lenders.length + 1), program: S.nums.program }); if (!S.costBasis) S.costBasis = nid; save(); rerender(); return; }
-  if (d.setupdone) { delete S.setup; save(); go('home'); return; }
+  if (d.setupdone) { if (S.setup === 'money' && S.profile.selling) { S.setup = 'selling'; save(); go('selling'); return; } delete S.setup; save(); go('home'); return; }
   if (d.starthide) { S.startHidden = true; save(); rerender(); return; }
   if (d.dellender) { confirmDlg('Remove this Loan Estimate?', 'Its numbers will be deleted from your comparison.', 'Remove', () => { S.lenders = S.lenders.filter(l => l.id !== d.dellender); save(); rerender(); }); return; }
   if (d.buildtimeline) { S.contract.items = contractTemplate(); if (!S.done['c-dates'] && (S.contract.signed || S.contract.closing)) S.done['c-dates'] = 1; save(); rerender(); return; }
@@ -298,7 +316,7 @@ document.addEventListener('click', e => {
   if (d.copyteam) { copyText(TEAM_ROLES.filter(([r]) => S.team[r] && S.team[r].name).map(([r, l]) => { const p = S.team[r]; return `${l}: ${p.name}${p.company ? ', ' + p.company : ''}${p.phone ? ', ' + p.phone : ''}${p.email ? ', ' + p.email : ''}`; }).join('\n') || 'No contacts yet', 'Team list'); return; }
   if (d.saletypical) { const sc = buyStates()[0], v = S.sale.value || 400000, dft = sellDefaults(sc, v);
     // title (about 0.5%), settlement $1,000, attorney where used, a 1% cushion for credits, $1,500 to get the home ready
-    Object.assign(S.sale, { commission: Math.round((dft.listPct + dft.buyerPct) * 100) / 100, transfer: dft.transfer, other: Math.round(v * 0.015 + 1000 + dft.attorney + 1500) }); save(); rerender(); return; }
+    Object.assign(S.sale, { commission: Math.round((dft.listPct + dft.buyerPct) * 100) / 100, transfer: dft.transfer, other: Math.round(v * 0.015 + 1000 + dft.attorney + 1500) }); syncSale(); save(); rerender(); return; }
   if (d.usesale) { S.nums.saleNet = +d.usesale; S.profile.selling = true; save(); go('money'); return; }
   if (d.explain || d.upload) { if (view !== 'docs') go('docs'); setTimeout(() => { const r = $('reader'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'start' }); const k = $('rd-kind'); if (k) k.value = readerKind; } }, 60); return; }
   if (d.rdadd) { applyRead(d.rdadd); return; }
@@ -310,8 +328,8 @@ document.addEventListener('click', e => {
     const pr = A.projects.find(p => p.id === A.active); if (pr && OB.pname.trim()) { pr.name = OB.pname.trim(); saveAcct(); }
     S.profile = { ...S.profile, firstTime: OB.first !== 'no', selling: OB.first === 'no' && OB.sell === 'yes', cobuyer: OB.co === 'yes', state: OB.state, names: [OB.n1.trim() || 'You', OB.n2.trim() || 'Co-buyer'] };
     S.nums.firstTime = S.profile.firstTime; applyStateAssumptions(); S.stage = OB.stage; if (S.profile.selling && hasFree() && wSale()) applyFree(S);
-    Object.keys(OB).forEach(k => OB[k] = ['state', 'n1', 'n2', 'pname'].includes(k) ? '' : null);
     STAGES.slice(0, stageIdx(OB.stage)).forEach(s => s.tasks.forEach(tk => { S.done[tk[0]] = 1; }));
+    Object.keys(OB).forEach(k => OB[k] = ['state', 'n1', 'n2', 'pname'].includes(k) ? '' : null);
     S.setup = 'money'; save(); go('money'); return;
   }
   if (t.id === 'h-add' || t.id === 'h-add2') { $('h-form').classList.remove('hidden'); $('a-address').focus(); return; }
@@ -365,7 +383,7 @@ else if (GROUP[start]) siteGo('signin');
 else siteGo('');
 loadRates();
 authBoot();
-window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
+window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH, usableCash: () => usableCash(), calcResult: () => calcResult(), view: () => view, go: (v, o) => go(v, o) }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">' + BRAND + ' website</button>'; foot.appendChild(w); }
 applyTextSize();

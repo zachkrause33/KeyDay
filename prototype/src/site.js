@@ -108,7 +108,9 @@ const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="b
 function siteView() {
   const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, terms: termsPage, trends: trendsPage,
     topic: () => { const t = topicById(routeArg); return t ? topicDetail(t) : topicsView(); } }[route] || siteHome;
-  return r() + siteFoot();
+  const mine = { afford: ['money', 'What you can afford'], payment: ['calc', 'Monthly payment'], equity: ['selling', 'Selling your home'] }[route];
+  const note = mine && canPortal() && !S.demo ? `<div class="fd info" style="margin:0 0 16px"><span><b>Your saved numbers are in your portal</b>This free page is for trying numbers. The ones every house uses are in My file → Your numbers.</span><button type="button" data-go="${mine[0]}">Open ${mine[1]}</button></div>` : '';
+  return note + r() + siteFoot();
 }
 function afterSite() {
   if (route === 'afford') updateAfford();
