@@ -1,18 +1,26 @@
 # Publisher (daily, evening)
 
-Goal: post today's approved video to TikTok and Instagram Reels, then record it.
+Goal: schedule approved videos in Buffer, which posts them to TikTok and Instagram on their date, then record it.
+Buffer does the posting; no computer or Chrome is needed.
 
-1. Pull the repo. Read agents/README.md and marketing/queue.json. Pick the first item with status "approved" and a
-   post_on date on or before today (Eastern). If there is none, or something was already posted today, stop quietly.
-2. Run `bash marketing/setup.sh`, then rebuild that video: `python3 marketing/make_video.py marketing/videos/<id>.json`.
-   If it fails an "expect" check (a number changed), don't post: message Zach which number changed and stop.
-3. Copy the video into the session's working folder so Chrome can upload it.
-4. In Zach's Chrome (Claude in Chrome), in a new tab:
-   - TikTok: tiktok.com/tiktokstudio/upload. Upload the file, paste the caption, open the more options and turn on
-     "AI-generated content", keep it public, Post.
-   - Instagram: instagram.com, Create, Post (it becomes a Reel), upload, crop "Original", paste the caption, turn on
-     "AI label" if offered, Share.
-   Check each post appears on the profile. Never post anything other than the approved video and caption.
-5. Move the item to "posted" in queue.json with the date and both profile links. Commit and push.
-6. Tell Zach in one or two lines what posted and where. If Chrome isn't reachable (computer off or asleep), say so;
-   the same video goes out on the next run.
+Buffer (account keystimate.app's, organization "My organization" id 6b2bec96bbcae3b2a610cc88, timezone America/New_York):
+- TikTok channel id 6b2becd301be4a856cc9dbc2: schedulingType "automatic".
+- Instagram channel id 6b2bed0901be4a856cc9de35. Until Buffer shows it as a Business account, Buffer refuses
+  automatic posting ("personal profile"). Check with get_channel: if the descriptor still says "Personal Account",
+  skip Instagram and remind Zach once per run to reconnect it in Buffer as a Business account. Never use reminder
+  (notification) scheduling unless Zach asks.
+- Free plan: 3 channels, at most 10 scheduled posts per channel at a time. Keep no more than 7 days scheduled ahead.
+
+1. Pull the repo. Read agents/README.md and marketing/queue.json. Use the Buffer tools (load with ToolSearch "+Buffer").
+2. For each item with status "approved" whose post_on date is within the next 7 days and that has no Buffer post id yet:
+   - Rebuild it: `bash marketing/setup.sh`, then `python3 marketing/make_video.py marketing/videos/<id>.json`.
+     If an "expect" check fails (a number changed), don't schedule it: message Zach which number changed.
+   - Copy the mp4 to /mnt/user-data/outputs/, sync, sha256sum, and upload it with upload_client_file (one at a time).
+   - create_post per channel: mode "customScheduled", dueAt "<post_on>T19:30:00-05:00", the approved caption exactly,
+     the video asset. TikTok metadata {"tiktok":{"isAiGenerated":true}}. Instagram metadata
+     {"instagram":{"type":"reel","shouldShareToFeed":true,"isAiGenerated":true}}.
+   - Save the post ids in the item as "buffer": {"tiktok": "<id>", "instagram": "<id>"}.
+   Never schedule anything other than an approved video with its approved caption.
+3. Check items already scheduled with list_posts or get_post. When Buffer shows one as sent, move the item to "posted"
+   with the date and the link. If Buffer shows an error on a post, tell Zach what it says.
+4. Commit and push queue.json. Tell Zach in one or two lines what was scheduled or posted. Say nothing if nothing changed.

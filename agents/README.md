@@ -7,8 +7,8 @@ first and pushes what it changed.
 | Agent | Schedule (Eastern) | Role file | Needs Zach's computer? |
 | --- | --- | --- | --- |
 | Marketing team | Saturdays, early afternoon | agents/marketing-team.md | No |
-| Publisher | Daily, about 7:20 PM | agents/publisher.md | Yes (Chrome signed in to TikTok and Instagram) |
-| Researcher | Mondays, about 6:40 PM | agents/researcher.md | Yes (to read TikTok and Instagram stats) |
+| Publisher | Daily, about 7:20 PM | agents/publisher.md | No (posts through Buffer) |
+| Researcher | Mondays, about 6:40 PM | agents/researcher.md | No (stats from Buffer) |
 
 ## Rules every agent follows
 
