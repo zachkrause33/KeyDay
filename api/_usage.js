@@ -16,14 +16,16 @@ function nextReset(d = new Date()) {
   return n.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 const pathFor = p => `usage/rentcast-${p}.json`;
+// Requests already used in a billing month before the counter existed (RentCast dashboard, Dec 23, 2026: 6 of 50).
+const STARTED_AT = { '2026-12': 6 };
 async function readCount(p) {
   const { get } = require('@vercel/blob');
   try {
     const r = await get(pathFor(p), { access: 'private', useCache: false });
-    if (!r || r.statusCode !== 200) return { n: 0, etag: null };
+    if (!r || r.statusCode !== 200) return { n: STARTED_AT[p] || 0, etag: null };
     const j = JSON.parse(await new Response(r.stream).text());
     return { n: Number(j.n) || 0, etag: r.blob.etag };
-  } catch (e) { if (/NotFound/.test(e && (e.name || e.constructor && e.constructor.name) || '')) return { n: 0, etag: null }; throw e; }
+  } catch (e) { if (/NotFound/.test(e && (e.name || e.constructor && e.constructor.name) || '')) return { n: STARTED_AT[p] || 0, etag: null }; throw e; }
 }
 // Ask to use n RentCast requests. Returns { ok: true } or { ok: false, message } when the month's cap is reached.
 async function useRentcast(n) {
