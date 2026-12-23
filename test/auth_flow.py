@@ -17,6 +17,7 @@ window.supabase = { createClient: () => {
       onAuthStateChange: () => ({ data: {} }),
       signInWithOtp: async (o) => { window.__log.push(['otp', o.email]); return { error: null }; },
       signInWithOAuth: async (o) => { window.__log.push(['oauth', o.provider]); return { error: null }; },
+      verifyOtp: async (o) => { window.__log.push(['verify', o.token_hash, o.type]); if (o.token_hash === 'good') { localStorage.setItem('__session','1'); return { data: { session: { user, access_token: 'tok' } }, error: null }; } return { data: {}, error: { message: 'expired' } }; },
       signOut: async () => { localStorage.removeItem('__session'); window.__log.push(['signout']); return { error: null }; },
     },
     from: (t) => ({
@@ -82,6 +83,14 @@ with sync_playwright() as p:
     if so: so.click(); pg.wait_for_timeout(1500)
     check('signed out', not pg.evaluate("KeydayDebug.A.signedIn"))
     check('browser copy removed on sign-out', not pg.evaluate("Object.keys(localStorage).some(k=>k.endsWith(':cloud'))"))
+    # email link that lands on the site (works on any device)
+    pg.goto('https://app.test/?token_hash=good&type=email#/'); pg.wait_for_timeout(2500)
+    check('email link signs in', pg.evaluate("KeydayDebug.A.cloud") == 'u1' and 'token_hash' not in pg.evaluate('location.href'))
+    pg.evaluate("location.hash='#settings'"); pg.wait_for_timeout(600); so = pg.query_selector('[data-signout]')
+    if so: so.click(); pg.wait_for_timeout(1200)
+    pg.goto('https://app.test/?token_hash=bad&type=email#/'); pg.wait_for_timeout(2000)
+    check('expired link explains itself', 'expired' in (pg.inner_text('#sdlg') if pg.query_selector('#sdlg') else ''))
+    check('Google backup button shows when Google script is blocked', pg.evaluate("!document.getElementById('google-fallback').classList.contains('hidden')"))
     check('no script errors', not errs); print(errs)
     b.close()
 print('ALL PASS' if ok else 'SOME FAILED')

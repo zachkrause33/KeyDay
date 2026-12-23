@@ -407,12 +407,14 @@ function unlockDlg(pick) {
 function signInDlg(msg) {
   const real = SB.on;
   sdlg(`<form id="signin-form"><h3 style="font-size:22px;margin:0 0 6px">Sign in or make a free account</h3><p style="margin:0 0 14px">${msg || 'Free accounts save your work and include your first house in the portal.'}</p>
-  <button type="button" class="btn" data-google="1" style="width:100%;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 01-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0012 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 010-4.6V6.6H1.3a12 12 0 000 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 001.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Continue with Google</button>
+  ${real ? '<div id="gsi-btn" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}
+  <button type="button" class="btn${real ? ' hidden' : ''}" id="google-fallback" data-google="1" style="width:100%;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 01-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0012 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 010-4.6V6.6H1.3a12 12 0 000 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 001.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Continue with Google</button>
   <p class="k" style="text-align:center;margin:10px 0">or</p>
   ${fieldT('id', 'si-email', A.email, 'Email', 'email', real ? 'We\'ll email you a sign-in link. No password needed.' : '', 'you@example.com')}
   ${real ? `<label class="row" style="gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="si-optin" style="margin-top:4px"><span><b>Email me ${BRAND} tips and news</b><small class="k" style="display:block">Optional. A few emails a month at most; unsubscribe anytime.</small></span></label>` : ''}
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">${real ? 'Email me a sign-in link' : 'Continue with email'}</button></div>
   <p class="k" style="margin:12px 0 0">${real ? 'Your account and your project are saved securely, so you can pick up on any device.' : 'For now your account is kept in this browser.'} By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+  if (real) mountGoogle();
 }
 function startAccount(email) {
   A.email = email || A.email || 'you@example.com'; A.signedIn = true;
