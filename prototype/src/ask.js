@@ -27,10 +27,20 @@ async function initAsk() {
   if (view !== 'ask') return;
   if (!sample) { $('ai-off').classList.remove('hidden'); $('ai-on').classList.add('hidden'); }
 }
+// Earlier, a bug saved blank answers and still counted the question. Remove them and give the question back once.
+function repairBlankAnswers() {
+  const blanks = S.chat.filter(m => m.role === 'assistant' && !m.content).length;
+  if (!blanks) return;
+  S.chat = S.chat.filter(m => !(m.role === 'assistant' && !m.content));
+  const u = aiUse(); if (!hasPass() && u.free && u.free.question) { u.free.question = Math.max(0, u.free.question - blanks); saveAcct(); }
+  else if (hasPass() && u.credits) { u.credits = Math.max(0, u.credits - blanks * (AI_COST.question || 1)); saveAcct(); }
+  save();
+}
 function drawChat() {
+  repairBlankAnswers();
   const box = $('chat'); if (!box) return;
   box.innerHTML = '';
-  S.chat.slice(-12).forEach(m => { const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'u' : 'a'); d.textContent = m.content; box.appendChild(d); });
+  S.chat.filter(m => m.content).slice(-12).forEach(m => { const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'u' : 'a'); d.textContent = m.content; box.appendChild(d); });
   if ($('starters')) $('starters').classList.toggle('hidden', S.chat.length > 0);
 }
 async function ask(q) {
@@ -42,8 +52,11 @@ async function ask(q) {
   const prompt = RULES + '\n\nThe buyer\'s situation, from what they typed into ' + BRAND + ' (may be incomplete):\n' + context() + (history ? '\n\nConversation so far:\n' + history : '') + '\n\nBuyer\'s question: ' + q;
   busy = new AbortController();
   try {
-    const r = await sample(prompt, { signal: busy.signal, cache: false, onText: ({ text }) => { d.textContent = text; } });
-    d.textContent = r.text; S.chat.push({ role: 'assistant', content: r.text }); save(); aiSpend('question');
+    const r = await sample(prompt, { signal: busy.signal, cache: false, onText: ({ text }) => { if (text) d.textContent = text; } });
+    // The Claude artifact returns { text }; the site's own helper returns the text itself. Accept both.
+    const text = String((r && typeof r === 'object' ? r.text : r) || '').trim();
+    if (!text) { const e = new Error('empty'); e.code = 'empty'; throw e; }
+    d.textContent = text; S.chat.push({ role: 'assistant', content: text }); save(); aiSpend('question');
   } catch (e) {
     d.textContent = e && e.code === 'rate_limited' ? '' + BRAND + ' is busy. Try again in a minute.' : e && e.code === 'not_granted' ? 'The AI helper needs your permission to run. Try again and allow it.' : 'Something went wrong. Try again.';
   } finally { busy = null; }
