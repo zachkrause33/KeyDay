@@ -238,7 +238,8 @@ function finishSample() {
 }
 
 // ---------------- Account and projects ----------------
-// Prototype only: the "account" lives in this browser. The real site keeps it on a server behind a login.
+// A copy of the account and project lives in this browser. On keystimate.app a signed-in account (A.cloud) also saves
+// to the server: see auth.js. Without the server (artifact, tests) the browser copy is the account.
 const ACCT = 'keyday-account-v1';
 const projKey = id => KEY + ':' + id;
 let A;
@@ -256,7 +257,7 @@ if (!A.projects.length) {
 }
 const loadProject = id => { let s = null; try { s = JSON.parse(localStorage.getItem(projKey(id))); } catch (e) { s = null; } return normalize(s); };
 let S = A.active ? loadProject(A.active) : normalize(null);
-const save = () => { if (S.demo || !A.active) return; try { localStorage.setItem(projKey(A.active), JSON.stringify(S)); } catch (e) {} };
+const save = () => { if (S.demo || !A.active) return; try { localStorage.setItem(projKey(A.active), JSON.stringify(S)); } catch (e) {} if (A.cloud) cloudQueue(); };
 const names = () => S.profile.cobuyer ? S.profile.names : [S.profile.names[0] || 'You'];
 
 // ---------------- Calculations ----------------

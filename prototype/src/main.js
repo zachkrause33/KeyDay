@@ -343,6 +343,7 @@ else if (GROUP[start] && canPortal()) { view = start; mode = 'portal'; render();
 else if (GROUP[start]) siteGo('signin');
 else siteGo('');
 loadRates();
+authBoot();
 window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">' + BRAND + ' website</button>'; foot.appendChild(w); }

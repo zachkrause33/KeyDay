@@ -103,7 +103,7 @@ function drawSiteHead() {
 const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>${BRAND}</span></div><p class="k" style="margin:0;max-width:420px">${TAGLINE} Estimates are for planning only: your lender sets your actual rate, costs and approval. ${BRAND} is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
   <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="trends">Home price trends</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
   <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button><button type="button" class="term" data-site="terms">Terms of use</button></div></div>
-  <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
+  <p class="k" style="text-align:center;margin:18px 0 0">${SB.on ? 'Early access · Passes open soon' : 'Prototype · Accounts and payments are simulated in this browser'}</p></footer>`;
 
 function siteView() {
   const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, terms: termsPage, trends: trendsPage,
@@ -385,7 +385,7 @@ function pricingPage() {
   <h2 class="sec" style="margin-top:28px">Questions</h2>${faqHTML(FAQ)}`;
 }
 
-// ---------- Unlock, sign in and projects (simulated in this prototype) ----------
+// ---------- Unlock, sign in and projects (payments are still simulated; sign-in is real on keystimate.app, see auth.js) ----------
 function sdlg(html) {
   let d = $('sdlg'); if (!d) { d = document.createElement('dialog'); d.id = 'sdlg'; document.body.appendChild(d); }
   d.innerHTML = html; try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute('open', ''); }
@@ -405,12 +405,14 @@ function unlockDlg(pick) {
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue to payment</button></div></form>`);
 }
 function signInDlg(msg) {
+  const real = SB.on;
   sdlg(`<form id="signin-form"><h3 style="font-size:22px;margin:0 0 6px">Sign in or make a free account</h3><p style="margin:0 0 14px">${msg || 'Free accounts save your work and include your first house in the portal.'}</p>
   <button type="button" class="btn" data-google="1" style="width:100%;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 01-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0012 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 010-4.6V6.6H1.3a12 12 0 000 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 001.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Continue with Google</button>
   <p class="k" style="text-align:center;margin:10px 0">or</p>
-  ${fieldT('id', 'si-email', A.email, 'Email', 'email', '', 'you@example.com')}
-  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue with email</button></div>
-  <p class="k" style="margin:12px 0 0">For now your account is kept in this browser. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+  ${fieldT('id', 'si-email', A.email, 'Email', 'email', real ? 'We\'ll email you a sign-in link. No password needed.' : '', 'you@example.com')}
+  ${real ? `<label class="row" style="gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="si-optin" style="margin-top:4px"><span><b>Email me ${BRAND} tips and news</b><small class="k" style="display:block">Optional. A few emails a month at most; unsubscribe anytime.</small></span></label>` : ''}
+  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">${real ? 'Email me a sign-in link' : 'Continue with email'}</button></div>
+  <p class="k" style="margin:12px 0 0">${real ? 'Your account and your project are saved securely, so you can pick up on any device.' : 'For now your account is kept in this browser.'} By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
 }
 function startAccount(email) {
   A.email = email || A.email || 'you@example.com'; A.signedIn = true;
@@ -457,7 +459,7 @@ function siteClick(t, d) {
   if (d.sclose) { sdlgClose(); return true; }
   if (d.jump) { const el = $(d.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
   if (d.unlock) { if (S.demo) exitDemo('pricing'); unlockDlg(d.unlock); return true; }
-  if (d.google) { startAccount(A.email || 'google.user@gmail.com'); return true; }
+  if (d.google) { if (SB.on) { const o = $('si-optin'); sbGoogle(!!(o && o.checked)); } else startAccount(A.email || 'google.user@gmail.com'); return true; }
   if (d.buycredits) { creditsDlg(); return true; }
   if (d.renew) { A.pass.autoRenew = !A.pass.autoRenew; saveAcct(); rerender(); return true; }
   if (trendClick(d)) return true;
@@ -468,11 +470,13 @@ function siteClick(t, d) {
   if (d.exitdemo) { exitDemo(''); return true; }
   if (d.proj) { projectsDlg(); return true; }
   if (d.projopen) { if (d.projopen !== A.active) { save(); A.active = d.projopen; saveAcct(); S = loadProject(A.active); applyTextSize(); } sdlgClose(); go('home'); return true; }
-  if (d.deleteall) { confirmDlg('Delete everything?', 'This removes your houses, numbers, notes and document results from this browser and signs you out. It can\'t be undone.', 'Delete everything', () => {
+  if (d.deleteall) {
+    if (A.cloud) { confirmDlg('Delete your account?', 'This deletes your sign-in and your saved project (houses, numbers, notes and document results) from our servers and this browser. It can\'t be undone.', 'Delete my account', () => { sbDelete(); }); return true; }
+    confirmDlg('Delete everything?', 'This removes your houses, numbers, notes and document results from this browser and signs you out. It can\'t be undone.', 'Delete everything', () => {
       A.projects.forEach(p => { try { localStorage.removeItem(projKey(p.id)); } catch (e) {} });
       A = { email: '', paid: false, signedIn: false, paidOn: '', projects: [], active: '' }; saveAcct(); S = normalize(null); siteGo('');
     }); return true; }
-  if (d.signout) { save(); A.signedIn = false; saveAcct(); S = normalize(null); siteGo(''); return true; }
+  if (d.signout) { if (A.cloud) { sbSignOut(); return true; } save(); A.signedIn = false; saveAcct(); S = normalize(null); siteGo(''); return true; }
   if (mode === 'site') {
     if (d.topic != null) { siteGo(d.topic ? 'topic/' + d.topic : 'explainers', { focus: true }); return true; }
     if (d.go) { const map = { roadmap: 'guide', topics: 'explainers', words: 'glossary', money: 'afford', selling: 'equity' }; siteGo(map[d.go] || 'pricing', { focus: true }); return true; }
@@ -484,8 +488,8 @@ function siteSubmit(f) {
   if (f.id === 'trend-add') { trendAdd($('trend-q').value); return true; }
   if (f.id === 'pk-form') { makePacket(f); return true; }
   if (f.id === 'pay-form') { if (!payOpen()) { sdlgClose(); passesSoonDlg(); return true; } const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
-  if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } startAccount(em); return true; }
-  if (f.id === 'proj-rename') { const p = A.projects.find(x => x.id === A.active), v = $('pr-name').value.trim(); if (p && v) { p.name = v; saveAcct(); } sdlgClose(); render(); return true; }
+  if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } if (SB.on) { const o = $('si-optin'); sbEmail(em, !!(o && o.checked)); } else startAccount(em); return true; }
+  if (f.id === 'proj-rename') { const p = A.projects.find(x => x.id === A.active), v = $('pr-name').value.trim(); if (p && v) { p.name = v; saveAcct(); save(); } sdlgClose(); render(); return true; }
   if (f.id === 'proj-new') { const v = $('pn-name').value.trim(); save(); newProject(v || 'My home purchase'); save(); sdlgClose(); go('home'); return true; }
   return false;
 }

@@ -25,7 +25,7 @@ function privacyPage() {
   </ul>
 
   <h2>Where your information is kept</h2>
-  <p>Right now your portal is saved in this browser on this device. Clearing your browser data or signing out on a shared computer removes it. When accounts move to our servers, your saved work will be kept in a private database tied to your account, and this page will be updated before that happens.</p>
+  <p>When you sign in, your account and your portal (houses, numbers, notes and document results) are saved in a private database tied to your sign-in, so you can pick up on any device. Only you can open it. A copy is also kept in your browser so the portal opens quickly; signing out removes that copy. Deleting your account from the Account page deletes your sign-in and everything saved with it.</p>
   <p>The free calculators keep your numbers only in the open browser tab. Nothing is saved to an account unless you choose to.</p>
 
   <h2>Services that help run ${BRAND}</h2>
@@ -37,7 +37,10 @@ function privacyPage() {
    <li><b>Public data we download</b>, like Redfin's market data, the FHFA home price index and Freddie Mac's mortgage rate survey, is saved to our site ahead of time. Nothing about you is sent to get it.</li>
    <li><b>Plausible Analytics</b> counts visits: which pages are viewed, the referring site, and the country, browser and device type. It uses no cookies, doesn't collect personal information and doesn't follow you across other websites. It never sees what you type into a calculator or the portal.</li>
    <li><b>Vercel</b> hosts the website. Like most hosts, it keeps standard technical logs, such as IP addresses, for security and to limit misuse.</li>
-   <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for passes and extra AI credits. Stripe handles card details directly; we never see or store your card number.</li>
+   <li><b>Supabase</b> runs sign-in and stores your account and your saved portal in a database in the United States. It receives your email address and what you save in the portal.</li>
+   <li><b>Google</b>, if you choose "Continue with Google", confirms who you are and shares your name, email address and profile picture with us. We don't get your Google password or anything else in your Google account.</li>
+   <li><b>Resend</b> sends the emails you ask for, like sign-in links. It receives your email address and the message. If you tick the box to get ${BRAND} tips and news, we keep that choice with your account; you can unsubscribe anytime.</li>
+   <li>Coming soon, and listed here before it goes live: Stripe for passes and extra AI credits. Stripe handles card details directly; we never see or store your card number.</li>
   </ul>
 
   <h2>What we don't do</h2>

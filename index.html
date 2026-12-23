@@ -1521,7 +1521,8 @@ function finishSample() {
 }
 
 // ---------------- Account and projects ----------------
-// Prototype only: the "account" lives in this browser. The real site keeps it on a server behind a login.
+// A copy of the account and project lives in this browser. On keystimate.app a signed-in account (A.cloud) also saves
+// to the server: see auth.js. Without the server (artifact, tests) the browser copy is the account.
 const ACCT = 'keyday-account-v1';
 const projKey = id => KEY + ':' + id;
 let A;
@@ -1539,7 +1540,7 @@ if (!A.projects.length) {
 }
 const loadProject = id => { let s = null; try { s = JSON.parse(localStorage.getItem(projKey(id))); } catch (e) { s = null; } return normalize(s); };
 let S = A.active ? loadProject(A.active) : normalize(null);
-const save = () => { if (S.demo || !A.active) return; try { localStorage.setItem(projKey(A.active), JSON.stringify(S)); } catch (e) {} };
+const save = () => { if (S.demo || !A.active) return; try { localStorage.setItem(projKey(A.active), JSON.stringify(S)); } catch (e) {} if (A.cloud) cloudQueue(); };
 const names = () => S.profile.cobuyer ? S.profile.names : [S.profile.names[0] || 'You'];
 
 // ---------------- Calculations ----------------
@@ -4349,7 +4350,7 @@ function privacyPage() {
   </ul>
 
   <h2>Where your information is kept</h2>
-  <p>Right now your portal is saved in this browser on this device. Clearing your browser data or signing out on a shared computer removes it. When accounts move to our servers, your saved work will be kept in a private database tied to your account, and this page will be updated before that happens.</p>
+  <p>When you sign in, your account and your portal (houses, numbers, notes and document results) are saved in a private database tied to your sign-in, so you can pick up on any device. Only you can open it. A copy is also kept in your browser so the portal opens quickly; signing out removes that copy. Deleting your account from the Account page deletes your sign-in and everything saved with it.</p>
   <p>The free calculators keep your numbers only in the open browser tab. Nothing is saved to an account unless you choose to.</p>
 
   <h2>Services that help run ${BRAND}</h2>
@@ -4361,7 +4362,10 @@ function privacyPage() {
    <li><b>Public data we download</b>, like Redfin's market data, the FHFA home price index and Freddie Mac's mortgage rate survey, is saved to our site ahead of time. Nothing about you is sent to get it.</li>
    <li><b>Plausible Analytics</b> counts visits: which pages are viewed, the referring site, and the country, browser and device type. It uses no cookies, doesn't collect personal information and doesn't follow you across other websites. It never sees what you type into a calculator or the portal.</li>
    <li><b>Vercel</b> hosts the website. Like most hosts, it keeps standard technical logs, such as IP addresses, for security and to limit misuse.</li>
-   <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for passes and extra AI credits. Stripe handles card details directly; we never see or store your card number.</li>
+   <li><b>Supabase</b> runs sign-in and stores your account and your saved portal in a database in the United States. It receives your email address and what you save in the portal.</li>
+   <li><b>Google</b>, if you choose "Continue with Google", confirms who you are and shares your name, email address and profile picture with us. We don't get your Google password or anything else in your Google account.</li>
+   <li><b>Resend</b> sends the emails you ask for, like sign-in links. It receives your email address and the message. If you tick the box to get ${BRAND} tips and news, we keep that choice with your account; you can unsubscribe anytime.</li>
+   <li>Coming soon, and listed here before it goes live: Stripe for passes and extra AI credits. Stripe handles card details directly; we never see or store your card number.</li>
   </ul>
 
   <h2>What we don't do</h2>
@@ -4580,7 +4584,7 @@ function drawSiteHead() {
 const siteFoot = () => `<footer class="sf"><div class="sf-in"><div><div class="brand" style="padding:0 0 8px">${LOGO}<span>${BRAND}</span></div><p class="k" style="margin:0;max-width:420px">${TAGLINE} Estimates are for planning only: your lender sets your actual rate, costs and approval. ${BRAND} is not a lender, mortgage broker or real estate brokerage, and no one pays us to send you anywhere.</p></div>
   <div class="sf-links"><b>Free</b><button type="button" class="term" data-site="afford">What can I afford?</button><button type="button" class="term" data-site="payment">Monthly payment</button><button type="button" class="term" data-site="trends">Home price trends</button><button type="button" class="term" data-site="equity">Your home's equity</button><button type="button" class="term" data-site="guide">Step-by-step guide</button></div>
   <div class="sf-links"><b>Portal</b><button type="button" class="term" data-site="demo">Tour the sample</button><button type="button" class="term" data-site="pricing">Pricing</button><button type="button" class="term" data-site="${canPortal() ? 'portal' : 'signin'}">${canPortal() ? 'Open my portal' : 'Sign in'}</button><button type="button" class="term" data-site="privacy">Privacy</button><button type="button" class="term" data-site="terms">Terms of use</button></div></div>
-  <p class="k" style="text-align:center;margin:18px 0 0">Prototype · Accounts and payments are simulated in this browser</p></footer>`;
+  <p class="k" style="text-align:center;margin:18px 0 0">${SB.on ? 'Early access · Passes open soon' : 'Prototype · Accounts and payments are simulated in this browser'}</p></footer>`;
 
 function siteView() {
   const r = { '': siteHome, tools: toolsPage, afford: affordPage, payment: paymentPage, equity: equityPage, guide: guideSteps, explainers: () => topicsView(), glossary: () => words(), pricing: pricingPage, privacy: privacyPage, terms: termsPage, trends: trendsPage,
@@ -4862,7 +4866,7 @@ function pricingPage() {
   <h2 class="sec" style="margin-top:28px">Questions</h2>${faqHTML(FAQ)}`;
 }
 
-// ---------- Unlock, sign in and projects (simulated in this prototype) ----------
+// ---------- Unlock, sign in and projects (payments are still simulated; sign-in is real on keystimate.app, see auth.js) ----------
 function sdlg(html) {
   let d = $('sdlg'); if (!d) { d = document.createElement('dialog'); d.id = 'sdlg'; document.body.appendChild(d); }
   d.innerHTML = html; try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute('open', ''); }
@@ -4882,12 +4886,14 @@ function unlockDlg(pick) {
   <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue to payment</button></div></form>`);
 }
 function signInDlg(msg) {
+  const real = SB.on;
   sdlg(`<form id="signin-form"><h3 style="font-size:22px;margin:0 0 6px">Sign in or make a free account</h3><p style="margin:0 0 14px">${msg || 'Free accounts save your work and include your first house in the portal.'}</p>
   <button type="button" class="btn" data-google="1" style="width:100%;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 01-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0012 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 010-4.6V6.6H1.3a12 12 0 000 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 001.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Continue with Google</button>
   <p class="k" style="text-align:center;margin:10px 0">or</p>
-  ${fieldT('id', 'si-email', A.email, 'Email', 'email', '', 'you@example.com')}
-  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">Continue with email</button></div>
-  <p class="k" style="margin:12px 0 0">For now your account is kept in this browser. By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
+  ${fieldT('id', 'si-email', A.email, 'Email', 'email', real ? 'We\'ll email you a sign-in link. No password needed.' : '', 'you@example.com')}
+  ${real ? `<label class="row" style="gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="si-optin" style="margin-top:4px"><span><b>Email me ${BRAND} tips and news</b><small class="k" style="display:block">Optional. A few emails a month at most; unsubscribe anytime.</small></span></label>` : ''}
+  <div class="row" style="justify-content:flex-end;margin-top:16px">${xBtn}<button type="submit" class="btn pri">${real ? 'Email me a sign-in link' : 'Continue with email'}</button></div>
+  <p class="k" style="margin:12px 0 0">${real ? 'Your account and your project are saved securely, so you can pick up on any device.' : 'For now your account is kept in this browser.'} By continuing you agree to our <button type="button" class="term" data-site="terms">terms of use</button> and <button type="button" class="term" data-site="privacy">privacy page</button>.</p></form>`);
 }
 function startAccount(email) {
   A.email = email || A.email || 'you@example.com'; A.signedIn = true;
@@ -4934,7 +4940,7 @@ function siteClick(t, d) {
   if (d.sclose) { sdlgClose(); return true; }
   if (d.jump) { const el = $(d.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
   if (d.unlock) { if (S.demo) exitDemo('pricing'); unlockDlg(d.unlock); return true; }
-  if (d.google) { startAccount(A.email || 'google.user@gmail.com'); return true; }
+  if (d.google) { if (SB.on) { const o = $('si-optin'); sbGoogle(!!(o && o.checked)); } else startAccount(A.email || 'google.user@gmail.com'); return true; }
   if (d.buycredits) { creditsDlg(); return true; }
   if (d.renew) { A.pass.autoRenew = !A.pass.autoRenew; saveAcct(); rerender(); return true; }
   if (trendClick(d)) return true;
@@ -4945,11 +4951,13 @@ function siteClick(t, d) {
   if (d.exitdemo) { exitDemo(''); return true; }
   if (d.proj) { projectsDlg(); return true; }
   if (d.projopen) { if (d.projopen !== A.active) { save(); A.active = d.projopen; saveAcct(); S = loadProject(A.active); applyTextSize(); } sdlgClose(); go('home'); return true; }
-  if (d.deleteall) { confirmDlg('Delete everything?', 'This removes your houses, numbers, notes and document results from this browser and signs you out. It can\'t be undone.', 'Delete everything', () => {
+  if (d.deleteall) {
+    if (A.cloud) { confirmDlg('Delete your account?', 'This deletes your sign-in and your saved project (houses, numbers, notes and document results) from our servers and this browser. It can\'t be undone.', 'Delete my account', () => { sbDelete(); }); return true; }
+    confirmDlg('Delete everything?', 'This removes your houses, numbers, notes and document results from this browser and signs you out. It can\'t be undone.', 'Delete everything', () => {
       A.projects.forEach(p => { try { localStorage.removeItem(projKey(p.id)); } catch (e) {} });
       A = { email: '', paid: false, signedIn: false, paidOn: '', projects: [], active: '' }; saveAcct(); S = normalize(null); siteGo('');
     }); return true; }
-  if (d.signout) { save(); A.signedIn = false; saveAcct(); S = normalize(null); siteGo(''); return true; }
+  if (d.signout) { if (A.cloud) { sbSignOut(); return true; } save(); A.signedIn = false; saveAcct(); S = normalize(null); siteGo(''); return true; }
   if (mode === 'site') {
     if (d.topic != null) { siteGo(d.topic ? 'topic/' + d.topic : 'explainers', { focus: true }); return true; }
     if (d.go) { const map = { roadmap: 'guide', topics: 'explainers', words: 'glossary', money: 'afford', selling: 'equity' }; siteGo(map[d.go] || 'pricing', { focus: true }); return true; }
@@ -4961,10 +4969,156 @@ function siteSubmit(f) {
   if (f.id === 'trend-add') { trendAdd($('trend-q').value); return true; }
   if (f.id === 'pk-form') { makePacket(f); return true; }
   if (f.id === 'pay-form') { if (!payOpen()) { sdlgClose(); passesSoonDlg(); return true; } const pick = f.querySelector('input[name=pass]:checked'); completePayment($('pay-email').value.trim(), pick && pick.value, $('pay-renew').checked); return true; }
-  if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } startAccount(em); return true; }
-  if (f.id === 'proj-rename') { const p = A.projects.find(x => x.id === A.active), v = $('pr-name').value.trim(); if (p && v) { p.name = v; saveAcct(); } sdlgClose(); render(); return true; }
+  if (f.id === 'signin-form') { const em = $('si-email').value.trim(); if (!em) { $('si-email').focus(); return true; } if (SB.on) { const o = $('si-optin'); sbEmail(em, !!(o && o.checked)); } else startAccount(em); return true; }
+  if (f.id === 'proj-rename') { const p = A.projects.find(x => x.id === A.active), v = $('pr-name').value.trim(); if (p && v) { p.name = v; saveAcct(); save(); } sdlgClose(); render(); return true; }
   if (f.id === 'proj-new') { const v = $('pn-name').value.trim(); save(); newProject(v || 'My home purchase'); save(); sdlgClose(); go('home'); return true; }
   return false;
+}
+
+// ---------------- Real accounts (Supabase) ----------------
+// On keystimate.app, sign-in is Google or a one-time email link, and the project is saved to the account's own row
+// in the database (row-level security: each person reaches only their own row). The browser keeps a copy so the portal
+// opens instantly and works through a short connection drop. Where the server isn't set up (the Claude artifact,
+// a file opened from disk, tests), the old browser-only account keeps working unchanged.
+const SB = { client: null, ready: null, user: null, on: false, timer: 0, pushing: null, dirty: false, err: '' };
+const AFTER_LOGIN = 'keyday-after-login', OPTIN_KEY = 'keyday-optin', CLOUD = 'cloud';
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
+
+function sbLoad() {
+  if (SB.ready) return SB.ready;
+  SB.ready = (async () => {
+    if (!ON_SITE) return null;
+    const st = await getApi();
+    if (!st || !st.auth) return null;
+    if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = SB_LIB; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    SB.client = window.supabase.createClient(st.auth.url, st.auth.anonKey, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'keystimate-auth' } });
+    SB.on = true;
+    return SB.client;
+  })().catch(() => null);
+  return SB.ready;
+}
+const sbToken = async () => { const c = await sbLoad(); if (!c) return ''; const { data } = await c.auth.getSession(); return (data && data.session && data.session.access_token) || ''; };
+async function acctApi(method, body) {
+  const t = await sbToken(); if (!t) throw new Error('signed_out');
+  const r = await fetch('/api/account', { method, headers: { Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.message || 'account'); e.code = j.error; throw e; }
+  return j;
+}
+
+// Called once at start. Finishes a Google or email-link sign-in that just came back, or refreshes a saved one.
+async function authBoot() {
+  const c = await sbLoad(); if (!c) return;
+  const u = new URL(location.href), back = u.searchParams.has('code') || u.searchParams.has('error_description');
+  let session = null, err = '';
+  try { const { data, error } = await c.auth.getSession(); session = data && data.session; if (error) err = error.message; } catch (e) { err = 'sign-in'; }
+  if (back) {
+    if (!err) err = u.searchParams.get('error_description') || '';
+    ['code', 'error', 'error_code', 'error_description', 'state'].forEach(k => u.searchParams.delete(k));
+    history.replaceState(null, '', u.pathname + (u.search || '') + (location.hash || ''));
+  }
+  c.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_OUT' && A.cloud) localSignOut(); if (s && s.user) SB.user = s.user; });
+  if (session) { await cloudSignedIn(session.user, back); return; }
+  if (A.cloud) localSignOut(); // the saved sign-in ended (signed out elsewhere or expired)
+  if (back) { mode === 'site' || siteGo(''); signInDlg(err ? 'That sign-in didn\'t go through. Please try again.' : ''); }
+}
+
+async function cloudSignedIn(user, fresh) {
+  SB.user = user;
+  const before = A.active && A.active !== CLOUD ? A.projects.find(p => p.id === A.active) : null; // a browser-only project, if any
+  A.email = user.email || A.email; A.signedIn = true; A.cloud = user.id;
+  // The account call comes first: the first time anyone signs in it also sets up the database tables.
+  try {
+    const j = await acctApi('GET'), a = j.account || {};
+    if (a.pass_id && a.pass_end && a.pass_end >= todayISO()) A.pass = { id: a.pass_id, start: a.pass_start, autoRenew: !!a.auto_renew };
+    A.optIn = !!a.marketing_opt_in;
+    let want = null; try { want = sessionStorage.getItem(OPTIN_KEY); sessionStorage.removeItem(OPTIN_KEY); } catch (e) {}
+    if (want === '1' && !A.optIn) acctApi('POST', { op: 'optin', optIn: true }).then(() => { A.optIn = true; saveAcct(); }).catch(() => {});
+  } catch (e) {}
+  let row = null, failed = false;
+  try { const { data, error } = await SB.client.from('projects').select('name,data,updated_at').eq('user_id', user.id).maybeSingle(); if (error) failed = true; row = data; } catch (e) { failed = true; }
+  if (row) {
+    const local = A.active === CLOUD ? S : null, localAt = local && local._savedAt || '';
+    if (!local || !localAt || row.updated_at > localAt) { S = normalize(row.data); S._savedAt = row.updated_at; }
+    else cloudQueue(); // this device has newer changes than the server: send them
+    A.projects = [{ id: CLOUD, name: row.name || 'My home purchase' }];
+  } else if (!failed) {
+    // First sign-in: bring this browser's project along if there is one, otherwise start fresh with the free-tool numbers.
+    const mine = before ? loadProject(before.id) : null;
+    S = mine && mine.onboarded ? mine : (A.active === CLOUD ? S : normalize(null));
+    if (!(mine && mine.onboarded) && A.active !== CLOUD && hasFree()) applyFree(S);
+    A.projects = [{ id: CLOUD, name: (before && before.name) || 'My home purchase' }];
+    SB.dirty = true; cloudPush();
+  } else if (A.active !== CLOUD) {
+    // Couldn't reach the database: keep working from this browser's copy and save to the server later.
+    A.projects = [{ id: CLOUD, name: (before && before.name) || 'My home purchase' }];
+    if (before) S = loadProject(before.id);
+  }
+  A.active = CLOUD; saveAcct(); saveLocal();
+  if (fresh) {
+    let after = 'home'; try { after = sessionStorage.getItem(AFTER_LOGIN) || 'home'; sessionStorage.removeItem(AFTER_LOGIN); } catch (e) {}
+    sdlgClose(); applyTextSize(); go(GROUP[after] ? after : 'home');
+  } else if (mode === 'portal') rerender();
+}
+
+// Saving: every save() also schedules a server save a moment later; leaving the page sends anything pending.
+function saveLocal() { if (S.demo || !A.active) return; try { localStorage.setItem(projKey(A.active), JSON.stringify(S)); } catch (e) {} }
+function cloudQueue() {
+  if (!A.cloud || S.demo) return;
+  SB.dirty = true; clearTimeout(SB.timer); SB.timer = setTimeout(cloudPush, 1500);
+}
+async function cloudPush() {
+  clearTimeout(SB.timer);
+  if (!A.cloud || !SB.client || S.demo || !SB.dirty) return;
+  if (SB.pushing) { SB.timer = setTimeout(cloudPush, 800); return; }
+  SB.dirty = false;
+  const at = new Date().toISOString(), proj = A.projects.find(p => p.id === CLOUD);
+  S._savedAt = at;
+  SB.pushing = SB.client.from('projects').upsert({ user_id: A.cloud, name: (proj && proj.name) || 'My home purchase', data: S, updated_at: at }, { onConflict: 'user_id' })
+    .then(({ error }) => { SB.err = error ? 'save' : ''; if (error) { SB.dirty = true; SB.timer = setTimeout(cloudPush, 15000); } else saveLocal(); })
+    .catch(() => { SB.err = 'save'; SB.dirty = true; SB.timer = setTimeout(cloudPush, 15000); })
+    .finally(() => { SB.pushing = null; });
+  return SB.pushing;
+}
+window.addEventListener('pagehide', () => { if (SB.dirty) cloudPush(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && SB.dirty) cloudPush(); });
+
+// Sign in, sign out, delete.
+async function sbGoogle(optIn) {
+  const c = await sbLoad(); if (!c) { startAccount(A.email); return; }
+  try { sessionStorage.setItem(AFTER_LOGIN, 'home'); if (optIn) sessionStorage.setItem(OPTIN_KEY, '1'); } catch (e) {}
+  const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
+  if (error) signInDlg('Google sign-in isn\'t available right now. Try the email link instead.');
+}
+async function sbEmail(email, optIn) {
+  const c = await sbLoad(); if (!c) { startAccount(email); return; }
+  try { sessionStorage.setItem(AFTER_LOGIN, 'home'); if (optIn) sessionStorage.setItem(OPTIN_KEY, '1'); } catch (e) {}
+  const btn = document.querySelector('#signin-form button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+  const { error } = await c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/', shouldCreateUser: true } });
+  if (error) {
+    const many = /rate|too many|seconds/i.test(error.message || '');
+    signInDlg(many ? 'Too many sign-in emails were sent just now. Wait a minute and try again.' : 'We couldn\'t send the sign-in email. Check the address, or continue with Google.');
+    return;
+  }
+  sdlg(`<h3 style="font-size:22px;margin:0 0 6px">Check your email</h3><p style="margin:0 0 10px">We sent a sign-in link to <b>${esc(email)}</b>. Open it on this device and you'll land in your portal.</p>
+  <p class="k" style="margin:0 0 14px">It can take a minute. If it isn't there, check spam or promotions.</p><div class="row" style="justify-content:flex-end"><button type="button" class="btn sm" data-sclose="1">Close</button></div>`);
+}
+function localSignOut() {
+  clearTimeout(SB.timer); SB.dirty = false;
+  try { localStorage.removeItem(projKey(CLOUD)); } catch (e) {}
+  A = { email: '', paid: false, signedIn: false, paidOn: '', projects: [], active: '' }; saveAcct(); S = normalize(null);
+  if (mode === 'portal') siteGo(''); else rerender();
+}
+async function sbSignOut() {
+  if (SB.dirty) { try { await cloudPush(); } catch (e) {} }
+  try { const c = await sbLoad(); if (c) await c.auth.signOut(); } catch (e) {}
+  localSignOut(); siteGo('');
+}
+async function sbDelete() {
+  try { await acctApi('POST', { op: 'delete' }); }
+  catch (e) { openDlg('Not deleted yet', 'We couldn\'t delete your account', (e && e.message) || 'Try again in a minute.', '', ''); return; }
+  try { const c = await sbLoad(); if (c) await c.auth.signOut({ scope: 'local' }); } catch (e) {}
+  localSignOut(); siteGo('');
 }
 
 // ---------------- Navigation ----------------
@@ -5312,6 +5466,7 @@ else if (GROUP[start] && canPortal()) { view = start; mode = 'portal'; render();
 else if (GROUP[start]) siteGo('signin');
 else siteGo('');
 loadRates();
+authBoot();
 window.KeydayDebug = { get A() { return A; }, get S() { return S; }, fn: { houseCost, houseCost1, concessions, comfortPay, comfortable, rateUsed: () => rateUsed(), offerOptions, applyTodayRates, setMarket: m => { MKT = m; }, findState: () => FH }, projName: () => projName(), useSample: () => { S = SAMPLE(); save(); go('home'); } };
 const foot = document.querySelector('.side .foot');
 if (foot) { const w = document.createElement('div'); w.style.marginTop = '10px'; w.innerHTML = '<button type="button" class="term" data-go="settings">Account and settings</button><br><button type="button" class="term" data-site="" style="margin-top:6px">' + BRAND + ' website</button>'; foot.appendChild(w); }
