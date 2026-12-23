@@ -67,6 +67,8 @@ The full list with time estimates is at the top of the build plan doc ("Pick up 
 
 ## Built (Dec 23, 2026, simpler start; Zach's first-use feedback)
 
+- Ask fix (Dec 23): on the live site the AI helper returns plain text, but Ask read `r.text`, so every answer showed blank and still used a question. Ask now accepts both, never counts an empty answer, and removes blank answers saved by the bug and gives their question back (`repairBlankAnswers`). Test: `npm run test:ask`.
+
 - Principle (Zach, Dec 23): nothing is required. Upload where you can, type what you know, or skip it; the site works with imperfect information. Keep it obvious where to go and where to look.
 - Setup is two steps: the questions, then Money (`S.setup = 'money'`), laid out like What can I afford?: income, monthly debts, cash you have (one total), and "Keep in the bank after closing" (`buffer`, moved out of Refine). "See my plan" (`data-setupdone`) goes home.
 - Lenders leads with the upload box ("Drop your Loan Estimate or pre-approval letter"); typing is "Type the numbers in instead". One lender is enough: the first lender added (read or typed) becomes `costBasis`, so every house uses its rate and fees; a line at the top says which numbers houses use, with a picker. A second quote is mentioned as optional. Pre-approval stage tasks say the same.
