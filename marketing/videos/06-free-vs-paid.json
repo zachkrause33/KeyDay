@@ -1,0 +1,29 @@
+{
+  "title": "What's free and what's paid",
+  "route": "pricing",
+  "note": "Prices as of December 2026.",
+  "tagline": "Every estimate between you and your keys.",
+  "cta": "keystimate.app",
+  "cta_sub": "Start free. Pay only when you're buying.",
+  "beats": [
+    {"say": "What's free on Keystimate, and what costs money? Here's the honest answer.",
+     "captions": ["What's free?", "What's paid?"],
+     "do": [{"do": "wait", "s": 1.0}]},
+    {"say": "Free: every calculator and the full guide, with no account.",
+     "captions": ["Free: every calculator", "and the full guide"],
+     "do": [{"do": "scroll", "sel": "card:Calculators and guide need no account", "offset": -40, "secs": 0.8}, {"do": "highlight", "sel": "card:Calculators and guide need no account"}]},
+    {"say": "Make a free account, and your first house in the portal is free too.",
+     "captions": ["Free account:", "your first house in the portal"],
+     "do": [{"do": "scrollby", "px": 160, "secs": 0.8}]},
+    {"say": "For more houses, a pass is one payment. Twenty-five dollars for one month, fifty for three months, or seventy-five for six.",
+     "captions": ["Passes are one payment", "$25 · 1 month", "$50 · 3 months", "$75 · 6 months"],
+     "do": [{"do": "highlight"}, {"do": "expect", "sel": "body", "text": "$25"}, {"do": "expect", "sel": "body", "text": "$50"}, {"do": "expect", "sel": "body", "text": "$75"},
+            {"do": "scroll", "sel": "card:1 month", "offset": -40, "secs": 0.8}, {"do": "highlight", "sel": "card:1 month", "s": 1.6},
+            {"do": "scroll", "sel": "card:Most buyers", "offset": -40, "secs": 0.8}, {"do": "highlight", "sel": "card:Most buyers", "s": 1.6},
+            {"do": "scroll", "sel": "card:A longer search", "offset": -40, "secs": 0.8}, {"do": "highlight", "sel": "card:A longer search"}]},
+    {"say": "Renewing is off unless you turn it on. And Keystimate never asks for bank logins or statements.",
+     "captions": ["No auto-renew unless you choose it", "No bank logins. Ever."],
+     "do": [{"do": "highlight"}, {"do": "scroll", "sel": "card:Every pass includes", "offset": -40, "secs": 1.0}, {"do": "scrollby", "px": 450, "secs": 3.0}]},
+    {"say": "Start free at Keystimate dot app.", "endcard": true}
+  ]
+}

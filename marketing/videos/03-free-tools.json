@@ -1,0 +1,31 @@
+{
+  "title": "Free home-buying calculators",
+  "route": "tools",
+  "note": "Estimates for planning only. Your lender sets your real numbers.",
+  "tagline": "Key numbers. Real estimates.",
+  "cta": "keystimate.app",
+  "cta_sub": "Free. No sign-up needed.",
+  "beats": [
+    {"say": "Here's everything you can use on Keystimate for free, with no account.",
+     "captions": ["Free home-buying calculators", "No account needed"],
+     "do": [{"do": "wait", "s": 0.8}, {"do": "scroll", "sel": ".tgrid", "offset": -150, "secs": 0.9}]},
+    {"say": "What can I afford? Type in your income, debts and savings, and see a comfortable price and an all-in monthly payment.",
+     "captions": ["What can I afford?", "A comfortable price and all-in payment"],
+     "do": [{"do": "tap", "sel": ".tgrid .tool[data-site=afford]"}, {"do": "wait", "s": 0.5}, {"do": "scrollby", "px": 420, "secs": 2.5}]},
+    {"say": "Monthly payment. Pick a price and a down payment, and see every piece of the payment, plus your cash to close.",
+     "captions": ["Monthly payment", "Every piece, plus cash to close"],
+     "do": [{"do": "goto", "route": "payment"}, {"do": "scroll", "sel": "[data-wstate]", "offset": -140},
+            {"do": "select", "sel": "[data-wstate]", "value": "PA"}, {"do": "type", "sel": "[data-w=price]", "text": "350000"},
+            {"do": "scroll", "sel": "#p-out", "offset": -30, "secs": 0.9}]},
+    {"say": "Your home's equity. What you'd walk away with if you sell, with agent pay, transfer tax and every other cost explained.",
+     "captions": ["Your home's equity", "What you'd walk away with if you sell"],
+     "do": [{"do": "goto", "route": "equity"}, {"do": "scrollby", "px": 700, "secs": 3.0}]},
+    {"say": "Home price trends. How prices and the pace of sales are moving in your state, county or zip code.",
+     "captions": ["Home price trends", "By state, county or zip code"],
+     "do": [{"do": "goto", "route": "trends"}, {"do": "scrollby", "px": 500, "secs": 2.5}]},
+    {"say": "And a step-by-step guide, with explainers and a glossary.",
+     "captions": ["A step-by-step guide", "with explainers and a glossary"],
+     "do": [{"do": "goto", "route": "guide"}, {"do": "scrollby", "px": 400, "secs": 2.0}]},
+    {"say": "All free at Keystimate dot app.", "endcard": true}
+  ]
+}

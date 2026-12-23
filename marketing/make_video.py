@@ -84,6 +84,7 @@ def endcard(spec, top_path, bot_path):
 # ---------- recording ----------
 INIT = """(()=>{const RATES=%s;const f=window.fetch;window.fetch=(u,o)=>{u=String(u);
 if(u.includes('api/rates'))return Promise.resolve(new Response(JSON.stringify(RATES),{headers:{'content-type':'application/json'}}));
+if((u.includes('/api/market')||u.includes('/api/areas'))&&window.kvApi)return window.kvApi(u).then(t=>{const j=JSON.parse(t);return new Response(JSON.stringify(j.body),{status:j.status,headers:{'content-type':'application/json'}})});
 if(u.includes('/api/'))return Promise.resolve(new Response('{}',{status:404}));return f(u,o)};
 addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=`html{scroll-behavior:auto!important}
 .vhl{outline:5px solid #e9b64d!important;outline-offset:6px;border-radius:10px;box-shadow:0 0 0 14px rgba(233,182,77,.18)!important;transition:none}
@@ -97,9 +98,13 @@ class Rec:
         self.p.screenshot(path=str(path), type="jpeg", quality=92)
         self.frames.append([path, dur]); return dur
     def loc(self, sel):
-        l = self.p.locator(sel).first; l.wait_for(state="attached", timeout=5000); return l
-    def scroll(self, sel, offset=-120, secs=0.7):
-        target = self.loc(sel).evaluate(f"(e)=>e.getBoundingClientRect().top+scrollY+({offset})")
+        # "card:Some text" picks the innermost visible .card that contains that text
+        if sel.startswith("card:"): l = self.p.locator(f'.card:visible:has-text("{sel[5:]}")').last
+        else: l = self.p.locator(sel).first
+        l.wait_for(state="attached", timeout=8000); return l
+    def scroll(self, sel, offset=-120, secs=0.7, px=None):
+        if px is not None: target = self.p.evaluate(f"scrollY+({px})")
+        else: target = self.loc(sel).evaluate(f"(e)=>e.getBoundingClientRect().top+scrollY+({offset})")
         start = self.p.evaluate("scrollY"); n = max(2, int(secs * FPS)); t = 0
         for i in range(1, n + 1):
             k = i / n; e = 0.5 - math.cos(math.pi * k) / 2
@@ -116,6 +121,10 @@ class Rec:
         do = a["do"]
         if do == "wait": return self.snap(a.get("s", 0.4))
         if do == "scroll": return self.scroll(a["sel"], a.get("offset", -120), a.get("secs", 0.7))
+        if do == "scrollby": return self.scroll(None, secs=a.get("secs", 0.7), px=a["px"])
+        if do == "goto":
+            self.p.evaluate(f"location.hash='#/{a['route']}'"); self.p.wait_for_timeout(800)
+            self.p.evaluate("scrollTo(0,0)"); return self.snap(a.get("s", 0.3))
         if do == "select":
             t = self.tap(a["sel"]); self.loc(a["sel"]).select_option(a["value"]); self.p.wait_for_timeout(250)
             self.untap(); return t + self.snap(0.3)
@@ -153,6 +162,9 @@ def main():
         ctx = b.new_context(viewport={"width": VW, "height": VH}, device_scale_factor=DPR, is_mobile=True, has_touch=True)
         ctx.route("**/fonts.googleapis.com/**", lambda r: r.abort()); ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())
         pg = ctx.new_page(); pg.add_init_script(INIT % rates)
+        # the site's own trends functions, run locally on the saved public data
+        api_path = lambda u: "/api/" + u.split("/api/", 1)[1]
+        pg.expose_function("kvApi", lambda u: subprocess.run(["node", str(ROOT / "marketing" / "api_call.js"), api_path(u)], capture_output=True, text=True, cwd=str(ROOT)).stdout.strip() or '{"status":502,"body":{}}')
         pg.goto((ROOT / "index.html").as_uri() + "#/" + spec.get("route", "")); pg.wait_for_timeout(900)
         rec = Rec(pg, work)
         audio = []

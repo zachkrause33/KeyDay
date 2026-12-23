@@ -1,0 +1,26 @@
+{
+  "title": "Making an offer with Keystimate",
+  "route": "",
+  "note": "Sample buyer shown. Options, not advice: your agent has the final word.",
+  "tagline": "From first estimate to final key.",
+  "cta": "keystimate.app",
+  "cta_sub": "Tour the sample free. Your first house free.",
+  "beats": [
+    {"say": "Making an offer on a house? Keystimate walks you through every step.",
+     "captions": ["Making an offer?", "Every step, in plain English"],
+     "do": [{"do": "wait", "s": 0.5}, {"do": "tap", "sel": ".site-hero .btn[data-site=demo]"}, {"do": "wait", "s": 0.3}, {"do": "tap", "sel": "text=Skip tour"}, {"do": "scroll", "sel": "card:Needs your attention", "offset": -20, "secs": 0.6}, {"do": "tap", "sel": "text=Review the counter"}, {"do": "wait", "s": 0.6}]},
+    {"say": "When the seller counters, see what each answer does to your monthly payment and your cash to close.",
+     "captions": ["The seller countered.", "See what each answer costs you"],
+     "do": [{"do": "scroll", "sel": "card:The seller countered", "offset": -30, "secs": 0.7}, {"do": "highlight", "sel": "card:The seller countered"}]},
+    {"say": "Your protections, like inspection and appraisal, come with your state's usual rules, explained.",
+     "captions": ["Your protections, explained", "with your state's usual rules"],
+     "do": [{"do": "highlight"}, {"do": "scroll", "sel": "text=How offers work in Pennsylvania", "offset": -40, "secs": 1.2}, {"do": "scrollby", "px": 420, "secs": 2.4}]},
+    {"say": "Weigh a seller credit against a lower price, in real dollars.",
+     "captions": ["Credit or lower price?", "Compared in real dollars"],
+     "do": [{"do": "scroll", "sel": "card:A credit or a lower price?", "offset": -40, "secs": 1.2}, {"do": "highlight", "sel": "card:A credit or a lower price?"}]},
+    {"say": "Keystimate never tells you what to offer. It lays out your options, so you and your agent can decide.",
+     "captions": ["Options, never pressure.", "You and your agent decide."],
+     "do": [{"do": "highlight"}, {"do": "scroll", "sel": "text=Help me think it through", "offset": -200, "secs": 1.2}]},
+    {"say": "Try it free at Keystimate dot app.", "endcard": true}
+  ]
+}

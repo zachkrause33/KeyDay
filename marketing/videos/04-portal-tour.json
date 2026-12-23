@@ -1,0 +1,181 @@
+{
+ "title": "A tour of the Keystimate portal",
+ "route": "",
+ "note": "Sample buyer shown. Estimates for planning only.",
+ "tagline": "From first estimate to final key.",
+ "cta": "keystimate.app",
+ "cta_sub": "Tour the sample free. Your first house free.",
+ "beats": [
+  {
+   "say": "Here's a quick look inside the Keystimate portal, with a sample buyer.",
+   "captions": [
+    "Inside the Keystimate portal",
+    "with a sample buyer"
+   ],
+   "do": [
+    {
+     "do": "wait",
+     "s": 0.6
+    },
+    {
+     "do": "tap",
+     "sel": ".site-hero .btn[data-site=demo]"
+    },
+    {
+     "do": "wait",
+     "s": 0.4
+    },
+    {
+     "do": "tap",
+     "sel": "text=Skip tour"
+    }
+   ]
+  },
+  {
+   "say": "It shows where you are, from getting ready to getting your keys, and what to do next.",
+   "captions": [
+    "Where you are",
+    "and what to do next"
+   ],
+   "do": [
+    {
+     "do": "scroll",
+     "sel": "card:Your next step",
+     "offset": -150,
+     "secs": 0.7
+    },
+    {
+     "do": "highlight",
+     "sel": "card:Your next step"
+    }
+   ]
+  },
+  {
+   "say": "Needs your attention flags what matters right now, like a counteroffer waiting on an answer.",
+   "captions": [
+    "Needs your attention",
+    "like a counteroffer waiting on you"
+   ],
+   "do": [
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "scroll",
+     "sel": "card:Needs your attention",
+     "offset": -20,
+     "secs": 0.9
+    },
+    {
+     "do": "highlight",
+     "sel": "card:Needs your attention"
+    }
+   ]
+  },
+  {
+   "say": "Every house you're considering gets its true monthly cost and cash to close.",
+   "captions": [
+    "Every house, fully priced",
+    "monthly cost and cash to close"
+   ],
+   "do": [
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "tap",
+     "sel": "[data-go=houses]:visible"
+    },
+    {
+     "do": "wait",
+     "s": 0.3
+    },
+    {
+     "do": "scroll",
+     "sel": "[data-house=h1]",
+     "offset": -60,
+     "secs": 0.9
+    },
+    {
+     "do": "highlight",
+     "sel": "[data-house=h1]"
+    }
+   ]
+  },
+  {
+   "say": "Open a house to see what to ask your agent about, like a size that doesn't match county records.",
+   "captions": [
+    "What to ask about each house",
+    "flagged with the number behind it"
+   ],
+   "do": [
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "tap",
+     "sel": "[data-house=h1]"
+    },
+    {
+     "do": "wait",
+     "s": 0.3
+    },
+    {
+     "do": "scroll",
+     "sel": "card:What to know about this house",
+     "offset": -40,
+     "secs": 0.9
+    },
+    {
+     "do": "scrollby",
+     "px": 150,
+     "secs": 1.5
+    }
+   ]
+  },
+  {
+   "say": "Plus an offer plan for every house, your documents explained, every deadline, and a projects list for after you move in.",
+   "captions": [
+    "Plan your offer",
+    "Documents, deadlines and projects"
+   ],
+   "do": [
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "tap",
+     "sel": "[role=tab][data-htab=offer]"
+    },
+    {
+     "do": "wait",
+     "s": 0.4
+    },
+    {
+     "do": "scroll",
+     "sel": "card:The seller countered",
+     "offset": -30,
+     "secs": 0.8
+    },
+    {
+     "do": "highlight",
+     "sel": "card:The seller countered",
+     "s": 1.4
+    },
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "scroll",
+     "sel": "card:A credit or a lower price?",
+     "offset": -30,
+     "secs": 1.2
+    }
+   ]
+  },
+  {
+   "say": "Tour the sample yourself at Keystimate dot app.",
+   "endcard": true
+  }
+ ]
+}
