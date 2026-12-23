@@ -24,7 +24,7 @@ async function lookupHouse(q) {
   try {
     const r = await fetch('/api/lookup?q=' + encodeURIComponent(q));
     const j = await r.json();
-    if (!r.ok) return { address: parsed && parsed.full, error: j.error || 'lookup_failed' };
+    if (!r.ok) return { address: parsed && parsed.full, error: j.error || 'lookup_failed', message: j.message };
     return j;
   } catch (e) { return { address: parsed && parsed.full, error: 'offline' }; }
 }

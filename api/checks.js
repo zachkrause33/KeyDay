@@ -5,6 +5,7 @@
 //   One RentCast request; cached a week at Vercel's edge so the same house doesn't cost again.
 // Both are market and map facts only, never anything about who lives nearby.
 const { allow } = require('./_util.js');
+const { useRentcast } = require('./_usage.js');
 const NFHL = 'https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query';
 const num = x => (x == null || x === '' || isNaN(Number(x)) ? null : Number(x));
 const SFHA = /^(A|AE|AH|AO|AR|A99|V|VE)/;
@@ -48,6 +49,8 @@ module.exports = async (req, res) => {
     const key = process.env.RENTCAST_API_KEY;
     if (!key) return res.status(200).json({ demo: true, message: 'The nearby-listings check is not switched on yet.' });
     if (!allow(req, 'comps', 10)) return res.status(429).json({ error: 'limit' });
+    const cap = await useRentcast(1);
+    if (!cap.ok) return res.status(429).json({ error: 'monthly_cap', message: cap.message });
     const qs = new URLSearchParams({ address, compCount: '10' });
     const TYPES = ['Single Family', 'Condo', 'Townhouse', 'Manufactured', 'Multi-Family'];
     if (TYPES.includes(q.type)) qs.set('propertyType', q.type);

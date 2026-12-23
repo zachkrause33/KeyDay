@@ -5,6 +5,7 @@
 // Used by "Homes that fit my budget" (pass holders only; checked in the browser until accounts move to the server).
 // Listing agents' and offices' names are never passed on.
 const { allow } = require('./_util.js');
+const { useRentcast } = require('./_usage.js');
 const RC = 'https://api.rentcast.io/v1';
 const TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Manufactured'];
 const num = x => (x == null || x === '' || isNaN(Number(x)) ? null : Number(x));
@@ -45,6 +46,8 @@ module.exports = async (req, res) => {
   const key = process.env.RENTCAST_API_KEY;
   if (!key) return res.status(200).json({ area: b.area, demo: true, listings: [], message: 'The home search is not switched on yet.' });
   if (!allow(req, 'homes', 15)) return res.status(429).json({ error: 'limit', message: 'Daily search limit reached. Try again tomorrow.' });
+  const cap = await useRentcast(1);
+  if (!cap.ok) return res.status(429).json({ error: 'monthly_cap', area: b.area, listings: [], message: cap.message.replace('Type the price and taxes in by hand for now.', 'The rest of the portal works as usual.') });
   try {
     const r = await fetch(RC + b.path, { headers: { 'X-Api-Key': key, accept: 'application/json' } });
     if (r.status === 404) return res.status(200).json({ area: b.area, listings: [], source: 'RentCast' });

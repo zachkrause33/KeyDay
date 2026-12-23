@@ -3,6 +3,7 @@
 // for the property record and the active sale listing at that address.
 const { parseListingLink } = require('../lib/address.js');
 const { allow } = require('./_util.js');
+const { useRentcast } = require('./_usage.js');
 const RC = 'https://api.rentcast.io/v1';
 const num = x => (x == null || x === '' || isNaN(Number(x)) ? null : Number(x));
 async function rc(path, key) {
@@ -33,6 +34,8 @@ module.exports = async (req, res) => {
   const key = process.env.RENTCAST_API_KEY;
   if (!key) return res.status(200).json({ address: parsed.full, demo: true, message: 'Address read from the link. The data lookup is not switched on yet.' });
   if (!allow(req, 'lookup', 10)) return res.status(429).json({ error: 'limit', message: 'Daily lookup limit reached. Try again tomorrow.' });
+  const cap = await useRentcast(2);
+  if (!cap.ok) return res.status(429).json({ error: 'monthly_cap', address: parsed.full, message: cap.message });
   try {
     const a = encodeURIComponent(parsed.full);
     const [props, lists] = await Promise.all([rc(`/properties?address=${a}`, key), rc(`/listings/sale?address=${a}&limit=1`, key)]);
