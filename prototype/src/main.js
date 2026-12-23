@@ -71,7 +71,7 @@ function previewMock() {
    <div class="mock-card"><b>Your home file</b><div class="mock-tiles"><span><small>Houses</small>2</span><span><small>Price range</small>$310K</span><span><small>Loan Estimates</small>2</span><span><small>Documents</small>3 of 14</span></div></div></div></div></div>`;
 }
 function onboarding() {
-  return `${H1('Set up your project', 'A few questions so ' + BRAND + ' can build your plan. About a minute. You can change any answer later.', ' ')}
+  return `${H1('Set up your project', 'Step 1 of 2. A few questions so ' + BRAND + ' can build your plan, then your money. About two minutes. You can change any answer later.', ' ')}
   <div class="card" id="ob-q" style="max-width:760px">
   <div style="margin-bottom:22px;max-width:420px">${fieldT('data-obt', 'pname', OB.pname, 'Name this project', 'text', 'For example "Our first home" or "Mom\'s condo"', 'My home purchase')}</div>
   ${choice('Is this your first home?', 'first', [['yes', 'Yes, first home'], ['no', 'No, I own one now']])}
@@ -81,7 +81,7 @@ function onboarding() {
   ${OB.co === 'yes' ? `<div class="grid2 tight" style="margin:-8px 0 22px"><label class="f">Your first name<span class="in"><input type="text" data-obt="n1" value="${esc(OB.n1)}" placeholder="Optional"></span></label><label class="f">Their first name<span class="in"><input type="text" data-obt="n2" value="${esc(OB.n2)}" placeholder="Optional"></span></label></div>` : ''}
   <label class="f" style="margin-bottom:22px;max-width:260px">Which state are you buying in?<select data-obt="state"><option value="">Not sure yet</option>${STATES.map(s => `<option${OB.state === s ? ' selected' : ''}>${s}</option>`).join('')}</select><small>Used to point you to local help</small></label>
   ${S.nums.income ? '<div class="fd info" style="margin:0 0 18px"><span><b>Your calculator numbers came with you</b>Income, debts and savings from What can I afford? are already in Money. Change them anytime.</span></div>' : ''}
-  <div class="row"><button type="button" class="btn pri" id="ob-go"${OB.stage ? '' : ' disabled'}>Build my plan</button></div>
+  <div class="row"><button type="button" class="btn pri" id="ob-go"${OB.stage ? '' : ' disabled'}>Next: your money</button></div>
   <p class="k" style="margin:14px 0 0">${BRAND} never asks for bank statements, account numbers or logins.</p></div>`;
 }
 
@@ -92,7 +92,7 @@ function fileItems() {
   const next = upcoming(1)[0], have = DOCS.filter(d => S.docs[d[0]] === 'have').length, filled = TEAM_ROLES.filter(([r]) => S.team[r] && S.team[r].name).length;
   const items = {
     money: ['Money', 'money', lo ? `Comfortable up to ${money(lo.price)}` : 'Find your price range in four numbers'],
-    lenders: ['Lenders', 'lenders', S.lenders.length ? `${S.lenders.length} Loan Estimate${S.lenders.length > 1 ? 's' : ''} to compare` : 'Compare Loan Estimates from 2–3 lenders'],
+    lenders: ['Lenders', 'lenders', basisLender() ? `Using ${basisLender().name || 'your lender'}'s numbers` : S.lenders.length ? `${S.lenders.length} Loan Estimate${S.lenders.length > 1 ? 's' : ''} saved` : 'Optional: drop a Loan Estimate or pre-approval letter'],
     deadlines: ['Deadlines', 'deadlines', next ? `${next.label}: ${rel(daysFrom(next.when))}` : 'Your contract dates, once you have an accepted offer'],
     docs: ['Documents', 'docs', `${have} of ${DOCS.length} collected · upload to have one explained`],
     team: ['Your team', 'team', filled ? `${filled} contact${filled > 1 ? 's' : ''} saved` : 'Agent, lender, inspector, title company'],
@@ -128,16 +128,30 @@ function home() {
   return `${S.demo ? '' : `<button type="button" class="projchip show-phone" data-proj="1">${esc(projName())} ▾</button>`}${H1(hi ? `Hi, ${hi}` : 'Your home buying plan', `Stage ${cur + 1} of 6: <b style="color:var(--ink)">${s.name}</b> · typical time: ${esc((TIMES[s.id] || ['varies'])[0].toLowerCase())}`)}
   <div class="hide-phone">${trackHTML(cur)}</div>
   <button type="button" class="minibar show-phone" data-go="roadmap" aria-label="Stage ${cur + 1} of 6. Open the guide">${STAGES.map((st, i) => `<span class="${i < cur ? 'done' : i === cur ? 'now' : ''}"></span>`).join('')}</button>
-  <section class="card nextstep"><div class="k">Your next step</div>
+  ${startHereHTML() || ''}
+  ${startHereHTML() ? `<p class="k" style="margin:0 0 18px">Where you are in buying: <b style="color:var(--ink)">${esc(s.name)}</b>. <button type="button" class="term" data-go="roadmap">See the step-by-step guide</button></p>` : `<section class="card nextstep"><div class="k">Your next step</div>
    ${nxt ? `<h2 style="font-size:clamp(22px,3vw,28px);margin:6px 0 14px">${esc(nxt[1])}</h2>
    <div class="row">${nxt[2] ? `<button type="button" class="btn pri" ${toolAttr(nxt[2])}>${toolLabel(nxt[2])}</button>` : ''}<button type="button" class="btn" data-taskdone="${nxt[0]}">Mark as done</button></div>
    <p class="k" style="margin:14px 0 0">${s.tasks.length - open.length} of ${s.tasks.length} steps done in ${esc(s.name.toLowerCase())}. <button type="button" class="term" data-go="roadmap">See all steps and what to expect</button></p>`
     : `<h2 style="font-size:clamp(22px,3vw,28px);margin:6px 0 14px">You've finished ${esc(s.name.toLowerCase())}</h2><button type="button" class="btn pri" data-advance="1">${cur < 5 ? 'Go to ' + STAGES[cur + 1].name : 'Done'}</button>`}
-  </section>
+  </section>`}
   ${attentionHTML()}
   ${next.length ? `<section class="card" style="margin-top:18px"><div class="k" style="margin-bottom:4px">Coming up</div>${next.map(d => { const n = daysFrom(d.when); return `<div class="kv"><span>${esc(d.label)}</span><b class="${n < 0 ? 'late' : n <= 3 ? 'soon' : ''}">${nice(d.when)} · ${rel(n)}</b></div>`; }).join('')}</section>` : ''}
   <section class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div class="k">Your home file</div><button type="button" class="term" data-go="file">See everything</button></div>
    <div class="tiles" style="margin-top:10px">${tiles.map(k => { const [v, sub] = tileVal(k); return `<button type="button" class="tile" data-go="${k}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k === 'houses' ? 'houses' : items[k][1]]}</svg><b>${esc(v)}</b><small>${esc(sub)}</small></button>`; }).join('')}</div></section>`;
+}
+
+// The first things a new buyer does, in order, until they're done or hidden. The lender step is optional.
+function startHereHTML() {
+  if (S.demo || S.startHidden) return '';
+  const lo = S.nums.income && S.nums.cash != null ? afford([0.25, 0.36]) : null, basis = basisLender();
+  const steps = [
+    ['money', 'Your money', lo ? `Comfortable up to ${money(lo.price)}` : 'Income, debts, cash and what to keep in the bank', !!lo],
+    ['houses', 'Add a house', S.houses.length ? `${S.houses.length} ${S.houses.length === 1 ? 'house' : 'houses'} added` : 'Paste a Zillow or Redfin link, or drop a listing screenshot', S.houses.length > 0],
+    ['lenders', 'Your lender\'s numbers (optional)', basis ? `Using ${esc(basis.name || 'your lender')}'s rate and fees` : 'Drop a Loan Estimate or pre-approval letter. Until then houses use planning guesses.', !!basis]];
+  if (steps[0][3] && steps[1][3]) return '';
+  return `<section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div class="k">Start here</div><button type="button" class="term" data-starthide="1">Hide this</button></div>
+  <div class="stack" style="gap:8px;margin-top:10px">${steps.map(([go, t, sub, done], i) => `<button type="button" class="linkrow" data-go="${go}"><span><b>${done ? '✓ ' : (i + 1) + '. '}${t}</b><small>${sub}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>`;
 }
 
 // ---------------- Events ----------------
@@ -268,7 +282,9 @@ document.addEventListener('click', e => {
   if (d.rate) { const [hid, i, k] = d.rate.split(':'); const h = S.houses.find(x => x.id === hid); h.ratings = h.ratings || [0, 0]; h.ratings[+i] = h.ratings[+i] === +k ? 0 : +k; save(); rerender(); return; }
   if (d.rdel) { const h = S.houses.find(x => x.id === houseId); h.repairs = h.repairs.filter(r => r.id !== d.rdel); save(); liveUpdate('repairs'); return; }
   if (d.copyhouse) { closeDlg(); copyText(houseSummary(S.houses.find(h => h.id === d.copyhouse)), 'House summary'); return; }
-  if (d.addlender) { const nid = uid('l'); LED_OPEN.add(nid); S.lenders.push({ id: nid, name: 'Lender ' + (S.lenders.length + 1), program: S.nums.program }); save(); rerender(); return; }
+  if (d.addlender) { const nid = uid('l'); LED_OPEN.add(nid); S.lenders.push({ id: nid, name: 'Lender ' + (S.lenders.length + 1), program: S.nums.program }); if (!S.costBasis) S.costBasis = nid; save(); rerender(); return; }
+  if (d.setupdone) { delete S.setup; save(); go('home'); return; }
+  if (d.starthide) { S.startHidden = true; save(); rerender(); return; }
   if (d.dellender) { confirmDlg('Remove this Loan Estimate?', 'Its numbers will be deleted from your comparison.', 'Remove', () => { S.lenders = S.lenders.filter(l => l.id !== d.dellender); save(); rerender(); }); return; }
   if (d.buildtimeline) { S.contract.items = contractTemplate(); if (!S.done['c-dates'] && (S.contract.signed || S.contract.closing)) S.done['c-dates'] = 1; save(); rerender(); return; }
   if (d.adddeadline) { S.contract.items.push({ id: uid('d'), label: 'New date', custom: true, kind: 'custom', date: todayISO(), done: false }); save(); rerender(); return; }
@@ -291,7 +307,7 @@ document.addEventListener('click', e => {
     S.nums.firstTime = S.profile.firstTime; applyStateAssumptions(); S.stage = OB.stage; if (S.profile.selling && hasFree() && wSale()) applyFree(S);
     Object.keys(OB).forEach(k => OB[k] = ['state', 'n1', 'n2', 'pname'].includes(k) ? '' : null);
     STAGES.slice(0, stageIdx(OB.stage)).forEach(s => s.tasks.forEach(tk => { S.done[tk[0]] = 1; }));
-    save(); go('home'); return;
+    S.setup = 'money'; save(); go('money'); return;
   }
   if (t.id === 'h-add' || t.id === 'h-add2') { $('h-form').classList.remove('hidden'); $('a-address').focus(); return; }
   if (t.id === 'h-cancel') { $('h-form').classList.add('hidden'); return; }

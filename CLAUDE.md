@@ -62,6 +62,13 @@ The full list with time estimates is at the top of the build plan doc ("Pick up 
 - Sign-out clears the browser copy; "Delete my account" deletes server data too. Without the server (artifact, file, tests) the old browser-only account still works. Tests: `npm run test:auth` (stand-in Supabase) and the site sweep.
 - Privacy page lists Supabase, Google and Resend. Footer says "Early access · Passes open soon" when accounts are on.
 
+## Built (Dec 23, 2026, simpler start; Zach's first-use feedback)
+
+- Principle (Zach, Dec 23): nothing is required. Upload where you can, type what you know, or skip it; the site works with imperfect information. Keep it obvious where to go and where to look.
+- Setup is two steps: the questions, then Money (`S.setup = 'money'`), laid out like What can I afford?: income, monthly debts, cash you have (one total), and "Keep in the bank after closing" (`buffer`, moved out of Refine). "See my plan" (`data-setupdone`) goes home.
+- Lenders leads with the upload box ("Drop your Loan Estimate or pre-approval letter"); typing is "Type the numbers in instead". One lender is enough: the first lender added (read or typed) becomes `costBasis`, so every house uses its rate and fees; a line at the top says which numbers houses use, with a picker. A second quote is mentioned as optional. Pre-approval stage tasks say the same.
+- Home shows a "Start here" card (Your money → Add a house → Your lender's numbers, optional) until money and a house are done or it's hidden (`S.startHidden`); while it shows, the stage guide is one line with a link.
+
 ## Next build steps
 
 1. Done Dec 23 (see "Built (Dec 23, 2026, real accounts)"). Email and password sign-in was left out on purpose: Google and the email link cover it without storing passwords.

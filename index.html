@@ -1394,10 +1394,10 @@ const STAGES = [
     tasks: [['ready-range', 'See your price range', 'money'], ['ready-cash', 'List the cash you can use and what you\'ll keep in reserve', 'money'], ['ready-credit', 'Check your credit reports for free at AnnualCreditReport.com'], ['ready-dpa', 'Look up down payment assistance in your state', 'topic:downpayment'], ['ready-must', 'Write down your must-haves and deal-breakers']],
     qs: [['Yourself', ['What monthly payment still lets us save every month?', 'How much cash do we want left after closing?', 'How long do we plan to live there?']], ['A housing counselor', ['Do we qualify for any first-time or local assistance?', 'What should we fix on our credit first?']]] },
   { id: 'preapproval', name: 'Get pre-approved', who: ['Lenders or a mortgage broker'],
-    about: 'A lender checks your income, debts and credit and says how much it would lend. Apply with two or three lenders in the same week; each must send you a [[le|Loan Estimate]] within three business days.',
+    about: 'A lender checks your income, debts and credit and says how much it would lend, and sends a [[le|Loan Estimate]] within three business days of your application. One lender is enough to move ahead; if you want to compare, apply with a second in the same week.',
     note: { kind: 'info', title: 'Shopping lenders pays', text: 'One in three buyers gets only one quote, but Freddie Mac found one extra quote saves about $1,500 over the life of a loan on average.' },
     topics: ['loanestimate', 'loantypes'],
-    tasks: [['pre-docs', 'Gather pay stubs, W-2s or tax returns and bank statements for your lenders (not for ' + BRAND + ')'], ['pre-apply', 'Apply with 2–3 lenders within a few days'], ['pre-compare', 'Compare the Loan Estimates side by side', 'lenders'], ['pre-pick', 'Choose a lender, loan type and down payment', 'money'], ['pre-team', 'Save your loan officer\'s contact details', 'team']],
+    tasks: [['pre-docs', 'Gather pay stubs, W-2s or tax returns and bank statements for your lenders (not for ' + BRAND + ')'], ['pre-apply', 'Apply with a lender and get pre-approved (a second quote is optional and often saves money)'], ['pre-compare', 'Add your Loan Estimate or pre-approval letter: just drop the PDF', 'lenders'], ['pre-pick', 'Choose a lender, loan type and down payment', 'money'], ['pre-team', 'Save your loan officer\'s contact details', 'team']],
     qs: [['Lenders', ['What rate and points are you quoting, and when can I lock it?', 'What are your origination charges (Section A of the Loan Estimate)?', 'How much is mortgage insurance, and when does it end?', 'Can you match another lender\'s offer?', 'Do you offer lender credits or assistance programs?']]] },
   { id: 'search', name: 'Search with an agent', who: ['Your buyer\'s agent', 'Listing agents at showings'],
     about: 'Choose an agent and sign a [[agreement|buyer agreement]] before touring with them. Then tour, take notes and add the houses you like here to see their true cost.',
@@ -1834,13 +1834,16 @@ function words() {
 // ---------------- Money ----------------
 function moneyView() {
   const N = S.nums, f = (k, l, u, h, p) => fieldN('data-n', k, N[k], l, u, h, p);
-  return `${subtabs('org', 'money')}${H1('Money', 'Four numbers give you a price range. Type totals only; nothing is uploaded and nothing leaves this browser.')}
+  const setup = S.setup === 'money';
+  return `${setup ? '' : subtabs('org', 'money')}${H1(setup ? 'Your money' : 'Money', setup ? 'Step 2 of 2. The same questions as What can I afford?, so every house shows what it really costs you. Type totals only; no bank statements or logins.' : 'A few totals give you a price range. Type totals only; no bank statements or logins.')}
+  ${setup ? `<p class="k noterms" style="margin:0 0 16px;font-size:15px">Have a pre-approval letter or Loan Estimate already? <button type="button" class="linkbtn" data-go="lenders">Drop it in Lenders</button> and ${BRAND} fills in your rate, fees and approved amount. Totally optional.</p>` : ''}
   <div class="g2">
   <section class="card"><div class="stack">
     ${statesBlock()}
     ${f('income', 'Household income per year, before taxes', '$', 'Everyone on the loan', '95,000')}
     ${f('debts', 'Monthly debt payments', '$', 'Minimums on cards, car and student loans', '400')}
-    ${f('cash', 'Cash you can put toward buying', '$', 'Savings you\'ll use, after keeping an emergency reserve', '40,000')}
+    ${f('cash', 'Cash you have for buying', '$', 'Checking, savings, investments you\'d use and any gift. A total is fine.', '45,000')}
+    ${f('buffer', 'Keep in the bank after closing', '$', 'Your emergency savings plus moving and first repairs. It\'s kept out of the down payment and closing costs.', '10,000')}
     ${f('approved', 'Pre-approved up to', '$', 'The purchase price on your pre-approval letter. Leave blank until you have one.', '400,000')}
     ${S.profile.selling ? f('saleNet', 'Expected net from selling your home', '$', 'Estimate it in <button type="button" class="term" data-go="selling">Selling</button>', '30,000') : ''}
     <label class="f">Loan type<select data-n="program" data-u="t">${[['conventional', 'Conventional'], ['fha', 'FHA'], ['va', 'VA'], ['usda', 'USDA']].map(([v, l]) => `<option value="${v}"${N.program === v ? ' selected' : ''}>${l}</option>`).join('')}</select><small>Not sure? Leave it on conventional, or <button type="button" class="term" data-topic="loantypes">compare loan types</button>.</small></label>
@@ -1853,7 +1856,6 @@ function moneyView() {
     ${f('taxRate', 'Property tax per year', '%', 'Of price; varies a lot by town')}
     ${f('insMo', 'Homeowners insurance', 'mo', 'Assumed; get quotes')}
     ${f('closing', 'Closing costs', '%', 'Of price, often 2–5%')}
-    ${f('buffer', 'Moving and repair cushion', '$', 'Kept out of the down payment')}
     ${f('agentPct', 'Your agent\'s pay, from your buyer agreement', '%', 'Most sellers still pay it. If a seller won\'t, it\'s added to that house\'s cash to close. Blank if you\'re not sure yet.')}
     ${f('downPct', 'Down payment you plan to make', '%', 'Blank puts all your available cash toward it')}
     <label class="f">Credit score range<select data-n="score" data-u="n">${[[760, '740+'], [700, '680–739'], [650, '620–679'], [600, '580–619'], [550, '500–579'], [0, 'Not sure']].map(([v, l]) => `<option value="${v}"${Number(N.score) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -1862,7 +1864,8 @@ function moneyView() {
     <p style="font-size:14px;margin:14px 0 0">Want every line item? Open the ${ext(CALC_URL, 'detailed calculator')}.</p>
   </details></section>
   <section class="card" id="m-out" aria-live="polite"></section></div>
-  ${nextCard(S.lenders.length ? 'Swap the assumed rate for the best rate in your Loan Estimates.' : 'Take this range to two or three lenders and get pre-approved. Then enter their Loan Estimates to compare.', 'lenders', 'Open Lenders')}`;
+  ${setup ? `<section class="card nextup"><div class="k">That's it</div><p style="margin:4px 0 12px;font-size:16px">${N.income && N.cash != null ? 'Your price range is set. Next, add a house to see its true monthly cost and cash to close.' : 'Fill in what you know. You can come back to Money anytime.'}</p><div class="row"><button type="button" class="btn pri" data-setupdone="1">See my plan</button></div></section>`
+    : nextCard(S.lenders.length ? 'Your houses use your lender\'s rate and fees. Change which lender in Lenders.' : 'Take this range to a lender and get pre-approved. Then drop their Loan Estimate or pre-approval letter in Lenders and your houses use their real numbers.', 'lenders', 'Open Lenders')}`;
 }
 function updateMoney() {
   const N = S.nums, out = $('m-out'); if (!out) return;
@@ -1901,11 +1904,14 @@ function lendersView() {
   const progs = [...new Set(ls.map(l => l.program))];
   const lockSoon = ls.filter(l => l.lock && daysFrom(l.lock) != null && daysFrom(l.lock) <= 7 && daysFrom(l.lock) >= 0);
   const v = (x, u) => x == null || x === '' ? '—' : u === '%' ? x + '%' : money(x);
-  return `${subtabs('org', 'lenders')}${H1('Lenders', `Enter the key numbers from each ${T('le', 'Loan Estimate')} to see who's really cheapest. ${T('fiveyears', 'Five-year cost')} is usually the fairest single number.`)}
+  const basis = basisLender();
+  return `${subtabs('org', 'lenders')}${H1('Lenders', `Drop your ${T('le', 'Loan Estimate')} or pre-approval letter and ${BRAND} reads it for you. One lender is enough: your houses use its rate and fees.`)}
+  ${ls.length ? `<div class="fd ok" style="margin:0 0 14px"><span><b>${basis ? `Your houses use ${esc(basis.name || 'your lender')}'s numbers` : 'Your houses use planning guesses'}</b>${basis ? `Rate ${basis.rate ? basis.rate + '%' : 'from the Loan Estimate'}, plus its lender fees and credits.` : `Pick a lender below to use their real rate and fees.`} <label class="row" style="gap:8px;margin-top:6px">Use numbers from <select data-basis="1"><option value="">${BRAND}'s planning guesses (${S.nums.rate}% rate)</option>${ls.map(x => `<option value="${x.id}"${S.costBasis === x.id ? ' selected' : ''}>${esc(x.name || 'Lender')}${x.rate ? ' (' + x.rate + '%)' : ''}</option>`).join('')}</select></label></span></div>` : ''}
+  ${ls.length ? `<details class="card" style="margin-bottom:14px"><summary class="sum">Add another Loan Estimate (optional)</summary><div style="margin-top:10px">${readerHTML('Drop a Loan Estimate or pre-approval letter', 'PDF or a photo. ' + BRAND + ' reads the rate, fees and loan amount.')}</div></details>` : readerHTML('Drop your Loan Estimate or pre-approval letter', 'PDF or a photo, from any lender. ' + BRAND + ' reads the rate, fees and loan amount, and every house uses them. Optional: without one, houses use planning guesses.')}
   ${ls.length >= 2 ? `<h2 class="sec">Side by side</h2>${progs.length > 1 ? '<div class="fd warn"><span><b>These quotes are for different loan types</b>Ask each lender to quote the same loan type, term and down payment so the numbers line up.</span></div>' : ''}${lockSoon.map(l => `<div class="fd warn"><span><b>${esc(l.name)}'s rate lock ends ${rel(daysFrom(l.lock))}</b>Ask what an extension costs if you might not close in time.</span></div>`).join('')}
   ${compareBlock(ls, l => l.name || 'Lender', [['Rate', l => v(l.rate, '%'), l => l.rate], ['APR', l => v(l.apr, '%'), l => l.apr], ['Origination charges', l => v(l.origination), l => l.origination], ['Lender credits', l => v(l.lenderCredit), null], ['Cash to close', l => v(l.cashToClose), l => l.cashToClose], ['Monthly payment', l => v(l.monthly), l => l.monthly], ['Five-year cost', l => v(fiveCost(l)), fiveCost], ['Rate lock ends', l => l.lock ? nice(l.lock) : '—', null]])}
   <p class="k" style="margin:8px 0 18px">Lowest in each row is marked. Five-year cost = total paid in five years minus principal paid off. Show the best offer to your favorite lender and ask them to match.</p>` : ''}
-  <div class="row" style="justify-content:space-between;margin:6px 0 10px"><h2 class="sec" style="margin:0">Your Loan Estimates</h2><button type="button" class="btn pri" data-addlender="1">Add a Loan Estimate</button></div>
+  ${ls.length ? `<div class="row" style="justify-content:space-between;margin:16px 0 10px"><h2 class="sec" style="margin:0">Your lenders</h2><button type="button" class="btn sm" data-addlender="1">Type one in instead</button></div>` : ''}
   ${ls.length ? `<div class="grid2">${ls.map(l => `<section class="card"><div class="stack">${fieldT('data-l', l.id + ':name', l.name, 'Lender')}
    <details class="led" data-led="${l.id}"${LED_OPEN.has(l.id) ? ' open' : ''}><summary class="sum">Loan Estimate numbers</summary><div class="stack" style="margin-top:8px">
    <label class="f">Loan type<select data-l="${l.id}:program">${[['conventional', 'Conventional'], ['fha', 'FHA'], ['va', 'VA'], ['usda', 'USDA']].map(([k, t]) => `<option value="${k}"${l.program === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -1913,8 +1919,9 @@ function lendersView() {
    ${fieldT('data-l', l.id + ':lock', l.lock, 'Rate lock ends (if locked)', 'date')}
    <label class="f">Notes<textarea data-l="${l.id}:notes" style="min-height:70px">${esc(l.notes || '')}</textarea></label></div></details>
    <div class="row" style="justify-content:space-between"><span class="k">Five-year cost: <b>${fiveCost(l) == null ? '—' : money(fiveCost(l))}</b></span><button type="button" class="btn sm danger" data-dellender="${l.id}">Remove</button></div></div></section>`).join('')}</div>`
-    : `<div class="card empty"><h2 style="font-size:22px;margin-bottom:8px">No Loan Estimates yet</h2><p>Apply with two or three lenders within a few days. Each must send a Loan Estimate within three business days. <button type="button" class="term" data-topic="loanestimate">How to read one</button></p><button type="button" class="btn pri" data-addlender="1">Add your first one</button></div>`}
-  ${nextCard(ls.length < 2 ? 'Get at least two Loan Estimates. One extra quote saves buyers about $1,500 on average.' : 'Pick a lender, save your loan officer in Team, and set your rate in Money to their quote.', ls.length < 2 ? 'topics' : 'team', ls.length < 2 ? 'Read the explainers' : 'Open Team')}`;
+    : `<p class="k" style="margin:12px 0 0">No PDF handy? <button type="button" class="term" data-addlender="1">Type the numbers in instead</button>. Don't have a lender yet? Your houses use ${BRAND}'s planning guesses until you do. <button type="button" class="term" data-topic="loanestimate">How to read a Loan Estimate</button></p>`}
+  ${ls.length === 1 ? `<p class="k" style="margin:14px 0 0">Happy with this lender? You're set. If you want to check, a second quote often saves money (Freddie Mac found about $1,500 on average); drop it above and ${BRAND} lines them up side by side.</p>` : ''}
+  ${nextCard(ls.length ? 'Save your loan officer in Your team, then add the houses you like.' : 'Add a house to see what it really costs you.', ls.length ? 'team' : 'houses', ls.length ? 'Open Your team' : 'Open Houses')}`;
 }
 
 // ---------------- Deadlines ----------------
@@ -2284,9 +2291,9 @@ function maskNumbers(t) {
   return t.replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[number hidden]').replace(/(?<![\d,.$])(?:\d[ -]?){8,}\d(?![\d,])/g, '[number hidden]');
 }
 
-function readerHTML() {
-  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Drop your documents</h2>
-  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. ${BRAND} works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
+function readerHTML(title, lede) {
+  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">${title || 'Drop your documents'}</h2>
+  <p class="k" style="margin:0 0 12px">${lede || `Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. ${BRAND} works out what each one is and which house it's about, explains it, and fills in your numbers.`}</p>
   ${aiMeterHTML()}
   <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop PDFs or photos here</b><small>Or tap to choose files</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
   <details style="margin-top:10px"><summary class="sum">Or paste the text instead</summary><textarea id="rd-text" style="margin-top:8px" placeholder="Paste the document's text here."></textarea><button type="button" class="btn" id="rd-paste" style="margin-top:8px">Read the pasted text</button></details>
@@ -2411,7 +2418,8 @@ function autoApply(r) {
     if (!S.lenders.some(l => l.name === name && l.rate === num0(f.rate) && l.origination === num0(f.origination))) {
       const id = uid('l');
       S.lenders.push({ id, name, program: prog, rate: num0(f.rate), apr: num0(f.apr), origination: num0(f.origination), lenderCredit: num0(f.lenderCredit), cashToClose: num0(f.cashToClose), monthly: num0(f.monthly), five: num0(f.fiveTotal), fivePrincipal: num0(f.fivePrincipal), lock: f.lockExpires || '' });
-      r.done.push(`Added ${name} to Lenders`);
+      if (!S.costBasis) { S.costBasis = id; r.done.push(`Added ${name} to Lenders. Your houses now use its rate and fees`); }
+      else r.done.push(`Added ${name} to Lenders`);
     }
   }
   if (kind === 'agreement' && v.checks) { let n = 0; AGREE.forEach(([id]) => { if (v.checks[id] === true && !S.agreeCheck[id]) { S.agreeCheck[id] = 1; n++; } }); if (n) r.done.push(`Ticked ${n} items on your buyer agreement checklist`); }
@@ -5194,7 +5202,7 @@ function previewMock() {
    <div class="mock-card"><b>Your home file</b><div class="mock-tiles"><span><small>Houses</small>2</span><span><small>Price range</small>$310K</span><span><small>Loan Estimates</small>2</span><span><small>Documents</small>3 of 14</span></div></div></div></div></div>`;
 }
 function onboarding() {
-  return `${H1('Set up your project', 'A few questions so ' + BRAND + ' can build your plan. About a minute. You can change any answer later.', ' ')}
+  return `${H1('Set up your project', 'Step 1 of 2. A few questions so ' + BRAND + ' can build your plan, then your money. About two minutes. You can change any answer later.', ' ')}
   <div class="card" id="ob-q" style="max-width:760px">
   <div style="margin-bottom:22px;max-width:420px">${fieldT('data-obt', 'pname', OB.pname, 'Name this project', 'text', 'For example "Our first home" or "Mom\'s condo"', 'My home purchase')}</div>
   ${choice('Is this your first home?', 'first', [['yes', 'Yes, first home'], ['no', 'No, I own one now']])}
@@ -5204,7 +5212,7 @@ function onboarding() {
   ${OB.co === 'yes' ? `<div class="grid2 tight" style="margin:-8px 0 22px"><label class="f">Your first name<span class="in"><input type="text" data-obt="n1" value="${esc(OB.n1)}" placeholder="Optional"></span></label><label class="f">Their first name<span class="in"><input type="text" data-obt="n2" value="${esc(OB.n2)}" placeholder="Optional"></span></label></div>` : ''}
   <label class="f" style="margin-bottom:22px;max-width:260px">Which state are you buying in?<select data-obt="state"><option value="">Not sure yet</option>${STATES.map(s => `<option${OB.state === s ? ' selected' : ''}>${s}</option>`).join('')}</select><small>Used to point you to local help</small></label>
   ${S.nums.income ? '<div class="fd info" style="margin:0 0 18px"><span><b>Your calculator numbers came with you</b>Income, debts and savings from What can I afford? are already in Money. Change them anytime.</span></div>' : ''}
-  <div class="row"><button type="button" class="btn pri" id="ob-go"${OB.stage ? '' : ' disabled'}>Build my plan</button></div>
+  <div class="row"><button type="button" class="btn pri" id="ob-go"${OB.stage ? '' : ' disabled'}>Next: your money</button></div>
   <p class="k" style="margin:14px 0 0">${BRAND} never asks for bank statements, account numbers or logins.</p></div>`;
 }
 
@@ -5215,7 +5223,7 @@ function fileItems() {
   const next = upcoming(1)[0], have = DOCS.filter(d => S.docs[d[0]] === 'have').length, filled = TEAM_ROLES.filter(([r]) => S.team[r] && S.team[r].name).length;
   const items = {
     money: ['Money', 'money', lo ? `Comfortable up to ${money(lo.price)}` : 'Find your price range in four numbers'],
-    lenders: ['Lenders', 'lenders', S.lenders.length ? `${S.lenders.length} Loan Estimate${S.lenders.length > 1 ? 's' : ''} to compare` : 'Compare Loan Estimates from 2–3 lenders'],
+    lenders: ['Lenders', 'lenders', basisLender() ? `Using ${basisLender().name || 'your lender'}'s numbers` : S.lenders.length ? `${S.lenders.length} Loan Estimate${S.lenders.length > 1 ? 's' : ''} saved` : 'Optional: drop a Loan Estimate or pre-approval letter'],
     deadlines: ['Deadlines', 'deadlines', next ? `${next.label}: ${rel(daysFrom(next.when))}` : 'Your contract dates, once you have an accepted offer'],
     docs: ['Documents', 'docs', `${have} of ${DOCS.length} collected · upload to have one explained`],
     team: ['Your team', 'team', filled ? `${filled} contact${filled > 1 ? 's' : ''} saved` : 'Agent, lender, inspector, title company'],
@@ -5251,16 +5259,30 @@ function home() {
   return `${S.demo ? '' : `<button type="button" class="projchip show-phone" data-proj="1">${esc(projName())} ▾</button>`}${H1(hi ? `Hi, ${hi}` : 'Your home buying plan', `Stage ${cur + 1} of 6: <b style="color:var(--ink)">${s.name}</b> · typical time: ${esc((TIMES[s.id] || ['varies'])[0].toLowerCase())}`)}
   <div class="hide-phone">${trackHTML(cur)}</div>
   <button type="button" class="minibar show-phone" data-go="roadmap" aria-label="Stage ${cur + 1} of 6. Open the guide">${STAGES.map((st, i) => `<span class="${i < cur ? 'done' : i === cur ? 'now' : ''}"></span>`).join('')}</button>
-  <section class="card nextstep"><div class="k">Your next step</div>
+  ${startHereHTML() || ''}
+  ${startHereHTML() ? `<p class="k" style="margin:0 0 18px">Where you are in buying: <b style="color:var(--ink)">${esc(s.name)}</b>. <button type="button" class="term" data-go="roadmap">See the step-by-step guide</button></p>` : `<section class="card nextstep"><div class="k">Your next step</div>
    ${nxt ? `<h2 style="font-size:clamp(22px,3vw,28px);margin:6px 0 14px">${esc(nxt[1])}</h2>
    <div class="row">${nxt[2] ? `<button type="button" class="btn pri" ${toolAttr(nxt[2])}>${toolLabel(nxt[2])}</button>` : ''}<button type="button" class="btn" data-taskdone="${nxt[0]}">Mark as done</button></div>
    <p class="k" style="margin:14px 0 0">${s.tasks.length - open.length} of ${s.tasks.length} steps done in ${esc(s.name.toLowerCase())}. <button type="button" class="term" data-go="roadmap">See all steps and what to expect</button></p>`
     : `<h2 style="font-size:clamp(22px,3vw,28px);margin:6px 0 14px">You've finished ${esc(s.name.toLowerCase())}</h2><button type="button" class="btn pri" data-advance="1">${cur < 5 ? 'Go to ' + STAGES[cur + 1].name : 'Done'}</button>`}
-  </section>
+  </section>`}
   ${attentionHTML()}
   ${next.length ? `<section class="card" style="margin-top:18px"><div class="k" style="margin-bottom:4px">Coming up</div>${next.map(d => { const n = daysFrom(d.when); return `<div class="kv"><span>${esc(d.label)}</span><b class="${n < 0 ? 'late' : n <= 3 ? 'soon' : ''}">${nice(d.when)} · ${rel(n)}</b></div>`; }).join('')}</section>` : ''}
   <section class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div class="k">Your home file</div><button type="button" class="term" data-go="file">See everything</button></div>
    <div class="tiles" style="margin-top:10px">${tiles.map(k => { const [v, sub] = tileVal(k); return `<button type="button" class="tile" data-go="${k}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k === 'houses' ? 'houses' : items[k][1]]}</svg><b>${esc(v)}</b><small>${esc(sub)}</small></button>`; }).join('')}</div></section>`;
+}
+
+// The first things a new buyer does, in order, until they're done or hidden. The lender step is optional.
+function startHereHTML() {
+  if (S.demo || S.startHidden) return '';
+  const lo = S.nums.income && S.nums.cash != null ? afford([0.25, 0.36]) : null, basis = basisLender();
+  const steps = [
+    ['money', 'Your money', lo ? `Comfortable up to ${money(lo.price)}` : 'Income, debts, cash and what to keep in the bank', !!lo],
+    ['houses', 'Add a house', S.houses.length ? `${S.houses.length} ${S.houses.length === 1 ? 'house' : 'houses'} added` : 'Paste a Zillow or Redfin link, or drop a listing screenshot', S.houses.length > 0],
+    ['lenders', 'Your lender\'s numbers (optional)', basis ? `Using ${esc(basis.name || 'your lender')}'s rate and fees` : 'Drop a Loan Estimate or pre-approval letter. Until then houses use planning guesses.', !!basis]];
+  if (steps[0][3] && steps[1][3]) return '';
+  return `<section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div class="k">Start here</div><button type="button" class="term" data-starthide="1">Hide this</button></div>
+  <div class="stack" style="gap:8px;margin-top:10px">${steps.map(([go, t, sub, done], i) => `<button type="button" class="linkrow" data-go="${go}"><span><b>${done ? '✓ ' : (i + 1) + '. '}${t}</b><small>${sub}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div></section>`;
 }
 
 // ---------------- Events ----------------
@@ -5391,7 +5413,9 @@ document.addEventListener('click', e => {
   if (d.rate) { const [hid, i, k] = d.rate.split(':'); const h = S.houses.find(x => x.id === hid); h.ratings = h.ratings || [0, 0]; h.ratings[+i] = h.ratings[+i] === +k ? 0 : +k; save(); rerender(); return; }
   if (d.rdel) { const h = S.houses.find(x => x.id === houseId); h.repairs = h.repairs.filter(r => r.id !== d.rdel); save(); liveUpdate('repairs'); return; }
   if (d.copyhouse) { closeDlg(); copyText(houseSummary(S.houses.find(h => h.id === d.copyhouse)), 'House summary'); return; }
-  if (d.addlender) { const nid = uid('l'); LED_OPEN.add(nid); S.lenders.push({ id: nid, name: 'Lender ' + (S.lenders.length + 1), program: S.nums.program }); save(); rerender(); return; }
+  if (d.addlender) { const nid = uid('l'); LED_OPEN.add(nid); S.lenders.push({ id: nid, name: 'Lender ' + (S.lenders.length + 1), program: S.nums.program }); if (!S.costBasis) S.costBasis = nid; save(); rerender(); return; }
+  if (d.setupdone) { delete S.setup; save(); go('home'); return; }
+  if (d.starthide) { S.startHidden = true; save(); rerender(); return; }
   if (d.dellender) { confirmDlg('Remove this Loan Estimate?', 'Its numbers will be deleted from your comparison.', 'Remove', () => { S.lenders = S.lenders.filter(l => l.id !== d.dellender); save(); rerender(); }); return; }
   if (d.buildtimeline) { S.contract.items = contractTemplate(); if (!S.done['c-dates'] && (S.contract.signed || S.contract.closing)) S.done['c-dates'] = 1; save(); rerender(); return; }
   if (d.adddeadline) { S.contract.items.push({ id: uid('d'), label: 'New date', custom: true, kind: 'custom', date: todayISO(), done: false }); save(); rerender(); return; }
@@ -5414,7 +5438,7 @@ document.addEventListener('click', e => {
     S.nums.firstTime = S.profile.firstTime; applyStateAssumptions(); S.stage = OB.stage; if (S.profile.selling && hasFree() && wSale()) applyFree(S);
     Object.keys(OB).forEach(k => OB[k] = ['state', 'n1', 'n2', 'pname'].includes(k) ? '' : null);
     STAGES.slice(0, stageIdx(OB.stage)).forEach(s => s.tasks.forEach(tk => { S.done[tk[0]] = 1; }));
-    save(); go('home'); return;
+    S.setup = 'money'; save(); go('money'); return;
   }
   if (t.id === 'h-add' || t.id === 'h-add2') { $('h-form').classList.remove('hidden'); $('a-address').focus(); return; }
   if (t.id === 'h-cancel') { $('h-form').classList.add('hidden'); return; }

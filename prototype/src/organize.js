@@ -1,13 +1,16 @@
 // ---------------- Money ----------------
 function moneyView() {
   const N = S.nums, f = (k, l, u, h, p) => fieldN('data-n', k, N[k], l, u, h, p);
-  return `${subtabs('org', 'money')}${H1('Money', 'Four numbers give you a price range. Type totals only; nothing is uploaded and nothing leaves this browser.')}
+  const setup = S.setup === 'money';
+  return `${setup ? '' : subtabs('org', 'money')}${H1(setup ? 'Your money' : 'Money', setup ? 'Step 2 of 2. The same questions as What can I afford?, so every house shows what it really costs you. Type totals only; no bank statements or logins.' : 'A few totals give you a price range. Type totals only; no bank statements or logins.')}
+  ${setup ? `<p class="k noterms" style="margin:0 0 16px;font-size:15px">Have a pre-approval letter or Loan Estimate already? <button type="button" class="linkbtn" data-go="lenders">Drop it in Lenders</button> and ${BRAND} fills in your rate, fees and approved amount. Totally optional.</p>` : ''}
   <div class="g2">
   <section class="card"><div class="stack">
     ${statesBlock()}
     ${f('income', 'Household income per year, before taxes', '$', 'Everyone on the loan', '95,000')}
     ${f('debts', 'Monthly debt payments', '$', 'Minimums on cards, car and student loans', '400')}
-    ${f('cash', 'Cash you can put toward buying', '$', 'Savings you\'ll use, after keeping an emergency reserve', '40,000')}
+    ${f('cash', 'Cash you have for buying', '$', 'Checking, savings, investments you\'d use and any gift. A total is fine.', '45,000')}
+    ${f('buffer', 'Keep in the bank after closing', '$', 'Your emergency savings plus moving and first repairs. It\'s kept out of the down payment and closing costs.', '10,000')}
     ${f('approved', 'Pre-approved up to', '$', 'The purchase price on your pre-approval letter. Leave blank until you have one.', '400,000')}
     ${S.profile.selling ? f('saleNet', 'Expected net from selling your home', '$', 'Estimate it in <button type="button" class="term" data-go="selling">Selling</button>', '30,000') : ''}
     <label class="f">Loan type<select data-n="program" data-u="t">${[['conventional', 'Conventional'], ['fha', 'FHA'], ['va', 'VA'], ['usda', 'USDA']].map(([v, l]) => `<option value="${v}"${N.program === v ? ' selected' : ''}>${l}</option>`).join('')}</select><small>Not sure? Leave it on conventional, or <button type="button" class="term" data-topic="loantypes">compare loan types</button>.</small></label>
@@ -20,7 +23,6 @@ function moneyView() {
     ${f('taxRate', 'Property tax per year', '%', 'Of price; varies a lot by town')}
     ${f('insMo', 'Homeowners insurance', 'mo', 'Assumed; get quotes')}
     ${f('closing', 'Closing costs', '%', 'Of price, often 2–5%')}
-    ${f('buffer', 'Moving and repair cushion', '$', 'Kept out of the down payment')}
     ${f('agentPct', 'Your agent\'s pay, from your buyer agreement', '%', 'Most sellers still pay it. If a seller won\'t, it\'s added to that house\'s cash to close. Blank if you\'re not sure yet.')}
     ${f('downPct', 'Down payment you plan to make', '%', 'Blank puts all your available cash toward it')}
     <label class="f">Credit score range<select data-n="score" data-u="n">${[[760, '740+'], [700, '680–739'], [650, '620–679'], [600, '580–619'], [550, '500–579'], [0, 'Not sure']].map(([v, l]) => `<option value="${v}"${Number(N.score) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -29,7 +31,8 @@ function moneyView() {
     <p style="font-size:14px;margin:14px 0 0">Want every line item? Open the ${ext(CALC_URL, 'detailed calculator')}.</p>
   </details></section>
   <section class="card" id="m-out" aria-live="polite"></section></div>
-  ${nextCard(S.lenders.length ? 'Swap the assumed rate for the best rate in your Loan Estimates.' : 'Take this range to two or three lenders and get pre-approved. Then enter their Loan Estimates to compare.', 'lenders', 'Open Lenders')}`;
+  ${setup ? `<section class="card nextup"><div class="k">That's it</div><p style="margin:4px 0 12px;font-size:16px">${N.income && N.cash != null ? 'Your price range is set. Next, add a house to see its true monthly cost and cash to close.' : 'Fill in what you know. You can come back to Money anytime.'}</p><div class="row"><button type="button" class="btn pri" data-setupdone="1">See my plan</button></div></section>`
+    : nextCard(S.lenders.length ? 'Your houses use your lender\'s rate and fees. Change which lender in Lenders.' : 'Take this range to a lender and get pre-approved. Then drop their Loan Estimate or pre-approval letter in Lenders and your houses use their real numbers.', 'lenders', 'Open Lenders')}`;
 }
 function updateMoney() {
   const N = S.nums, out = $('m-out'); if (!out) return;
@@ -68,11 +71,14 @@ function lendersView() {
   const progs = [...new Set(ls.map(l => l.program))];
   const lockSoon = ls.filter(l => l.lock && daysFrom(l.lock) != null && daysFrom(l.lock) <= 7 && daysFrom(l.lock) >= 0);
   const v = (x, u) => x == null || x === '' ? '—' : u === '%' ? x + '%' : money(x);
-  return `${subtabs('org', 'lenders')}${H1('Lenders', `Enter the key numbers from each ${T('le', 'Loan Estimate')} to see who's really cheapest. ${T('fiveyears', 'Five-year cost')} is usually the fairest single number.`)}
+  const basis = basisLender();
+  return `${subtabs('org', 'lenders')}${H1('Lenders', `Drop your ${T('le', 'Loan Estimate')} or pre-approval letter and ${BRAND} reads it for you. One lender is enough: your houses use its rate and fees.`)}
+  ${ls.length ? `<div class="fd ok" style="margin:0 0 14px"><span><b>${basis ? `Your houses use ${esc(basis.name || 'your lender')}'s numbers` : 'Your houses use planning guesses'}</b>${basis ? `Rate ${basis.rate ? basis.rate + '%' : 'from the Loan Estimate'}, plus its lender fees and credits.` : `Pick a lender below to use their real rate and fees.`} <label class="row" style="gap:8px;margin-top:6px">Use numbers from <select data-basis="1"><option value="">${BRAND}'s planning guesses (${S.nums.rate}% rate)</option>${ls.map(x => `<option value="${x.id}"${S.costBasis === x.id ? ' selected' : ''}>${esc(x.name || 'Lender')}${x.rate ? ' (' + x.rate + '%)' : ''}</option>`).join('')}</select></label></span></div>` : ''}
+  ${ls.length ? `<details class="card" style="margin-bottom:14px"><summary class="sum">Add another Loan Estimate (optional)</summary><div style="margin-top:10px">${readerHTML('Drop a Loan Estimate or pre-approval letter', 'PDF or a photo. ' + BRAND + ' reads the rate, fees and loan amount.')}</div></details>` : readerHTML('Drop your Loan Estimate or pre-approval letter', 'PDF or a photo, from any lender. ' + BRAND + ' reads the rate, fees and loan amount, and every house uses them. Optional: without one, houses use planning guesses.')}
   ${ls.length >= 2 ? `<h2 class="sec">Side by side</h2>${progs.length > 1 ? '<div class="fd warn"><span><b>These quotes are for different loan types</b>Ask each lender to quote the same loan type, term and down payment so the numbers line up.</span></div>' : ''}${lockSoon.map(l => `<div class="fd warn"><span><b>${esc(l.name)}'s rate lock ends ${rel(daysFrom(l.lock))}</b>Ask what an extension costs if you might not close in time.</span></div>`).join('')}
   ${compareBlock(ls, l => l.name || 'Lender', [['Rate', l => v(l.rate, '%'), l => l.rate], ['APR', l => v(l.apr, '%'), l => l.apr], ['Origination charges', l => v(l.origination), l => l.origination], ['Lender credits', l => v(l.lenderCredit), null], ['Cash to close', l => v(l.cashToClose), l => l.cashToClose], ['Monthly payment', l => v(l.monthly), l => l.monthly], ['Five-year cost', l => v(fiveCost(l)), fiveCost], ['Rate lock ends', l => l.lock ? nice(l.lock) : '—', null]])}
   <p class="k" style="margin:8px 0 18px">Lowest in each row is marked. Five-year cost = total paid in five years minus principal paid off. Show the best offer to your favorite lender and ask them to match.</p>` : ''}
-  <div class="row" style="justify-content:space-between;margin:6px 0 10px"><h2 class="sec" style="margin:0">Your Loan Estimates</h2><button type="button" class="btn pri" data-addlender="1">Add a Loan Estimate</button></div>
+  ${ls.length ? `<div class="row" style="justify-content:space-between;margin:16px 0 10px"><h2 class="sec" style="margin:0">Your lenders</h2><button type="button" class="btn sm" data-addlender="1">Type one in instead</button></div>` : ''}
   ${ls.length ? `<div class="grid2">${ls.map(l => `<section class="card"><div class="stack">${fieldT('data-l', l.id + ':name', l.name, 'Lender')}
    <details class="led" data-led="${l.id}"${LED_OPEN.has(l.id) ? ' open' : ''}><summary class="sum">Loan Estimate numbers</summary><div class="stack" style="margin-top:8px">
    <label class="f">Loan type<select data-l="${l.id}:program">${[['conventional', 'Conventional'], ['fha', 'FHA'], ['va', 'VA'], ['usda', 'USDA']].map(([k, t]) => `<option value="${k}"${l.program === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -80,8 +86,9 @@ function lendersView() {
    ${fieldT('data-l', l.id + ':lock', l.lock, 'Rate lock ends (if locked)', 'date')}
    <label class="f">Notes<textarea data-l="${l.id}:notes" style="min-height:70px">${esc(l.notes || '')}</textarea></label></div></details>
    <div class="row" style="justify-content:space-between"><span class="k">Five-year cost: <b>${fiveCost(l) == null ? '—' : money(fiveCost(l))}</b></span><button type="button" class="btn sm danger" data-dellender="${l.id}">Remove</button></div></div></section>`).join('')}</div>`
-    : `<div class="card empty"><h2 style="font-size:22px;margin-bottom:8px">No Loan Estimates yet</h2><p>Apply with two or three lenders within a few days. Each must send a Loan Estimate within three business days. <button type="button" class="term" data-topic="loanestimate">How to read one</button></p><button type="button" class="btn pri" data-addlender="1">Add your first one</button></div>`}
-  ${nextCard(ls.length < 2 ? 'Get at least two Loan Estimates. One extra quote saves buyers about $1,500 on average.' : 'Pick a lender, save your loan officer in Team, and set your rate in Money to their quote.', ls.length < 2 ? 'topics' : 'team', ls.length < 2 ? 'Read the explainers' : 'Open Team')}`;
+    : `<p class="k" style="margin:12px 0 0">No PDF handy? <button type="button" class="term" data-addlender="1">Type the numbers in instead</button>. Don't have a lender yet? Your houses use ${BRAND}'s planning guesses until you do. <button type="button" class="term" data-topic="loanestimate">How to read a Loan Estimate</button></p>`}
+  ${ls.length === 1 ? `<p class="k" style="margin:14px 0 0">Happy with this lender? You're set. If you want to check, a second quote often saves money (Freddie Mac found about $1,500 on average); drop it above and ${BRAND} lines them up side by side.</p>` : ''}
+  ${nextCard(ls.length ? 'Save your loan officer in Your team, then add the houses you like.' : 'Add a house to see what it really costs you.', ls.length ? 'team' : 'houses', ls.length ? 'Open Your team' : 'Open Houses')}`;
 }
 
 // ---------------- Deadlines ----------------

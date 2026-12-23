@@ -52,9 +52,9 @@ function maskNumbers(t) {
   return t.replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[number hidden]').replace(/(?<![\d,.$])(?:\d[ -]?){8,}\d(?![\d,])/g, '[number hidden]');
 }
 
-function readerHTML() {
-  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">Drop your documents</h2>
-  <p class="k" style="margin:0 0 12px">Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. ${BRAND} works out what each one is and which house it's about, explains it, and fills in your numbers.</p>
+function readerHTML(title, lede) {
+  return `<section class="card" id="reader"><h2 style="font-size:20px;margin-bottom:4px">${title || 'Drop your documents'}</h2>
+  <p class="k" style="margin:0 0 12px">${lede || `Listings, disclosures, inspection reports, Loan Estimates, contracts, pre-approval letters: drop any of them, one or many. ${BRAND} works out what each one is and which house it's about, explains it, and fills in your numbers.`}</p>
   ${aiMeterHTML()}
   <label class="drop" id="rd-drop" for="rd-file"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop PDFs or photos here</b><small>Or tap to choose files</small><input type="file" id="rd-file" accept="application/pdf,.pdf,image/*" multiple class="vh"></label>
   <details style="margin-top:10px"><summary class="sum">Or paste the text instead</summary><textarea id="rd-text" style="margin-top:8px" placeholder="Paste the document's text here."></textarea><button type="button" class="btn" id="rd-paste" style="margin-top:8px">Read the pasted text</button></details>
@@ -179,7 +179,8 @@ function autoApply(r) {
     if (!S.lenders.some(l => l.name === name && l.rate === num0(f.rate) && l.origination === num0(f.origination))) {
       const id = uid('l');
       S.lenders.push({ id, name, program: prog, rate: num0(f.rate), apr: num0(f.apr), origination: num0(f.origination), lenderCredit: num0(f.lenderCredit), cashToClose: num0(f.cashToClose), monthly: num0(f.monthly), five: num0(f.fiveTotal), fivePrincipal: num0(f.fivePrincipal), lock: f.lockExpires || '' });
-      r.done.push(`Added ${name} to Lenders`);
+      if (!S.costBasis) { S.costBasis = id; r.done.push(`Added ${name} to Lenders. Your houses now use its rate and fees`); }
+      else r.done.push(`Added ${name} to Lenders`);
     }
   }
   if (kind === 'agreement' && v.checks) { let n = 0; AGREE.forEach(([id]) => { if (v.checks[id] === true && !S.agreeCheck[id]) { S.agreeCheck[id] = 1; n++; } }); if (n) r.done.push(`Ticked ${n} items on your buyer agreement checklist`); }
