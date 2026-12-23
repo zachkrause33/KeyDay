@@ -123,7 +123,9 @@ The same list is at the top of the build plan doc. Zach first: test adding a rea
 
 - Zach doesn't want to do marketing himself; Claude makes the videos. Screen recordings of the real site with an AI voiceover, not AI-generated people or scenes (they look fake).
 - `marketing/make_video.py` builds a 1080x1920 video from a script file with no human work; every number is checked against the page (`expect`) so a wrong number stops the build. First video: `videos/01-cash-to-close.json`.
-- Plan: once @keystimate exists and keystimate.app is live, a weekly scheduled task makes 2 to 3 videos and sends them to Zach for a one-tap OK, then posts to TikTok, Instagram Reels and YouTube Shorts. Fully automatic posting only once he trusts it. Paid ads (Fastlane or a small Housing-labeled Meta campaign) after launch.
+- Videos are full-screen recordings (no caption bar, Zach's call Dec 23, 2026), free voice (Kokoro, open source, commercial use allowed), no Higgsfield and no credits; the only cost is Zach's Claude plan usage. End card says "On your phone or computer".
+- Agents (set up Dec 23, 2026; role files and rules in `agents/`, queue in `marketing/queue.json`, research in `marketing/research.md`): scheduled tasks "Keystimate marketing team" (Saturdays 1:34 PM ET: plans and builds next week's videos, scriptwriter and separate reviewer sub-agents, sends them to Zach to approve), "Keystimate publisher" (daily 7:09 PM ET: posts the next approved video to TikTok and Instagram through Zach's Chrome) and "Keystimate researcher" (Mondays 6:38 PM ET: post stats, comments, buyer questions, topic ideas). Posting starts Sun Dec 27, 2026 with videos 02, 03, 04, 05, 01 (approved Dec 23); 06 (pricing) is on hold until Stripe is live. Zach approves every video in chat.
+- Later: one dashboard across Keystimate, Trika and future products (each product keeps its own repo with the same agents/ and marketing/ layout). Paid ads (Fastlane or a small Housing-labeled Meta campaign) after launch.
 
 ## Agreed but not built yet
 
