@@ -44,6 +44,16 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('**/*', route)
     pg.goto('https://app.test/'); pg.wait_for_timeout(1200)
+    # opening the site straight on the sign-in page still gets the real sign-in box
+    pg.goto('https://app.test/#/signin'); pg.wait_for_timeout(1500)
+    check('sign-in box upgrades once sign-in is ready', pg.query_selector('#gsi-btn') is not None)
+    # a browser-only account sees the prompt to save its portal (set up in a separate page before the app loads)
+    pg2 = b.new_page(); pg2.route('**/*', route)
+    pg2.add_init_script("""if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded','1'); localStorage.setItem('keyday-account-v1', JSON.stringify({email:'a@b.c',signedIn:true,projects:[{id:'p7',name:'X'}],active:'p7'})); localStorage.setItem('keystone-proto-v1:p7', JSON.stringify({v:2,onboarded:true,houses:[]})); }""")
+    pg2.goto('https://app.test/#home'); pg2.wait_for_timeout(2000)
+    check('browser-only portal is asked to save to an account', 'Save your portal' in pg2.inner_text('#view'))
+    pg2.evaluate("() => localStorage.removeItem('keyday-account-v1')"); pg2.close()
+    pg.goto('https://app.test/'); pg.wait_for_timeout(1000)
     # a browser-only account with a project, made before accounts existed
     pg.evaluate("location.hash='#/signin'"); pg.wait_for_timeout(500)
     check('sign-in dialog offers the email link', 'Email me a sign-in link' in pg.inner_text('#sdlg'))

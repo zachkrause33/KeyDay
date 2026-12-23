@@ -5046,6 +5046,9 @@ async function acctApi(method, body) {
 // Called once at start. Finishes a Google or email-link sign-in that just came back, or refreshes a saved one.
 async function authBoot() {
   const c = await sbLoad(); if (!c) return;
+  // The sign-in box may have opened before sign-in was ready: redraw it as the real one.
+  if ($('signin-form') && !$('gsi-btn') && $('sdlg') && $('sdlg').open) signInDlg();
+  if (mode === 'site' || mode === 'portal') rerender();
   const u = new URL(location.href), th = u.searchParams.get('token_hash'), back = !!th || u.searchParams.has('code') || u.searchParams.has('error_description');
   let session = null, err = '';
   if (th) {
@@ -5293,6 +5296,7 @@ function home() {
   return `${S.demo ? '' : `<button type="button" class="projchip show-phone" data-proj="1">${esc(projName())} ▾</button>`}${H1(hi ? `Hi, ${hi}` : 'Your home buying plan', `Stage ${cur + 1} of 6: <b style="color:var(--ink)">${s.name}</b> · typical time: ${esc((TIMES[s.id] || ['varies'])[0].toLowerCase())}`)}
   <div class="hide-phone">${trackHTML(cur)}</div>
   <button type="button" class="minibar show-phone" data-go="roadmap" aria-label="Stage ${cur + 1} of 6. Open the guide">${STAGES.map((st, i) => `<span class="${i < cur ? 'done' : i === cur ? 'now' : ''}"></span>`).join('')}</button>
+  ${SB.on && A.signedIn && !A.cloud ? `<section class="card" style="margin-bottom:18px;border-color:var(--acc)"><div class="k">Save your portal</div><p style="margin:4px 0 12px">Right now this portal is only in this browser. Sign in to save it to your account and open it on any device. Everything here comes with you.</p><button type="button" class="btn pri" data-site="signin">Sign in to save it</button></section>` : ''}
   ${startHereHTML() || ''}
   ${startHereHTML() ? `<p class="k" style="margin:0 0 18px">Where you are in buying: <b style="color:var(--ink)">${esc(s.name)}</b>. <button type="button" class="term" data-go="roadmap">See the step-by-step guide</button></p>` : `<section class="card nextstep"><div class="k">Your next step</div>
    ${nxt ? `<h2 style="font-size:clamp(22px,3vw,28px);margin:6px 0 14px">${esc(nxt[1])}</h2>

@@ -59,6 +59,9 @@ async function acctApi(method, body) {
 // Called once at start. Finishes a Google or email-link sign-in that just came back, or refreshes a saved one.
 async function authBoot() {
   const c = await sbLoad(); if (!c) return;
+  // The sign-in box may have opened before sign-in was ready: redraw it as the real one.
+  if ($('signin-form') && !$('gsi-btn') && $('sdlg') && $('sdlg').open) signInDlg();
+  if (mode === 'site' || mode === 'portal') rerender();
   const u = new URL(location.href), th = u.searchParams.get('token_hash'), back = !!th || u.searchParams.has('code') || u.searchParams.has('error_description');
   let session = null, err = '';
   if (th) {
