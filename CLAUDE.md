@@ -5,7 +5,7 @@ A home-buying website for buyers: free calculators and a guide anyone can use, p
 The name is **Keystimate** (domain keystimate.app, bought Dec 21, 2026; formerly the working name Keyday). Never type the name in code: use `BRAND`, and `TAGLINE` / `TAGLINE_2` for the lines, all in `prototype/src/plans.js`. Saved-data keys (`keyday-account-v1`, `keyday-free-v1`) and `window.KeydayDebug` keep the old name on purpose so existing browsers keep their data and the tests keep working.
 
 - Lines (all in `plans.js`): headline `TAGLINE` "Every estimate between you and your keys." (says where the name comes from; hero, footer, page title, pricing; chosen Dec 21, 2026); supporting line `TAGLINE_2` "Know the numbers before you make the offer." (first in the hero text); `LINE_KEYNUMS` "Key numbers. Real estimates." (logo, socials, calculators); `LINE_JOURNEY` "From first estimate to final key." (guide, portal, roadmap). "Plan today with your next home in mind." was retired.
-- Still to do for the name: point keystimate.app at the Vercel project, claim @keystimate on Instagram, TikTok and X, file an intent-to-use trademark, optionally buy keystimate.net and keystamate.com as redirects.
+- Still to do for the name: claim @keystimate on Instagram, TikTok and X, file an intent-to-use trademark, optionally buy keystimate.net and keystamate.com as redirects.
 
 The owner (Zach) is not a full-time developer and doesn't like the Terminal. Explain steps in plain language and keep any command he must run copy-paste simple.
 
@@ -35,7 +35,7 @@ The running plan, decisions and launch checklist live in "Keystimate: automation
 
 ## Pick up here (end of Dec 21, 2026)
 
-The same list is at the top of the build plan doc. Zach first: test adding a real house on the live site (flood zone and similar homes should fill in; FEMA reachability from Vercel is unverified), optionally run "Refresh zip code and town data" on GitHub Actions, confirm keystimate.app is attached in Vercel, set up the brand email (hello@keystimate.app), check RentCast has no card on the free plan and ask about display terms. Each house now uses 3 RentCast requests (lookup 2, similar homes 1), so the free plan covers about 16 houses a month. Then build, in order: accounts (Supabase, Google sign-in), emails (Resend), Stripe (passes, credit top-ups, auto-renew; test mode first), server-side limits, brand email on privacy and terms.
+The same list is at the top of the build plan doc. Zach first: test adding a real house on the live site (flood zone and similar homes should fill in; FEMA reachability from Vercel is unverified), optionally run "Refresh zip code and town data" on GitHub Actions, keystimate.app is attached in Vercel (confirmed Dec 22: bought through Vercel, Vercel DNS, keystimate.app redirects to www.keystimate.app, Google site verification TXT record added), set up the brand email (hello@keystimate.app), check RentCast has no card on the free plan and ask about display terms. Each house now uses 3 RentCast requests (lookup 2, similar homes 1), so the free plan covers about 16 houses a month. Then build, in order: accounts (Supabase, Google sign-in), emails (Resend), Stripe (passes, credit top-ups, auto-renew; test mode first), server-side limits, brand email on privacy and terms.
 
 ## Next build steps
 
