@@ -35,6 +35,7 @@ function privacyPage() {
    <li><b>RentCast</b> looks up public property facts, like beds, baths, taxes and listing price, for an address you add, and finds similar homes listed nearby. It receives the address and the home's basic details only. For "Homes that fit my budget" it receives the areas and price range you search, never your income or savings.</li>
    <li><b>FEMA</b> (the U.S. Federal Emergency Management Agency) shows the flood zone at the house's spot on its public flood map. It receives the map coordinates of the house only.</li>
    <li><b>Public data we download</b>, like Redfin's market data, the FHFA home price index and Freddie Mac's mortgage rate survey, is saved to our site ahead of time. Nothing about you is sent to get it.</li>
+   <li><b>Plausible Analytics</b> counts visits: which pages are viewed, the referring site, and the country, browser and device type. It uses no cookies, doesn't collect personal information and doesn't follow you across other websites. It never sees what you type into a calculator or the portal.</li>
    <li><b>Vercel</b> hosts the website. Like most hosts, it keeps standard technical logs, such as IP addresses, for security and to limit misuse.</li>
    <li>Coming soon, and listed here before they go live: an account and database provider, an email service for sign-in links and results you request, Google sign-in, and Stripe for passes and extra AI credits. Stripe handles card details directly; we never see or store your card number.</li>
   </ul>
