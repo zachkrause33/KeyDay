@@ -1,29 +1,131 @@
 {
-  "title": "What is Keystimate?",
-  "route": "",
-  "note": "Estimates for planning only. Your lender sets your real numbers.",
-  "tagline": "Every estimate between you and your keys.",
-  "cta": "keystimate.app",
-  "cta_sub": "Free calculators. Your first house free.",
-  "beats": [
-    {"say": "Buying a home? Meet Keystimate. Every estimate between you and your keys.",
-     "captions": ["Buying a home?", "Meet Keystimate."],
-     "do": [{"do": "wait", "s": 1.2}, {"do": "highlight", "sel": "h1.display"}]},
-    {"say": "Most buyers only see the loan payment. Keystimate shows the whole cost: taxes, insurance, mortgage insurance, and the cash you need to close.",
-     "captions": ["Most buyers only see the loan payment.", "Keystimate shows the whole cost."],
-     "do": [{"do": "highlight"}, {"do": "scroll", "sel": ".site-hero > :last-child", "offset": -80, "secs": 1.0}]},
-    {"say": "Start with free calculators. No sign-up, no documents, and no bank logins.",
-     "captions": ["Free calculators", "No sign-up. No bank logins."],
-     "do": [{"do": "scroll", "sel": ".tgrid", "offset": -260, "secs": 0.9}, {"do": "highlight", "sel": ".tgrid .tool"}]},
-    {"say": "There's a plain-English guide too, from getting ready to getting your keys.",
-     "captions": ["A plain-English guide", "from getting ready to getting your keys"],
-     "do": [{"do": "highlight"}, {"do": "scroll", "sel": ".tgrid .tool[data-site=guide]", "offset": -140, "secs": 1.0}, {"do": "highlight", "sel": ".tgrid .tool[data-site=guide]"}]},
-    {"say": "Ready to buy? The portal keeps every house, offer, document and deadline in one place.",
-     "captions": ["Ready to buy?", "Every house, offer and deadline in one place"],
-     "do": [{"do": "highlight"}, {"do": "scroll", "sel": "text=Buying now? Keep it all in one place.", "offset": -40, "secs": 1.0}, {"do": "scrollby", "px": 260, "secs": 2.2}]},
-    {"say": "And your first house in the portal is free.",
-     "captions": ["Your first house is free."],
-     "do": [{"do": "scroll", "sel": "card:First house free", "offset": -60, "secs": 0.9}, {"do": "highlight", "sel": "card:First house free"}]},
-    {"say": "Try it at Keystimate dot app.", "endcard": true}
-  ]
+ "title": "What is Keystimate?",
+ "route": "",
+ "note": "Estimates for planning only. Your lender sets your real numbers.",
+ "tagline": "Every estimate between you and your keys.",
+ "cta": "keystimate.app",
+ "cta_sub": "Free calculators. Your first house free.",
+ "beats": [
+  {
+   "say": "Buying a home? Meet Keystimate. Every estimate between you and your keys, on your phone or your computer.",
+   "captions": [
+    "Buying a home?",
+    "Meet Keystimate."
+   ],
+   "do": [
+    {
+     "do": "wait",
+     "s": 1.2
+    },
+    {
+     "do": "highlight",
+     "sel": "h1.display"
+    }
+   ]
+  },
+  {
+   "say": "Most buyers only see the loan payment. Keystimate shows the whole cost: taxes, insurance, mortgage insurance, and the cash you need to close.",
+   "captions": [
+    "Most buyers only see the loan payment.",
+    "Keystimate shows the whole cost."
+   ],
+   "do": [
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "scroll",
+     "sel": ".site-hero > :last-child",
+     "offset": -80,
+     "secs": 1.0
+    }
+   ]
+  },
+  {
+   "say": "Start with free calculators. No sign-up, no documents, and no bank logins.",
+   "captions": [
+    "Free calculators",
+    "No sign-up. No bank logins."
+   ],
+   "do": [
+    {
+     "do": "scroll",
+     "sel": ".tgrid",
+     "offset": -260,
+     "secs": 0.9
+    },
+    {
+     "do": "highlight",
+     "sel": ".tgrid .tool"
+    }
+   ]
+  },
+  {
+   "say": "There's a plain-English guide too, from getting ready to getting your keys.",
+   "captions": [
+    "A plain-English guide",
+    "from getting ready to getting your keys"
+   ],
+   "do": [
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "scroll",
+     "sel": ".tgrid .tool[data-site=guide]",
+     "offset": -140,
+     "secs": 1.0
+    },
+    {
+     "do": "highlight",
+     "sel": ".tgrid .tool[data-site=guide]"
+    }
+   ]
+  },
+  {
+   "say": "Ready to buy? The portal keeps every house, offer, document and deadline in one place.",
+   "captions": [
+    "Ready to buy?",
+    "Every house, offer and deadline in one place"
+   ],
+   "do": [
+    {
+     "do": "highlight"
+    },
+    {
+     "do": "scroll",
+     "sel": "text=Buying now? Keep it all in one place.",
+     "offset": -40,
+     "secs": 1.0
+    },
+    {
+     "do": "scrollby",
+     "px": 260,
+     "secs": 2.2
+    }
+   ]
+  },
+  {
+   "say": "And your first house in the portal is free.",
+   "captions": [
+    "Your first house is free."
+   ],
+   "do": [
+    {
+     "do": "scroll",
+     "sel": "card:First house free",
+     "offset": -60,
+     "secs": 0.9
+    },
+    {
+     "do": "highlight",
+     "sel": "card:First house free"
+    }
+   ]
+  },
+  {
+   "say": "Try it free at Keystimate dot app, on your phone or computer.",
+   "endcard": true
+  }
+ ]
 }

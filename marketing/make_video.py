@@ -79,7 +79,14 @@ def endcard(spec, top_path, bot_path):
     center(pill, fp, 1152, (25, 45, 38))
     sub = spec.get("cta_sub", "Free calculators. No sign-up needed.")
     center(sub, font("Inter-Medium", 40), 1290, (215, 232, 224))
-    im.crop((0, 0, W, CAP_H)).save(top_path); im.crop((0, CAP_H, W, CAP_H + SCR_H)).save(bot_path, quality=92)
+    dev = spec.get("devices", "On your phone or computer")
+    if dev: center(dev, font("Inter-SemiBold", 40), 1350, (233, 182, 77))
+    if CAP_H == 0 and spec.get("note"):
+        fn = font("Inter-Medium", 30)
+        for i, ln in enumerate(wrap(d, spec["note"], fn, W - 160)):
+            center(ln, fn, 1560 + i * 40, (190, 215, 204))
+    if CAP_H: im.crop((0, 0, W, CAP_H)).save(top_path)
+    im.crop((0, CAP_H, W, CAP_H + SCR_H)).save(bot_path, quality=92)
 
 # ---------- recording ----------
 INIT = """(()=>{const RATES=%s;const f=window.fetch;window.fetch=(u,o)=>{u=String(u);
@@ -148,7 +155,11 @@ class Rec:
         sys.exit("Unknown action " + do)
 
 def main():
+    global CAP_H, SCR_H, VH
     spec_path = Path(sys.argv[1]); spec = json.loads(spec_path.read_text())
+    # "full" (default): the site fills the whole screen, no caption bar. "band": green caption bar on top.
+    if spec.get("layout", "full") == "full": CAP_H, SCR_H = 0, 1920
+    VH = round(SCR_H / DPR)
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "marketing" / "out" / (spec_path.stem + ".mp4")
     work = Path("/tmp") / ("kv_" + spec_path.stem); shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -193,8 +204,8 @@ def main():
         chunks = beat.get("captions", [beat["say"]]); wts = [max(1, len(c)) for c in chunks]
         for c, wgt in zip(chunks, wts):
             p = work / f"c{ci:03d}.png"; ci += 1
-            if beat.get("endcard"): endcard(spec, p, endbot); p = p
-            else: caption_png(c, spec.get("note", ""), p)
+            if beat.get("endcard"): endcard(spec, p, endbot)
+            elif CAP_H: caption_png(c, spec.get("note", ""), p)
             cap_list.append((p, total * wgt / sum(wts)))
             if beat.get("endcard"): break
         if beat.get("endcard"): scr_list.append((endbot, total))
@@ -209,12 +220,18 @@ def main():
             while n < end:
                 (d / f"{n:06d}{Path(p).suffix}").symlink_to(p); n += 1
         return str(d / ("%06d" + Path(items[0][0]).suffix)), n
-    cap_pat, n1 = seq(cap_list, "capseq"); scr_pat, n2 = seq(scr_list, "scrseq")
-    secs = max(n1, n2) / FPS
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", cap_pat, "-framerate", str(FPS), "-i", scr_pat,
-           "-i", str(work / "voice.wav"), "-filter_complex",
-           f"[0:v]scale={W}:{CAP_H},setsar=1,tpad=stop_mode=clone:stop_duration=2[a];[1:v]scale={W}:{SCR_H},setsar=1,tpad=stop_mode=clone:stop_duration=2[b];[a][b]vstack,format=yuv420p[v]",
-           "-map", "[v]", "-map", "2:a", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,apad", "-t", f"{secs:.3f}",
+    scr_pat, n2 = seq(scr_list, "scrseq"); secs = n2 / FPS
+    if CAP_H:
+        cap_pat, n1 = seq(cap_list, "capseq"); secs = max(n1, n2) / FPS
+        ins = ["-framerate", str(FPS), "-i", cap_pat, "-framerate", str(FPS), "-i", scr_pat, "-i", str(work / "voice.wav")]
+        graph = f"[0:v]scale={W}:{CAP_H},setsar=1,tpad=stop_mode=clone:stop_duration=2[a];[1:v]scale={W}:{SCR_H},setsar=1,tpad=stop_mode=clone:stop_duration=2[b];[a][b]vstack,format=yuv420p[v]"
+        amap = "2:a"
+    else:
+        ins = ["-framerate", str(FPS), "-i", scr_pat, "-i", str(work / "voice.wav")]
+        graph = f"[0:v]scale={W}:{SCR_H},setsar=1,tpad=stop_mode=clone:stop_duration=2,format=yuv420p[v]"
+        amap = "1:a"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"] + ins + ["-filter_complex", graph,
+           "-map", "[v]", "-map", amap, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,apad", "-t", f"{secs:.3f}",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k",
            "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True)
